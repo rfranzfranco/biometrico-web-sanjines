@@ -390,16 +390,16 @@ async function onConfirmarCambioEstado() {
 
               <!-- Acciones -->
               <td class="text-end pe-3">
-                <div class="btn-group btn-group-sm">
+                <div class="btn-group btn-group-icon">
                   <button
-                    class="btn btn-outline-warning p-1"
+                    class="btn btn-outline-warning"
                     @click="abrirResetClave(u)"
                     title="Restablecer contraseña"
                   >
                     <MorphIcon :icon="KeyRound" :size="15" />
                   </button>
                   <button
-                    class="btn btn-outline-primary p-1"
+                    class="btn btn-outline-primary"
                     @click="abrirEditarUsuario(u)"
                     title="Editar cuenta"
                   >

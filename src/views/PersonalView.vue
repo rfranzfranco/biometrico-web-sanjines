@@ -478,23 +478,23 @@ async function onEliminarPersonalConfirmado() {
 
               <!-- Acciones -->
               <td class="text-end pe-3">
-                <div class="btn-group btn-group-sm">
+                <div class="btn-group btn-group-icon">
                   <button
-                    class="btn btn-outline-secondary p-1"
+                    class="btn btn-outline-secondary"
                     @click.stop="abrirFichaLaboral(p)"
                     title="Ver Ficha Laboral Imprimible"
                   >
                     <MorphIcon :icon="Eye" :size="15" />
                   </button>
                   <button
-                    class="btn btn-outline-primary p-1"
+                    class="btn btn-outline-primary"
                     @click.stop="abrirModalEditar(p)"
                     title="Editar datos del funcionario"
                   >
                     <MorphIcon :icon="Pencil" :size="15" />
                   </button>
                   <button
-                    class="btn btn-outline-danger p-1"
+                    class="btn btn-outline-danger"
                     @click.stop="confirmarEliminar(p)"
                     title="Dar de baja funcionario"
                   >
@@ -514,7 +514,7 @@ async function onEliminarPersonalConfirmado() {
     <BsModal :model-value="modalAbierto" @update:model-value="modalAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
-              <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
                 <MorphIcon :icon="esModoEdicion ? Pencil : UserPlus" :size="20" />
               </div>
               <h5 class="modal-title fw-bold text-body">
@@ -631,7 +631,7 @@ async function onEliminarPersonalConfirmado() {
     <BsModal :model-value="modalEnrolamientoAbierto" @update:model-value="modalEnrolamientoAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
-              <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
                 <MorphIcon :icon="Fingerprint" :size="20" />
               </div>
               <div>

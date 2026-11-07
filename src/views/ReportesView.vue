@@ -140,7 +140,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Días Hábiles</span>
-            <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
               <MorphIcon :icon="CalendarDays" :size="18" />
             </div>
           </div>
@@ -153,7 +153,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntualidad Promedio</span>
-            <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
+            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
               <MorphIcon :icon="CheckCircle2" :size="18" />
             </div>
           </div>
@@ -166,7 +166,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Atrasos Acumulados</span>
-            <div class="p-2 rounded-3 bg-warning bg-opacity-10 text-warning">
+            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
               <MorphIcon :icon="Clock" :size="18" />
             </div>
           </div>
@@ -179,7 +179,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Licencias Tramitadas</span>
-            <div class="p-2 rounded-3 bg-secondary bg-opacity-10 text-secondary">
+            <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
               <MorphIcon :icon="FileText" :size="18" />
             </div>
           </div>

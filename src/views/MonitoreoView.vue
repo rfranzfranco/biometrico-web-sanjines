@@ -105,7 +105,7 @@ function verDetalleJornada(j) {
           </button>
 
           <button
-            class="btn btn-sm btn-outline-secondary rounded-circle p-2"
+            class="btn btn-icon-sm btn-outline-secondary rounded-circle"
             @click="asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro)"
             title="Actualizar registros"
           >
@@ -123,7 +123,7 @@ function verDetalleJornada(j) {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Jornadas</span>
-            <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
               <MorphIcon :icon="CalendarCheck" :size="18" />
             </div>
           </div>
@@ -136,7 +136,7 @@ function verDetalleJornada(j) {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntuales</span>
-            <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
+            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
               <MorphIcon :icon="CheckCircle2" :size="18" />
             </div>
           </div>
@@ -149,7 +149,7 @@ function verDetalleJornada(j) {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Tolerancia & Atrasos</span>
-            <div class="p-2 rounded-3 bg-warning bg-opacity-10 text-warning">
+            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
               <MorphIcon :icon="Clock" :size="18" />
             </div>
           </div>
@@ -162,7 +162,7 @@ function verDetalleJornada(j) {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Salidas Concluidas</span>
-            <div class="p-2 rounded-3 bg-secondary bg-opacity-10 text-secondary">
+            <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
               <MorphIcon :icon="LogOut" :size="18" />
             </div>
           </div>
@@ -336,7 +336,7 @@ function verDetalleJornada(j) {
               <!-- Detalle -->
               <td class="text-end pe-3">
                 <button
-                  class="btn btn-xs btn-outline-secondary rounded-pill p-1"
+                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                   @click="verDetalleJornada(j)"
                   title="Ver detalle de auditoría"
                 >

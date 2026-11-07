@@ -457,7 +457,7 @@ async function onSincronizar() {
     <BsModal :model-value="modalSolicitudAbierto" @update:model-value="modalSolicitudAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
-              <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
                 <MorphIcon :icon="PlusCircle" :size="20" />
               </div>
               <h5 class="modal-title fw-bold text-body">Nueva Solicitud de Licencia Institucional</h5>
@@ -573,7 +573,7 @@ async function onSincronizar() {
     <BsModal :model-value="modalDictamenAbierto && justificacionSeleccionada" @update:model-value="modalDictamenAbierto = false" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
-              <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
                 <MorphIcon :icon="ShieldCheck" :size="20" />
               </div>
               <h5 class="modal-title fw-bold text-body">Dictamen de Dirección Institucional</h5>

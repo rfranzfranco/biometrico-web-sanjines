@@ -13,6 +13,7 @@ import {
   X,
   AlertTriangle,
   Layers,
+  Lock,
 } from 'lucide'
 
 const auditoriaStore = useAuditoriaStore()
@@ -94,7 +95,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Transacciones</span>
-            <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
               <MorphIcon :icon="Layers" :size="18" />
             </div>
           </div>
@@ -107,7 +108,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Eventos Críticos</span>
-            <div class="p-2 rounded-3 bg-danger bg-opacity-10 text-danger">
+            <div class="stat-icon-badge bg-danger bg-opacity-10 text-danger">
               <MorphIcon :icon="ShieldAlert" :size="18" />
             </div>
           </div>
@@ -120,7 +121,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Advertencias</span>
-            <div class="p-2 rounded-3 bg-warning bg-opacity-10 text-warning">
+            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
               <MorphIcon :icon="AlertTriangle" :size="18" />
             </div>
           </div>
@@ -133,7 +134,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Accesos al Sistema</span>
-            <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
+            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
               <MorphIcon :icon="Lock" :size="18" />
             </div>
           </div>
@@ -275,7 +276,7 @@ function imprimir() {
               <!-- Ver Detalle -->
               <td class="text-end pe-3 no-print">
                 <button
-                  class="btn btn-xs btn-outline-secondary rounded-pill p-1"
+                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                   @click="abrirDetalle(e)"
                   title="Ver detalle forense del evento"
                 >
