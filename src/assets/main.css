@@ -1,0 +1,486 @@
+/* ==========================================================================
+   BioCheck Sanjinés - Estilos Institucionales con Bootstrap 5
+   Unidad Educativa José Ignacio de Sanjinés 1 - Oruro, Bolivia
+   Paleta Oficial PRD (Sección 8) & Armonía Visual Unificada
+   ========================================================================== */
+
+:root {
+  /* Superficie Institucional Permanente (Login, Topbar y Sidebar) */
+  --sanjines-brand-blue: #1e3a8a;
+  --sanjines-brand-blue-dark: #172554;
+  --sanjines-brand-sky: #0284c7;
+  --sanjines-brand-sky-hover: #0369a1;
+
+  /* Paleta Oficial PRD BioCheck Sanjinés (Modo Claro) */
+  --sanjines-primary: #1e3a8a;       /* Azul Institucional Primario */
+  --sanjines-primary-rgb: 30, 58, 138;
+  --sanjines-primary-hover: #172554;
+  --sanjines-secondary: #0284c7;     /* Azul Secundario */
+  --sanjines-secondary-rgb: 2, 132, 199;
+  --sanjines-secondary-hover: #0369a1;
+  --sanjines-success: #16a34a;       /* Verde de Confirmación */
+  --sanjines-success-rgb: 22, 163, 74;
+  --sanjines-warning: #ca8a04;       /* Amarillo de Advertencia */
+  --sanjines-warning-rgb: 202, 138, 4;
+  --sanjines-danger: #dc2626;        /* Rojo de Alerta */
+  --sanjines-danger-rgb: 220, 38, 38;
+  --sanjines-bg: #f8fafc;            /* Fondo Neutro Claro (#F8FAFC) */
+  --sanjines-card: #ffffff;          /* Blanco Puro (#FFFFFF) */
+  --sanjines-text: #0f172a;          /* Texto Principal (#0F172A) */
+  --sanjines-text-muted: #64748b;    /* Texto Secundario (#64748B) */
+  --sanjines-border: #e2e8f0;        /* Bordes y Delimitadores (#E2E8F0) */
+  --sanjines-surface-subtle: #f1f5f9;
+
+  /* Sobrescritura de Variables Nativas de Bootstrap 5 */
+  --bs-primary: #1e3a8a;
+  --bs-primary-rgb: 30, 58, 138;
+  --bs-secondary: #64748b;
+  --bs-secondary-rgb: 100, 116, 139;
+  --bs-info: #0284c7;
+  --bs-info-rgb: 2, 132, 199;
+  --bs-success: #16a34a;
+  --bs-success-rgb: 22, 163, 74;
+  --bs-warning: #ca8a04;
+  --bs-warning-rgb: 202, 138, 4;
+  --bs-danger: #dc2626;
+  --bs-danger-rgb: 220, 38, 38;
+  --bs-body-bg: #f8fafc;
+  --bs-body-color: #0f172a;
+  --bs-border-color: #e2e8f0;
+  --bs-font-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+[data-bs-theme='dark'] {
+  /* Paleta Institucional Sanjinés (Modo Oscuro con contraste WCAG AA y Azul Institucional en Shell) */
+  --sanjines-primary: #2563eb;
+  --sanjines-primary-rgb: 37, 99, 235;
+  --sanjines-primary-hover: #3b82f6;
+  --sanjines-secondary: #0284c7;
+  --sanjines-secondary-rgb: 2, 132, 199;
+  --sanjines-success: #22c55e;
+  --sanjines-success-rgb: 34, 197, 94;
+  --sanjines-warning: #eab308;
+  --sanjines-warning-rgb: 234, 179, 8;
+  --sanjines-danger: #ef4444;
+  --sanjines-danger-rgb: 239, 68, 68;
+  --sanjines-bg: #0f172a;
+  --sanjines-card: #1e293b;
+  --sanjines-text: #f8fafc;
+  --sanjines-text-muted: #94a3b8;
+  --sanjines-border: #334155;
+  --sanjines-surface-subtle: #0f172a;
+
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-secondary: #94a3b8;
+  --bs-secondary-rgb: 148, 163, 184;
+  --bs-info: #38bdf8;
+  --bs-info-rgb: 56, 189, 248;
+  --bs-success: #22c55e;
+  --bs-success-rgb: 34, 197, 94;
+  --bs-warning: #eab308;
+  --bs-warning-rgb: 234, 179, 8;
+  --bs-danger: #ef4444;
+  --bs-danger-rgb: 239, 68, 68;
+  --bs-body-bg: #0f172a;
+  --bs-body-color: #f8fafc;
+  --bs-border-color: #334155;
+}
+
+/* Transiciones globales y tipografía */
+body {
+  font-family: var(--bs-font-sans-serif);
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  min-height: 100vh;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   SHELL INSTITUCIONAL: BARRA SUPERIOR Y MENÚ LATERAL (AZUL #1E3A8A UNIFICADO)
+   ========================================================================== */
+
+.navbar-sanjines {
+  background-color: var(--sanjines-brand-blue) !important;
+  color: #ffffff !important;
+  height: 64px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-institucional {
+  background-color: var(--sanjines-brand-blue);
+  color: #ffffff;
+  transition: width 0.2s ease-out, transform 0.2s ease-out;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-header-box {
+  height: 64px;
+  background-color: rgba(0, 0, 0, 0.16);
+}
+
+.sidebar-footer-box {
+  background-color: rgba(0, 0, 0, 0.22);
+}
+
+.sidebar-status-box {
+  background-color: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.75rem;
+}
+
+.btn-sidebar-logout {
+  background-color: rgba(220, 38, 38, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.38);
+  color: #fecaca;
+  border-radius: 0.65rem;
+  font-size: 0.8rem;
+  padding: 0.48rem 0.75rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-sidebar-logout:hover,
+.btn-sidebar-logout:focus {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.sidebar-section-title {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 0.85rem 0.75rem 0.35rem;
+  user-select: none;
+}
+
+.sidebar-divider {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.12);
+  margin: 0.5rem 0.5rem;
+}
+
+.sidebar-institucional .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.75rem;
+  margin-bottom: 0.2rem;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.sidebar-institucional .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-institucional .nav-link:active {
+  transform: scale(0.98);
+}
+
+.sidebar-institucional .nav-link.active {
+  color: #ffffff !important;
+  background-color: var(--sanjines-brand-sky) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  font-weight: 700;
+}
+
+.btn-topbar-ghost {
+  color: #ffffff;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-topbar-ghost:hover,
+.btn-topbar-ghost:focus {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.topbar-pill {
+  background-color: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  border-radius: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   COMPONENTES, TARJETAS Y ENCABEZADOS UNIFICADOS DE MÓDULOS
+   ========================================================================== */
+
+/* Micro-interacciones de botones */
+.btn {
+  font-family: var(--bs-font-sans-serif);
+  transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  font-weight: 600;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-color: var(--sanjines-primary);
+  border-color: var(--sanjines-primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--sanjines-primary-hover);
+  border-color: var(--sanjines-primary-hover);
+  color: #ffffff;
+}
+
+/* Tarjetas institucionales */
+.card {
+  border-color: var(--sanjines-border);
+  background-color: var(--sanjines-card);
+  border-radius: 1rem;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Caja de ícono principal de cada vista (armonía con Login y Sidebar) */
+.icon-box-sanjines {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.9rem;
+  background-color: var(--sanjines-brand-blue);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
+}
+
+.card-hover {
+  cursor: pointer;
+  transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(2, 132, 199, 0.45) !important;
+}
+
+/* Cabeceras de tabla institucional */
+.table-institucional thead th {
+  background-color: var(--sanjines-surface-subtle);
+  color: var(--sanjines-text-muted);
+  font-weight: 800;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--sanjines-border);
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  vertical-align: middle;
+}
+
+.table-institucional tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.table-institucional tbody tr:hover {
+  background-color: rgba(2, 132, 199, 0.04);
+}
+
+/* ==========================================================================
+   CLASES UTILITARIAS COMPLEMENTARIAS PARA BOOTSTRAP 5
+   ========================================================================== */
+
+.fw-extrabold {
+  font-weight: 800 !important;
+}
+
+.shadow-xs {
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06) !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.select-none {
+  user-select: none;
+}
+
+.tracking-tight {
+  letter-spacing: -0.025em;
+}
+
+.tracking-wider {
+  letter-spacing: 0.06em;
+}
+
+.max-w-lg {
+  max-width: 32rem;
+}
+
+.max-w-2xl {
+  max-width: 42rem;
+}
+
+/* Espaciados fraccionarios de soporte */
+.gap-1\.5 {
+  gap: 0.375rem !important;
+}
+
+.gap-2\.5 {
+  gap: 0.625rem !important;
+}
+
+.p-1\.5 {
+  padding: 0.375rem !important;
+}
+
+.p-2\.5 {
+  padding: 0.625rem !important;
+}
+
+.px-2\.5 {
+  padding-left: 0.625rem !important;
+  padding-right: 0.625rem !important;
+}
+
+.py-1\.5 {
+  padding-top: 0.375rem !important;
+  padding-bottom: 0.375rem !important;
+}
+
+/* Opacidades adicionales no incluidas por defecto en Bootstrap 5 */
+.bg-opacity-15 {
+  --bs-bg-opacity: 0.15 !important;
+}
+
+.bg-opacity-20 {
+  --bs-bg-opacity: 0.2 !important;
+}
+
+.border-opacity-15 {
+  --bs-border-opacity: 0.15 !important;
+}
+
+.border-opacity-20 {
+  --bs-border-opacity: 0.2 !important;
+}
+
+.text-white-75 {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.text-white-90 {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Columna de 5 elementos por fila en pantallas grandes */
+@media (min-width: 992px) {
+  .col-lg-2-4 {
+    flex: 0 0 auto;
+    width: 20%;
+  }
+}
+
+/*Accesibilidad y foco visible */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--sanjines-secondary) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2) !important;
+}
+
+/* Animación de escaneo del sensor biométrico */
+.scanner-pulse {
+  animation: scanner-pulse-anim 2s infinite ease-in-out;
+}
+
+@keyframes scanner-pulse-anim {
+  0% {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(30, 58, 138, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0);
+  }
+}
+
+.scanner-reading {
+  animation: scanner-reading-anim 1s infinite alternate ease-in-out;
+}
+
+@keyframes scanner-reading-anim {
+  from {
+    filter: drop-shadow(0 0 6px rgba(2, 132, 199, 0.6));
+    transform: scale(0.98);
+  }
+  to {
+    filter: drop-shadow(0 0 16px rgba(2, 132, 199, 0.9));
+    transform: scale(1.02);
+  }
+}
+
+/* Estilos de impresión formal para reportes ministeriales y credenciales */
+@media print {
+  .no-print,
+  .sidebar-institucional,
+  header.navbar,
+  .btn,
+  .modal-backdrop,
+  .nav-pills {
+    display: none !important;
+  }
+
+  .vh-100,
+  .overflow-hidden,
+  .overflow-y-auto {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10pt;
+  }
+
+  .card {
+    border: 1px solid #000000 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+
+  .table-institucional thead th {
+    background-color: #f1f5f9 !important;
+    color: #000000 !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  .table-institucional td {
+    border: 1px solid #cbd5e1 !important;
+  }
+}

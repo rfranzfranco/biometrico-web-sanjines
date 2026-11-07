@@ -1,0 +1,4 @@
+# Soporte Transversal - Utilidades y Helpers
+# Propósito: Funciones puras de cálculo, validación de documentos (CI, RDA), formateo de fechas y horas, y exportación.
+# Ejemplos: dateUtils.js, validators.js, reportExport.js, toleranceCalculator.js.
+

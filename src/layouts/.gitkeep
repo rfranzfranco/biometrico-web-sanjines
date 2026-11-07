@@ -1,0 +1,4 @@
+# Capa View - Contenedores Estructurales (Layouts)
+# Propósito: Plantillas maestras de diseño estructural de la aplicación (Sidebar, Topbar, navegación global).
+# Ejemplos: AppLayout.vue, AuthLayout.vue, KioskLayout.vue.
+

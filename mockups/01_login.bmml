@@ -1,0 +1,66 @@
+<mockup version="1.0" skin="sketch" fontFace="Balsamiq Sans" measuredW="800" measuredH="600" mockupW="800" mockupH="600">
+  <controls>
+    <control controlID="0" controlTypeID="com.balsamiq.mockups::BrowserWindow" x="0" y="0" w="800" h="600" measuredW="100" measuredH="100" zOrder="0" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>BioCheck Sanjines - Autenticacion%0Ahttp%3A//localhost%3A5173/login</text>
+      </controlProperties>
+    </control>
+    <control controlID="1" controlTypeID="com.balsamiq.mockups::Canvas" x="240" y="115" w="320" h="410" measuredW="100" measuredH="100" zOrder="1" locked="false" isInGroup="-1">
+      <controlProperties>
+      </controlProperties>
+    </control>
+    <control controlID="2" controlTypeID="com.balsamiq.mockups::Title" x="260" y="140" w="280" h="-1" measuredW="100" measuredH="100" zOrder="2" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>BioCheck Sanjines</text>
+        <size>22</size>
+        <align>center</align>
+      </controlProperties>
+    </control>
+    <control controlID="3" controlTypeID="com.balsamiq.mockups::Label" x="260" y="175" w="280" h="-1" measuredW="100" measuredH="100" zOrder="3" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>Sistema Web Biometrico Institucional</text>
+        <size>13</size>
+        <align>center</align>
+      </controlProperties>
+    </control>
+    <control controlID="4" controlTypeID="com.balsamiq.mockups::Label" x="270" y="215" w="260" h="-1" measuredW="100" measuredH="100" zOrder="4" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>Usuario / Correo Institucional:</text>
+        <bold>true</bold>
+      </controlProperties>
+    </control>
+    <control controlID="5" controlTypeID="com.balsamiq.mockups::TextInput" x="270" y="240" w="260" h="-1" measuredW="100" measuredH="100" zOrder="5" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>xxxx@xxxx.xxx</text>
+      </controlProperties>
+    </control>
+    <control controlID="6" controlTypeID="com.balsamiq.mockups::Label" x="270" y="285" w="260" h="-1" measuredW="100" measuredH="100" zOrder="6" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>Contraseña de Acceso:</text>
+        <bold>true</bold>
+      </controlProperties>
+    </control>
+    <control controlID="7" controlTypeID="com.balsamiq.mockups::TextInput" x="270" y="310" w="260" h="-1" measuredW="100" measuredH="100" zOrder="7" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>••••••••</text>
+      </controlProperties>
+    </control>
+    <control controlID="8" controlTypeID="com.balsamiq.mockups::Button" x="270" y="365" w="260" h="36" measuredW="100" measuredH="100" zOrder="8" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>[ Iniciar Sesion ]</text>
+      </controlProperties>
+    </control>
+    <control controlID="9" controlTypeID="com.balsamiq.mockups::Label" x="260" y="425" w="280" h="-1" measuredW="100" measuredH="100" zOrder="9" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>U.E. XXXXXX XXXXXX 9 - Gestion 9999</text>
+        <align>center</align>
+      </controlProperties>
+    </control>
+    <control controlID="10" controlTypeID="com.balsamiq.mockups::Label" x="260" y="450" w="280" h="-1" measuredW="100" measuredH="100" zOrder="10" locked="false" isInGroup="-1">
+      <controlProperties>
+        <text>Fase 4 - Modelo de Presentacion UWE (v9.9.9)</text>
+        <align>center</align>
+      </controlProperties>
+    </control>
+  </controls>
+</mockup>

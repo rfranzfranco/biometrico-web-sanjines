@@ -1,0 +1,4 @@
+# Capa Model - Servicios y Acceso a Datos
+# Propósito: Comunicación con APIs REST, persistencia en localStorage/IndexedDB y puente de hardware biométrico.
+# Ejemplos: apiClient.js, authService.js, personalService.js, asistenciaService.js, biometricBridge.js.
+

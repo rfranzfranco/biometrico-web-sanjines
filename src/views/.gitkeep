@@ -1,0 +1,4 @@
+# Capa View - Vistas Principales (Páginas SPA)
+# Propósito: Componentes de vista a pantalla completa mapeados a las rutas del sistema.
+# Ejemplos: LoginView.vue, PersonalView.vue, TerminalMarcacionView.vue, MonitoreoView.vue, ReportesView.vue.
+

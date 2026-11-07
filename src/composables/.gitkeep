@@ -1,0 +1,4 @@
+# Capa ViewModel - Composables y Hooks Reactivos
+# Propósito: Lógica reactiva reutilizable de Vue 3 (Composition API), controladores de eventos y puente con hardware.
+# Ejemplos: useBiometricScanner.js, useToast.js, useDebounce.js, useModal.js.
+
