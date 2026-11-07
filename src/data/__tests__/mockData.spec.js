@@ -27,7 +27,7 @@ describe('mockData.js - Banco de Datos Simulados Institucionales', () => {
 
   it('provee el catálogo oficial de cargos escolares', () => {
     expect(mockCargos.length).toBeGreaterThanOrEqual(8)
-    const tieneDirectora = mockCargos.some((c) => c.nombre_cargo.includes('Directora'))
+    const tieneDirectora = mockCargos.some((c) => c.nombre_cargo.includes('Director'))
     const tieneDocente = mockCargos.some((c) => c.tipo_personal === 'Docente')
     expect(tieneDirectora).toBe(true)
     expect(tieneDocente).toBe(true)

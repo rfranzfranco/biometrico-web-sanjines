@@ -117,14 +117,11 @@ export async function handleApiRequest(req, res) {
 
       // Registrar auditoría
       await pool.query(
-        `INSERT INTO t_auditoria (id_usuario, usuario, nombre_responsable, rol, modulo, accion, descripcion, ip_origen, nivel_severidad)
-         VALUES (?, ?, ?, ?, 'Autenticación', 'Inicio de Sesión', 'Acceso exitoso al sistema web institucional', ?, 'Info')`,
+        `INSERT INTO t_auditoria (id_usuario, modulo, accion, descripcion, fecha_hora)
+         VALUES (?, 'Autenticación', 'Inicio de Sesión', ?, NOW())`,
         [
           user.id_usuario,
-          user.nombre_usuario,
-          `${user.nombres} ${user.apellido_paterno}`,
-          user.nombre_rol,
-          req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1',
+          `Acceso exitoso al sistema web institucional (${user.nombres} ${user.apellido_paterno} - Rol: ${user.nombre_rol})`,
         ],
       )
 
@@ -213,9 +210,9 @@ export async function handleApiRequest(req, res) {
 
       // Registrar auditoría
       await pool.query(
-        `INSERT INTO t_auditoria (usuario, nombre_responsable, rol, modulo, accion, descripcion, ip_origen)
-         VALUES ('admin', 'Administrador del Sistema', 'Administrador', 'Personal', 'Creación', ?, '127.0.0.1')`,
-        [`Registro de nuevo funcionario: ${b.nombres} ${b.apellido_paterno} (CI: ${b.ci})`],
+        `INSERT INTO t_auditoria (id_usuario, modulo, accion, descripcion, fecha_hora)
+         VALUES (?, 'Personal', 'Creación', ?, NOW())`,
+        [1, `Registro de nuevo funcionario: ${b.nombres} ${b.apellido_paterno} (CI: ${b.ci})`],
       )
 
       return jsonResponse(res, 201, { id_personal: result.insertId, ...b })
@@ -273,10 +270,13 @@ export async function handleApiRequest(req, res) {
     if (pathname === '/api/horarios' && method === 'GET') {
       const [turnos] = await pool.query('SELECT * FROM t_turno ORDER BY id_turno ASC')
       const [asignaciones] = await pool.query(`
-        SELECT a.*, p.nombres, p.apellido_paterno, p.apellido_materno, t.nombre_turno
+        SELECT a.*, p.nombres, p.apellido_paterno, p.apellido_materno,
+               h.dia_semana, h.hora_entrada, h.hora_salida,
+               t.nombre_turno
         FROM t_asignacion_horario a
         JOIN t_personal p ON a.id_personal = p.id_personal
-        JOIN t_turno t ON a.id_turno = t.id_turno
+        JOIN t_horario h ON a.id_horario = h.id_horario
+        JOIN t_turno t ON h.id_turno = t.id_turno
         ORDER BY a.id_asignacion ASC
       `)
       return jsonResponse(res, 200, { turnos, asignaciones })
@@ -372,11 +372,11 @@ export async function handleApiRequest(req, res) {
     // -------------------------------------------------------------------------
     if (pathname === '/api/justificaciones' && method === 'GET') {
       const [rows] = await pool.query(`
-        SELECT j.*, p.nombres, p.apellido_paterno, p.apellido_materno, tj.codigo, tj.nombre_tipo
+        SELECT j.*, p.nombres, p.apellido_paterno, p.apellido_materno, tj.nombre_tipo, tj.requiere_adjunto
         FROM t_justificacion j
         JOIN t_personal p ON j.id_personal = p.id_personal
         JOIN t_tipo_justificacion tj ON j.id_tipo_justificacion = tj.id_tipo_justificacion
-        ORDER BY j.fecha_solicitud DESC
+        ORDER BY j.fecha_inicio DESC
       `)
       return jsonResponse(res, 200, rows)
     }
@@ -390,25 +390,32 @@ export async function handleApiRequest(req, res) {
       const body = await parseJsonBody(req)
       await pool.query(
         `UPDATE t_justificacion
-         SET estado = ?, dictaminado_por = ?, fecha_dictamen = NOW(), observacion_dictamen = ?
+         SET estado_aprobacion = ?
          WHERE id_justificacion = ?`,
-        [body.estado, body.dictaminado_por || 'Directora General', body.observaciones || null, id],
+        [body.estado_aprobacion || body.estado, id],
       )
 
-      if (body.estado === 'Aprobada' && body.id_personal) {
+      if ((body.estado === 'Aprobada' || body.estado_aprobacion === 'Aprobada') && body.id_personal) {
         await pool.query('UPDATE t_personal SET estado_laboral = "Licencia" WHERE id_personal = ?', [
           body.id_personal,
         ])
       }
 
-      return jsonResponse(res, 200, { success: true, id_justificacion: id, estado: body.estado })
+      return jsonResponse(res, 200, { success: true, id_justificacion: id, estado_aprobacion: body.estado_aprobacion || body.estado })
     }
 
     // -------------------------------------------------------------------------
     // 13. Auditoría: GET /api/auditoria
     // -------------------------------------------------------------------------
     if (pathname === '/api/auditoria' && method === 'GET') {
-      const [rows] = await pool.query('SELECT * FROM t_auditoria ORDER BY fecha_hora DESC LIMIT 100')
+      const [rows] = await pool.query(`
+        SELECT a.*, u.nombre_usuario, r.nombre_rol
+        FROM t_auditoria a
+        LEFT JOIN t_usuario u ON a.id_usuario = u.id_usuario
+        LEFT JOIN t_rol r ON u.id_rol = r.id_rol
+        ORDER BY a.fecha_hora DESC
+        LIMIT 100
+      `)
       return jsonResponse(res, 200, rows)
     }
 
