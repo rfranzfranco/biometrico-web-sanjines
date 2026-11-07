@@ -1,11 +1,12 @@
 import { Usuario } from '../models/Usuario.js'
 import { mockUsuariosDemo } from '../data/mockData.js'
+import { apiFetch, isApiOnline } from '../utils/apiClient.js'
 
 const STORAGE_KEY = 'biocheck_auth_session'
 
 export const authService = {
   /**
-   * Autenticación de usuario con simulación de latencia de red.
+   * Autenticación de usuario con soporte para API MySQL en vivo y fallback local.
    */
   async login(username, password) {
     const userTrim = String(username || '')
@@ -17,10 +18,37 @@ export const authService = {
       throw new Error('Ingrese su nombre de usuario y contraseña.')
     }
 
-    // Simular tiempo de respuesta de red (200 ms)
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    // 1. Intento primario con API MySQL en vivo
+    try {
+      const online = await isApiOnline()
+      if (online) {
+        const res = await apiFetch('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ username: userTrim, password: passTrim }),
+        })
 
-    // 1. Buscar en mockUsuariosDemo centralizados en mockData.js
+        if (res && res.token && res.usuario) {
+          const usuario = new Usuario(res.usuario)
+          const sesion = { token: res.token, usuario }
+          this.guardarSesion(sesion)
+          return sesion
+        }
+      }
+    } catch (apiErr) {
+      // Si la API devolvió un error de autenticación explícito (401/403/400), propagarlo
+      if (
+        apiErr.message &&
+        !apiErr.message.includes('Failed to fetch') &&
+        !apiErr.message.includes('NetworkError') &&
+        !apiErr.message.includes('aborted')
+      ) {
+        throw apiErr
+      }
+      console.warn('API no disponible para login, intentando autenticación local:', apiErr.message)
+    }
+
+    // 2. Fallback a mockUsuariosDemo centralizados en mockData.js
+    await new Promise((resolve) => setTimeout(resolve, 150))
     const coincidenciaDemo = mockUsuariosDemo.find(
       (u) =>
         u.usuario.toLowerCase() === userTrim &&
@@ -35,7 +63,7 @@ export const authService = {
       return { token, usuario }
     }
 
-    // 2. Buscar en usuarios persistidos en localStorage (creados desde el módulo de usuarios)
+    // 3. Fallback a usuarios persistidos en localStorage
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const datos = window.localStorage.getItem('biocheck_usuarios_data')

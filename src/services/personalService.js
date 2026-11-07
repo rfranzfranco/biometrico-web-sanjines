@@ -2,6 +2,7 @@ import { Personal } from '../models/Personal.js'
 import { cargoService } from './cargoService.js'
 import { huellaService } from './huellaService.js'
 import { mockPersonal } from '../data/mockData.js'
+import { apiFetch, isApiOnline } from '../utils/apiClient.js'
 
 const STORAGE_KEY = 'biocheck_personal_data'
 
@@ -34,7 +35,22 @@ function guardarDatos(lista) {
 
 export const personalService = {
   async listar() {
-    await new Promise((resolve) => setTimeout(resolve, 150))
+    // 1. Intento primario con API MySQL en vivo
+    try {
+      const online = await isApiOnline()
+      if (online) {
+        const datosApi = await apiFetch('/api/personal')
+        if (Array.isArray(datosApi) && datosApi.length > 0) {
+          guardarDatos(datosApi) // Sincronizar copia local
+          return datosApi.map((item) => new Personal(item))
+        }
+      }
+    } catch (e) {
+      console.warn('Fallo al obtener personal desde API, usando respaldo local:', e.message)
+    }
+
+    // 2. Fallback resiliente a localStorage / mock
+    await new Promise((resolve) => setTimeout(resolve, 120))
     const datos = cargarDatosPersistidos()
     return datos.map((item) => {
       const cargo = cargoService.obtenerPorId(item.id_cargo)
@@ -43,9 +59,9 @@ export const personalService = {
   },
 
   async obtenerPorId(id) {
-    await new Promise((resolve) => setTimeout(resolve, 80))
+    const numId = Number(id)
     const datos = cargarDatosPersistidos()
-    const encontrado = datos.find((p) => p.id_personal === Number(id))
+    const encontrado = datos.find((p) => p.id_personal === numId)
     if (!encontrado) return null
     const cargo = cargoService.obtenerPorId(encontrado.id_cargo)
     const huellas = await huellaService.contarHuellas(encontrado.id_personal)
@@ -53,11 +69,32 @@ export const personalService = {
   },
 
   async crear(nuevoPersonal) {
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    const datos = cargarDatosPersistidos()
-
     const ciNorm = String(nuevoPersonal.ci || '').trim()
     const rdaNorm = String(nuevoPersonal.rda || '').trim()
+
+    // 1. Sincronización en vivo con API MySQL si está en línea
+    try {
+      const online = await isApiOnline()
+      if (online) {
+        const respuesta = await apiFetch('/api/personal', {
+          method: 'POST',
+          body: JSON.stringify(nuevoPersonal),
+        })
+        const cargo = cargoService.obtenerPorId(respuesta.id_cargo)
+        const instancia = new Personal({ ...respuesta, cargo })
+
+        const datos = cargarDatosPersistidos()
+        datos.push(respuesta)
+        guardarDatos(datos)
+        return instancia
+      }
+    } catch (e) {
+      console.warn('Fallo al crear personal en API, aplicando local:', e.message)
+    }
+
+    // 2. Creación local
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    const datos = cargarDatosPersistidos()
 
     if (datos.some((p) => String(p.ci).trim() === ciNorm)) {
       throw new Error(`La Cédula de Identidad "${ciNorm}" ya se encuentra registrada en el sistema.`)
@@ -100,9 +137,24 @@ export const personalService = {
   },
 
   async actualizar(id, datosActualizados) {
-    await new Promise((resolve) => setTimeout(resolve, 180))
+    const numId = Number(id)
+
+    // 1. Sincronización en vivo con API MySQL si está en línea
+    try {
+      const online = await isApiOnline()
+      if (online) {
+        await apiFetch(`/api/personal/${numId}`, {
+          method: 'PUT',
+          body: JSON.stringify(datosActualizados),
+        })
+      }
+    } catch (e) {
+      console.warn('Fallo al actualizar en API, aplicando local:', e.message)
+    }
+
+    // 2. Actualización local
     const datos = cargarDatosPersistidos()
-    const index = datos.findIndex((p) => p.id_personal === Number(id))
+    const index = datos.findIndex((p) => p.id_personal === numId)
 
     if (index === -1) {
       throw new Error('No se encontró el funcionario para actualizar.')
@@ -111,18 +163,18 @@ export const personalService = {
     const ciNorm = String(datosActualizados.ci || '').trim()
     const rdaNorm = String(datosActualizados.rda || '').trim()
 
-    if (datos.some((p) => p.id_personal !== Number(id) && String(p.ci).trim() === ciNorm)) {
+    if (datos.some((p) => p.id_personal !== numId && String(p.ci).trim() === ciNorm)) {
       throw new Error(`La Cédula de Identidad "${ciNorm}" ya pertenece a otro funcionario.`)
     }
 
-    if (datos.some((p) => p.id_personal !== Number(id) && String(p.rda).trim() === rdaNorm)) {
+    if (datos.some((p) => p.id_personal !== numId && String(p.rda).trim() === rdaNorm)) {
       throw new Error(`El código RDA "${rdaNorm}" ya pertenece a otro funcionario.`)
     }
 
     const actualizado = {
       ...datos[index],
       ...datosActualizados,
-      id_personal: Number(id),
+      id_personal: numId,
       ci: ciNorm,
       rda: rdaNorm,
     }
@@ -149,9 +201,21 @@ export const personalService = {
   },
 
   async eliminar(id) {
-    await new Promise((resolve) => setTimeout(resolve, 150))
+    const numId = Number(id)
+
+    // 1. Eliminar en API MySQL si está en línea
+    try {
+      const online = await isApiOnline()
+      if (online) {
+        await apiFetch(`/api/personal/${numId}`, { method: 'DELETE' })
+      }
+    } catch (e) {
+      console.warn('Fallo al eliminar en API, aplicando local:', e.message)
+    }
+
+    // 2. Eliminar localmente
     const datos = cargarDatosPersistidos()
-    const index = datos.findIndex((p) => p.id_personal === Number(id))
+    const index = datos.findIndex((p) => p.id_personal === numId)
 
     if (index === -1) {
       throw new Error('No se encontró el funcionario a eliminar.')

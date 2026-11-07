@@ -2,6 +2,7 @@ import { Asistencia } from '../models/Asistencia.js'
 import { horarioService } from './horarioService.js'
 import { personalService } from './personalService.js'
 import { generarMockAsistencias } from '../data/mockData.js'
+import { apiFetch } from '../utils/apiClient.js'
 
 const STORAGE_KEY_ASISTENCIA = 'biocheck_asistencia_data'
 
@@ -359,6 +360,20 @@ export const asistenciaService = {
 
     lista.unshift(nuevoRegistroRaw)
     guardarMarcacionesPersistidas(lista)
+
+    // Sincronización asíncrona en segundo plano con MySQL
+    try {
+      apiFetch('/api/asistencia/marcar', {
+        method: 'POST',
+        body: JSON.stringify({
+          id_personal: funcionario.id_personal,
+          tipo_marca: tipoMarca,
+          hora: horaMarcada,
+        }),
+      }).catch(() => {})
+    } catch {
+      // Ignorar fallo de sincronización en fondo
+    }
 
     return {
       success: true,
