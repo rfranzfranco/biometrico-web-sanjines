@@ -119,7 +119,7 @@ export const justificacionService = {
       throw new Error('El motivo debe contener al menos 10 caracteres explicativos.')
     }
 
-    const idTipo = Number(datos.id_tipo_licencia || 5)
+    const idTipo = Number(datos.id_tipo_licencia || 4)
     const tipo = TipoLicencia.obtenerPorId(idTipo)
     const dias = this.calcularDias(fechaInicio, fechaFin)
 

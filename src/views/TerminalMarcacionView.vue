@@ -187,7 +187,7 @@ const colorSensorClase = computed(() => {
           <div>
             <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
               <div class="d-flex align-items-center gap-3">
-                <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+                <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
                   <MorphIcon :icon="History" :size="20" />
                 </div>
                 <div>
@@ -196,7 +196,7 @@ const colorSensorClase = computed(() => {
                 </div>
               </div>
               <button
-                class="btn btn-sm btn-outline-secondary rounded-circle p-2"
+                class="btn btn-icon-sm btn-outline-secondary rounded-circle"
                 @click="asistenciaStore.cargarMarcaciones()"
                 title="Refrescar lista"
               >
@@ -344,7 +344,7 @@ const colorSensorClase = computed(() => {
                   </div>
                 </div>
                 <button
-                  class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                   @click="asistenciaStore.cerrarToast"
                 >
                   <MorphIcon :icon="X" :size="16" />
@@ -373,7 +373,7 @@ const colorSensorClase = computed(() => {
                   </div>
                 </div>
                 <button
-                  class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                   @click="asistenciaStore.cerrarToast"
                 >
                   <MorphIcon :icon="X" :size="16" />
@@ -394,7 +394,7 @@ const colorSensorClase = computed(() => {
     >
       <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
         <div class="d-flex align-items-center gap-2">
-          <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+          <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
             <MorphIcon :icon="SlidersHorizontal" :size="20" />
           </div>
           <div>
@@ -403,7 +403,7 @@ const colorSensorClase = computed(() => {
           </div>
         </div>
         <button
-          class="btn btn-sm btn-outline-secondary rounded-circle p-1"
+          class="btn btn-icon-xs btn-outline-secondary rounded-circle"
           @click="asistenciaStore.togglePanelSimulacion"
         >
           <MorphIcon :icon="X" :size="16" />

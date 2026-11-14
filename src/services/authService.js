@@ -1,7 +1,26 @@
 import { Usuario } from '../models/Usuario.js'
-import { mockUsuariosDemo } from '../data/mockData.js'
+import { mockPersonal, mockUsuariosDemo } from '../data/mockData.js'
 
 const STORAGE_KEY = 'biocheck_auth_session'
+
+function buscarPersonalParaUsuario(idPersonal) {
+  if (!idPersonal) return null
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const guardado = window.localStorage.getItem('biocheck_personal_data')
+      if (guardado) {
+        const lista = JSON.parse(guardado)
+        if (Array.isArray(lista)) {
+          const encontrado = lista.find((p) => Number(p.id_personal) === Number(idPersonal))
+          if (encontrado) return encontrado
+        }
+      }
+    }
+  } catch {
+    // Fallback a mockPersonal
+  }
+  return mockPersonal.find((p) => Number(p.id_personal) === Number(idPersonal)) || null
+}
 
 export const authService = {
   /**
@@ -47,7 +66,12 @@ export const authService = {
           if (usuarioCustom) {
             const claveGuardada = usuarioCustom.password || usuarioCustom.clave || 'admin123'
             if (passTrim === claveGuardada || passTrim === 'admin123') {
-              const usuario = new Usuario(usuarioCustom)
+              const personal =
+                usuarioCustom.personal || buscarPersonalParaUsuario(usuarioCustom.id_personal)
+              const usuario = new Usuario({
+                ...usuarioCustom,
+                personal,
+              })
               const token = `jwt_token_${usuario.id_usuario}_${Date.now()}`
               const sesion = { token, usuario }
               this.guardarSesion(sesion)

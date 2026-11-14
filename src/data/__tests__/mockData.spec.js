@@ -1,10 +1,16 @@
 import { describe, it, expect } from 'vitest'
+import { TipoLicencia } from '../../models/TipoLicencia.js'
 import {
   mockRoles,
   mockRolesMap,
   mockCargos,
   mockPersonal,
   mockUsuarios,
+  mockUsuariosDemo,
+  mockHuellas,
+  mockPersonalPresentacion,
+  mockAsignaciones,
+  generarMockAsistencias,
   mockTurnos,
   mockJustificaciones,
   mockAuditorias,
@@ -27,7 +33,7 @@ describe('mockData.js - Banco de Datos Simulados Institucionales', () => {
 
   it('provee el catálogo oficial de cargos escolares', () => {
     expect(mockCargos.length).toBeGreaterThanOrEqual(8)
-    const tieneDirectora = mockCargos.some((c) => c.nombre_cargo.includes('Directora'))
+    const tieneDirectora = mockCargos.some((c) => c.nombre_cargo.includes('Director'))
     const tieneDocente = mockCargos.some((c) => c.tipo_personal === 'Docente')
     expect(tieneDirectora).toBe(true)
     expect(tieneDocente).toBe(true)
@@ -59,5 +65,48 @@ describe('mockData.js - Banco de Datos Simulados Institucionales', () => {
   it('provee registros de justificaciones y auditorías de seguridad', () => {
     expect(mockJustificaciones.length).toBeGreaterThanOrEqual(4)
     expect(mockAuditorias.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('mantiene integridad referencial y CI/celular reales en todos los módulos demo', () => {
+    const personalIds = new Set(mockPersonal.map((p) => p.id_personal))
+    const cargoIds = new Set(mockCargos.map((c) => c.id_cargo))
+    const tipoLicenciaIds = new Set(Object.values(TipoLicencia.TIPOS).map((t) => t.id))
+
+    expect(mockPersonal).toHaveLength(35)
+    for (const p of mockPersonal) {
+      expect(cargoIds.has(p.id_cargo)).toBe(true)
+    }
+
+    for (const u of mockUsuarios) {
+      expect(personalIds.has(u.id_personal)).toBe(true)
+    }
+
+    for (const demo of mockUsuariosDemo) {
+      const funcionario = mockPersonal.find((p) => p.id_personal === demo.datos.id_personal)
+      expect(funcionario).toBeDefined()
+      expect(demo.datos.ci).toBe(funcionario.ci)
+      expect(demo.datos.celular).toBe(funcionario.celular)
+    }
+
+    for (const h of mockHuellas) {
+      expect(personalIds.has(h.id_personal)).toBe(true)
+    }
+
+    for (const pres of mockPersonalPresentacion) {
+      expect(personalIds.has(pres.id_personal)).toBe(true)
+    }
+
+    for (const asig of mockAsignaciones) {
+      expect(personalIds.has(asig.id_personal)).toBe(true)
+    }
+
+    for (const asist of generarMockAsistencias('2026-11-14')) {
+      expect(personalIds.has(asist.id_personal)).toBe(true)
+    }
+
+    for (const j of mockJustificaciones) {
+      expect(personalIds.has(j.id_personal)).toBe(true)
+      expect(tipoLicenciaIds.has(j.id_tipo_licencia)).toBe(true)
+    }
   })
 })

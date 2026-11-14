@@ -107,7 +107,7 @@ function onPersonalSeleccionado(id) {
     const primerNombre = p.nombres.split(' ')[0].toLowerCase()
     const primerApellido = p.apellido_paterno.toLowerCase()
     formCrear.value.nombre_usuario = `${primerNombre}.${primerApellido}`
-    formCrear.value.id_rol = p.id_cargo === 1 ? 1 : p.id_cargo === 2 ? 2 : p.id_cargo === 3 ? 3 : 4
+    formCrear.value.id_rol = p.id_cargo === 1 ? 1 : p.id_cargo === 7 ? 2 : p.id_cargo === 8 ? 3 : 4
   }
 }
 
@@ -390,16 +390,16 @@ async function onConfirmarCambioEstado() {
 
               <!-- Acciones -->
               <td class="text-end pe-3">
-                <div class="btn-group btn-group-sm">
+                <div class="btn-group btn-group-icon">
                   <button
-                    class="btn btn-outline-warning p-1"
+                    class="btn btn-outline-warning"
                     @click="abrirResetClave(u)"
                     title="Restablecer contraseña"
                   >
                     <MorphIcon :icon="KeyRound" :size="15" />
                   </button>
                   <button
-                    class="btn btn-outline-primary p-1"
+                    class="btn btn-outline-primary"
                     @click="abrirEditarUsuario(u)"
                     title="Editar cuenta"
                   >

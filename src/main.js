@@ -12,6 +12,10 @@ import './assets/main.css'
 import App from './App.vue'
 import router from './router'
 import { useTheme } from './composables/useTheme'
+import { sincronizarVersionMockStorage } from './data/mockData'
+
+// Limpiar caché demo obsoleta si cambió la versión de la semilla local
+sincronizarVersionMockStorage()
 
 const app = createApp(App)
 

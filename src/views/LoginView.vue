@@ -322,7 +322,7 @@ async function manejarLogin() {
                   />
                   <button
                     type="button"
-                    class="btn btn-outline-secondary border-start-0 rounded-end-3"
+                    class="input-group-text bg-body-tertiary text-secondary border-start-0 rounded-end-3 cursor-pointer"
                     @click="togglePasswordVisibility"
                     :title="passwordVisible ? 'Ocultar contraseña' : 'Ver contraseña'"
                     tabindex="-1"

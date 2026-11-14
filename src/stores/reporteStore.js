@@ -43,17 +43,13 @@ export const useReporteStore = defineStore('reportes', () => {
     // Filtro por Tipo de Personal
     if (filtroTipoPersonal.value === 'Docente') {
       res = res.filter(
-        (p) =>
-          p.funcionario?.id_cargo === 4 ||
-          (p.funcionario?.cargo?.nombre_cargo || '').toLowerCase().includes('docente') ||
-          (p.funcionario?.cargo?.nombre_cargo || '').toLowerCase().includes('educación') ||
-          (p.funcionario?.cargo?.nombre_cargo || '').toLowerCase().includes('técnica'),
+        (p) => p.funcionario?.esDocente?.() || p.funcionario?.cargo?.tipo_personal === 'Docente',
       )
     } else if (filtroTipoPersonal.value === 'Administrativo') {
       res = res.filter(
         (p) =>
-          p.funcionario?.id_cargo !== 4 &&
-          !(p.funcionario?.cargo?.nombre_cargo || '').toLowerCase().includes('docente'),
+          p.funcionario?.esAdministrativo?.() ||
+          p.funcionario?.cargo?.tipo_personal === 'Administrativo',
       )
     }
 

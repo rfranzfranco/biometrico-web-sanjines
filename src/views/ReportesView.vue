@@ -3,6 +3,7 @@ import BsModal from '../components/BsModal.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useReporteStore } from '../stores/reporteStore'
 import { useAuthStore } from '../stores/authStore'
+import { mockPersonal } from '../data/mockData'
 import { MorphIcon } from 'morphicons/vue'
 import {
   FileSpreadsheet,
@@ -22,6 +23,20 @@ const authStore = useAuthStore()
 // Modal de extracto detallado día a día
 const modalExtractoAbierto = ref(false)
 const extractoSeleccionado = computed(() => reporteStore.extractoSeleccionado)
+
+function nombreFirmaPorCargo(idCargo, respaldo) {
+  const dePlanilla = reporteStore.planillaCompleta.find(
+    (item) => Number(item.funcionario?.id_cargo) === idCargo,
+  )?.funcionario?.nombreCompleto
+  if (dePlanilla) return `Lic. ${dePlanilla}`
+  const deMock = mockPersonal.find((p) => Number(p.id_cargo) === idCargo)
+  return deMock
+    ? `Lic. ${deMock.nombres} ${deMock.apellido_paterno} ${deMock.apellido_materno || ''}`.trim()
+    : respaldo
+}
+
+const firmaSecretaria = computed(() => nombreFirmaPorCargo(7, 'Lic. Florentino Marza Martinez'))
+const firmaDirectora = computed(() => nombreFirmaPorCargo(1, 'Lic. Betty Cortez Choque'))
 
 onMounted(async () => {
   await reporteStore.cargarPlanilla()
@@ -140,7 +155,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Días Hábiles</span>
-            <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary">
+            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
               <MorphIcon :icon="CalendarDays" :size="18" />
             </div>
           </div>
@@ -153,7 +168,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntualidad Promedio</span>
-            <div class="p-2 rounded-3 bg-success bg-opacity-10 text-success">
+            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
               <MorphIcon :icon="CheckCircle2" :size="18" />
             </div>
           </div>
@@ -166,7 +181,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Atrasos Acumulados</span>
-            <div class="p-2 rounded-3 bg-warning bg-opacity-10 text-warning">
+            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
               <MorphIcon :icon="Clock" :size="18" />
             </div>
           </div>
@@ -179,7 +194,7 @@ function imprimir() {
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="d-flex align-items-center justify-content-between mb-2">
             <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Licencias Tramitadas</span>
-            <div class="p-2 rounded-3 bg-secondary bg-opacity-10 text-secondary">
+            <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
               <MorphIcon :icon="FileText" :size="18" />
             </div>
           </div>
@@ -341,12 +356,12 @@ function imprimir() {
         <div class="row text-center pt-5">
           <div class="col-6">
             <div class="border-top border-dark mx-auto" style="width: 220px"></div>
-            <strong class="d-block mt-1 small">Prof. Lic. María Elena Gómez</strong>
-            <span class="small text-muted">Secretaria General • U.E. Sanjinés 1</span>
+            <strong class="d-block mt-1 small">{{ firmaSecretaria }}</strong>
+            <span class="small text-muted">Secretario(a) General • U.E. Sanjinés 1</span>
           </div>
           <div class="col-6">
             <div class="border-top border-dark mx-auto" style="width: 220px"></div>
-            <strong class="d-block mt-1 small">Lic. Carmen Rosa Mamani Choque</strong>
+            <strong class="d-block mt-1 small">{{ firmaDirectora }}</strong>
             <span class="small text-muted">Directora Institucional • U.E. Sanjinés 1</span>
           </div>
         </div>

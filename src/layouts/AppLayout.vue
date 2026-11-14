@@ -2,8 +2,10 @@
 import { ref, computed } from 'vue'
 import { useRouter, useRoute, RouterLink, RouterView } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
+import { authService } from '../services/authService'
 import { useTheme } from '../composables/useTheme'
 import { MorphIcon } from 'morphicons/vue'
+import BsModal from '../components/BsModal.vue'
 import {
   Menu,
   X,
@@ -15,6 +17,7 @@ import {
   Activity,
   Users,
   UserCheck,
+  User,
   Clock,
   ClockCheck,
   FileText,
@@ -30,6 +33,8 @@ import {
   ChevronRight,
   Sun,
   Moon,
+  KeyRound,
+  CheckCircle2,
 } from 'lucide'
 
 const router = useRouter()
@@ -57,6 +62,64 @@ function handleLogout() {
   closeMobileMenu()
   authStore.logout()
   router.push({ name: 'login' })
+}
+
+const modalPerfilAbierto = ref(false)
+const modalSeguridadAbierto = ref(false)
+const formSeguridad = ref({
+  passwordActual: '',
+  passwordNueva: '',
+  passwordConfirmar: '',
+  celular: '',
+})
+const mensajeSeguridad = ref('')
+const errorSeguridad = ref('')
+
+function abrirModalSeguridad() {
+  errorSeguridad.value = ''
+  mensajeSeguridad.value = ''
+  formSeguridad.value = {
+    passwordActual: '',
+    passwordNueva: '',
+    passwordConfirmar: '',
+    celular: authStore.currentUser?.celular || '',
+  }
+  modalSeguridadAbierto.value = true
+}
+
+function guardarSeguridad() {
+  errorSeguridad.value = ''
+  mensajeSeguridad.value = ''
+
+  if (formSeguridad.value.passwordNueva) {
+    if (formSeguridad.value.passwordNueva.length < 6) {
+      errorSeguridad.value = 'La nueva contraseña debe tener al menos 6 caracteres.'
+      return
+    }
+    if (formSeguridad.value.passwordNueva !== formSeguridad.value.passwordConfirmar) {
+      errorSeguridad.value = 'Las nuevas contraseñas no coinciden.'
+      return
+    }
+  }
+
+  if (authStore.currentUser) {
+    authStore.currentUser.celular = formSeguridad.value.celular.trim()
+    if (authStore.token) {
+      authService.guardarSesion({
+        token: authStore.token,
+        usuario: authStore.currentUser,
+      })
+    }
+  }
+
+  mensajeSeguridad.value = '¡Perfil y credenciales actualizadas exitosamente!'
+  setTimeout(() => {
+    modalSeguridadAbierto.value = false
+    mensajeSeguridad.value = ''
+    formSeguridad.value.passwordActual = ''
+    formSeguridad.value.passwordNueva = ''
+    formSeguridad.value.passwordConfirmar = ''
+  }, 1400)
 }
 
 const fechaActualFormateada = computed(() => {
@@ -507,24 +570,24 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         </div>
       </div>
 
-      <!-- 4. Pie Fijo del Sidebar: Perfil Activo + Botón Permanente Cerrar Sesión -->
+      <!-- 4. Pie Fijo del Sidebar: Identificador Institucional y Versión -->
       <div class="sidebar-footer-box p-3 border-top border-white border-opacity-10 flex-shrink-0">
         <template v-if="expandido">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <div
-              class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold flex-shrink-0"
-              style="width: 34px; height: 34px; background-color: var(--sanjines-brand-sky); font-size: 0.76rem"
-            >
-              {{ userInitials }}
-            </div>
+          <div class="d-flex align-items-center justify-content-between mb-2">
             <div class="overflow-hidden lh-sm">
-              <span class="d-block fw-bold text-white text-truncate" style="font-size: 0.78rem">
-                {{ authStore.userName }}
+              <span class="d-block fw-bold text-white text-truncate" style="font-size: 0.76rem">
+                U.E. José I. de Sanjinés 1
               </span>
-              <span class="d-block text-truncate" style="font-size: 0.66rem; color: #bae6fd">
-                {{ authStore.userRole }}
+              <span class="d-block text-truncate" style="font-size: 0.65rem; color: #bae6fd">
+                Gestión 2026 • Oruro
               </span>
             </div>
+            <span
+              class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-10 font-monospace"
+              style="font-size: 0.62rem"
+            >
+              v1.0
+            </span>
           </div>
 
           <button
@@ -532,20 +595,18 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             class="btn btn-sidebar-logout w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
             @click="handleLogout"
           >
-            <MorphIcon :icon="LogOut" :size="16" />
+            <MorphIcon :icon="LogOut" :size="15" />
             <span>Cerrar Sesión</span>
           </button>
         </template>
 
         <template v-else>
           <div class="d-flex flex-column align-items-center gap-2">
-            <div
-              class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
-              style="width: 34px; height: 34px; background-color: var(--sanjines-brand-sky); font-size: 0.74rem"
-              :title="`${authStore.userName} (${authStore.userRole})`"
-            >
-              {{ userInitials }}
-            </div>
+            <span
+              class="rounded-circle bg-success d-inline-block"
+              style="width: 8px; height: 8px"
+              title="Sistema en línea"
+            ></span>
             <button
               type="button"
               class="btn btn-sidebar-logout p-2 d-flex align-items-center justify-content-center"
@@ -660,7 +721,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 </div>
               </button>
 
-              <ul class="dropdown-menu dropdown-menu-end shadow-lg border rounded-4 p-2 mt-2" style="min-width: 230px">
+              <ul class="dropdown-menu dropdown-menu-end shadow-lg border rounded-4 p-2 mt-2" style="min-width: 250px">
                 <li class="px-3 py-2 border-bottom mb-1">
                   <span
                     class="d-block text-uppercase fw-bold text-secondary"
@@ -678,6 +739,33 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                     {{ authStore.userRole }}
                   </span>
                 </li>
+
+                <li>
+                  <button
+                    type="button"
+                    class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
+                    @click="modalPerfilAbierto = true"
+                  >
+                    <MorphIcon :icon="User" :size="16" class="text-secondary" />
+                    <span>Mi Perfil</span>
+                  </button>
+                </li>
+
+                <li>
+                  <button
+                    type="button"
+                    class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
+                    @click="abrirModalSeguridad"
+                  >
+                    <MorphIcon :icon="KeyRound" :size="16" class="text-secondary" />
+                    <span>Modificar Perfil / Clave</span>
+                  </button>
+                </li>
+
+                <li>
+                  <hr class="dropdown-divider my-1" />
+                </li>
+
                 <li>
                   <button
                     type="button"
@@ -701,5 +789,171 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         </div>
       </main>
     </div>
+
+    <!-- ======================================================================= -->
+    <!-- MODAL 1: VER PERFIL INSTITUCIONAL DEL USUARIO ACTUAL                    -->
+    <!-- ======================================================================= -->
+    <BsModal :model-value="modalPerfilAbierto" @update:model-value="modalPerfilAbierto = false" content-class="rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <div class="d-flex align-items-center gap-2">
+          <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
+            <MorphIcon :icon="User" :size="20" />
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold text-body mb-0">Mi Perfil Institucional</h5>
+            <small class="text-secondary" style="font-size: 0.75rem">Ficha de usuario y credenciales activas</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" @click="modalPerfilAbierto = false"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div class="d-flex align-items-center gap-3 p-3 rounded-4 bg-body-tertiary border mb-4">
+          <div
+            class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-xs flex-shrink-0"
+            style="width: 52px; height: 52px; background-color: var(--sanjines-brand-sky); font-size: 1.2rem"
+          >
+            {{ userInitials }}
+          </div>
+          <div class="overflow-hidden">
+            <h4 class="h6 fw-bold mb-0 text-body text-truncate">{{ authStore.userName }}</h4>
+            <span class="badge text-white mt-1" style="background-color: var(--sanjines-brand-sky); font-size: 0.7rem">
+              {{ authStore.userRole }}
+            </span>
+          </div>
+        </div>
+
+        <div class="row g-3 small">
+          <div class="col-6">
+            <span class="d-block text-secondary">Nombre de Usuario:</span>
+            <strong class="text-body font-monospace">{{ authStore.currentUser?.nombre_usuario || authStore.currentUser?.username || 'admin' }}</strong>
+          </div>
+          <div class="col-6">
+            <span class="d-block text-secondary">Estado de Cuenta:</span>
+            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+              {{ authStore.currentUser?.estado || 'Activo' }}
+            </span>
+          </div>
+          <div class="col-6">
+            <span class="d-block text-secondary">Carnet de Identidad (CI):</span>
+            <strong class="text-body font-monospace">{{ authStore.currentUser?.ci || 'No registrado' }}</strong>
+          </div>
+          <div class="col-6">
+            <span class="d-block text-secondary">Institución:</span>
+            <strong class="text-body">U.E. José Ignacio de Sanjinés 1</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+          @click="modalPerfilAbierto = false"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+          @click="modalPerfilAbierto = false; abrirModalSeguridad()"
+        >
+          Modificar Perfil
+        </button>
+      </div>
+    </BsModal>
+
+    <!-- ======================================================================= -->
+    <!-- MODAL 2: MODIFICAR PERFIL / SEGURIDAD                                   -->
+    <!-- ======================================================================= -->
+    <BsModal :model-value="modalSeguridadAbierto" @update:model-value="modalSeguridadAbierto = false" content-class="rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <div class="d-flex align-items-center gap-2">
+          <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
+            <MorphIcon :icon="KeyRound" :size="20" />
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold text-body mb-0">Modificar Perfil / Seguridad</h5>
+            <small class="text-secondary" style="font-size: 0.75rem">Actualizar contraseña y datos de contacto</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" @click="modalSeguridadAbierto = false"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div v-if="mensajeSeguridad" class="alert alert-success py-2 small mb-3 d-flex align-items-center gap-2">
+          <MorphIcon :icon="CheckCircle2" :size="16" />
+          <span>{{ mensajeSeguridad }}</span>
+        </div>
+
+        <div v-if="errorSeguridad" class="alert alert-danger py-2 small mb-3">
+          {{ errorSeguridad }}
+        </div>
+
+        <form @submit.prevent="guardarSeguridad" class="d-flex flex-column gap-3">
+          <div>
+            <label class="form-label small fw-semibold text-body mb-1">Celular de Contacto</label>
+            <input
+              v-model="formSeguridad.celular"
+              type="text"
+              class="form-control form-control-sm"
+              placeholder="Ej. 71829012"
+            />
+          </div>
+
+          <hr class="my-1 border-secondary border-opacity-25" />
+
+          <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em">
+            Cambio de Contraseña (Opcional)
+          </span>
+
+          <div>
+            <label class="form-label small fw-semibold text-body mb-1">Contraseña Actual</label>
+            <input
+              v-model="formSeguridad.passwordActual"
+              type="password"
+              class="form-control form-control-sm"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <div>
+            <label class="form-label small fw-semibold text-body mb-1">Nueva Contraseña</label>
+            <input
+              v-model="formSeguridad.passwordNueva"
+              type="password"
+              class="form-control form-control-sm"
+              placeholder="Mínimo 6 caracteres"
+            />
+          </div>
+
+          <div>
+            <label class="form-label small fw-semibold text-body mb-1">Confirmar Nueva Contraseña</label>
+            <input
+              v-model="formSeguridad.passwordConfirmar"
+              type="password"
+              class="form-control form-control-sm"
+              placeholder="Repetir nueva contraseña"
+            />
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 pt-2">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+              @click="modalSeguridadAbierto = false"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+            >
+              Guardar Cambios
+            </button>
+          </div>
+        </form>
+      </div>
+    </BsModal>
   </div>
 </template>

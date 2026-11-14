@@ -15,6 +15,8 @@ export class Usuario {
     estado = 'Activo',
     nombres = '',
     apellidos = '',
+    ci = '',
+    celular = '',
     ultimo_acceso = 'Sin registro previo',
   } = {}) {
     this.id_usuario = Number(id_usuario)
@@ -27,6 +29,8 @@ export class Usuario {
     this.estado = String(estado)
     this.nombres = String(nombres || personal?.nombres || '')
     this.apellidos = String(apellidos || personal?.apellidos || '')
+    this.ci = String(ci || personal?.ci || '')
+    this.celular = String(celular || personal?.celular || '')
     this.ultimo_acceso = String(ultimo_acceso || 'Sin registro previo')
   }
 

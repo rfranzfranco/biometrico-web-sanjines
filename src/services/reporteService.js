@@ -62,29 +62,29 @@ export const reporteService = {
       const faltas = 0
 
       if (idPersonal === 1) {
-        // Directora: Asistencia impecable
+        // Directora (Betty Cortez Choque): Asistencia impecable
         puntuales = diasHabiles - diasLicencia
         tolerancias = 0
         atrasos = 0
         minutosAtraso = 0
-      } else if (idPersonal === 2) {
-        // Secretaria: Muy puntual, 1 tolerancia
+      } else if (idPersonal === 29) {
+        // Secretario (Florentino Marza Martinez): Muy puntual, 1 tolerancia
         tolerancias = 1
         puntuales = diasHabiles - diasLicencia - tolerancias
-      } else if (idPersonal === 3) {
-        // Admin: 2 tolerancias, 1 atraso leve
+      } else if (idPersonal === 25) {
+        // Admin / Regente (Iran Anacely Flores Melendres): 2 tolerancias, 1 atraso leve
         tolerancias = 2
         atrasos = 1
         minutosAtraso = 8
         puntuales = diasHabiles - diasLicencia - tolerancias - atrasos
-      } else if (idPersonal === 4) {
-        // Prof. Juan Carlos Pérez: 2 tolerancias, 2 atrasos
+      } else if (idPersonal === 2) {
+        // Docente demo (Carmen Antonieta Mamani Lima): 2 tolerancias, 2 atrasos
         tolerancias = 2
         atrasos = 2
         minutosAtraso = 26
         puntuales = diasHabiles - diasLicencia - tolerancias - atrasos
-      } else if (idPersonal === 5) {
-        // Prof. Rosario Dávila: Baja médica de 5 días
+      } else if (idPersonal === 4) {
+        // Docente (Marisol Ocaña Colque): Licencia médica de 5 días en mockJustificaciones
         const diasEfectivos = diasHabiles - diasLicencia
         tolerancias = 1
         puntuales = diasEfectivos - tolerancias

@@ -71,7 +71,7 @@ export const personalService = {
     const registro = {
       ...nuevoPersonal,
       id_personal: maxId + 1,
-      id_cargo: Number(nuevoPersonal.id_cargo || 4),
+      id_cargo: Number(nuevoPersonal.id_cargo || 2),
       servicio: '40112',
       ci: ciNorm,
       rda: rdaNorm,

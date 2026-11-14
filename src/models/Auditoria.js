@@ -7,7 +7,7 @@ export class Auditoria {
     id_auditoria = 0,
     fecha_hora = '',
     usuario = 'admin',
-    nombre_responsable = 'Carlos Mamani Quispe',
+    nombre_responsable = 'Administrador del Sistema',
     rol = 'Administrador',
     modulo = 'Autenticación',
     accion = 'Inicio de Sesión',

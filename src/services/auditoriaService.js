@@ -1,5 +1,10 @@
 import { Auditoria } from '../models/Auditoria.js'
-import { mockAuditorias } from '../data/mockData.js'
+import { mockAuditorias, mockUsuariosDemo } from '../data/mockData.js'
+
+const adminDemo = mockUsuariosDemo.find((u) => u.usuario === 'admin')?.datos
+const ADMIN_RESPONSABLE_DEFECTO = adminDemo
+  ? `${adminDemo.nombres} ${adminDemo.apellidos}`.trim()
+  : 'Administrador del Sistema'
 
 const STORAGE_KEY = 'biocheck_auditoria_data'
 
@@ -47,7 +52,7 @@ export const auditoriaService = {
    */
   async registrarEvento({
     usuario = 'admin',
-    nombreResponsable = 'Carlos Mamani Quispe',
+    nombreResponsable = ADMIN_RESPONSABLE_DEFECTO,
     rol = 'Administrador',
     modulo = 'Sistema',
     accion = 'Operación',
