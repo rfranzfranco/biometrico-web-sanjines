@@ -25,7 +25,8 @@ const modalExtractoAbierto = ref(false)
 const extractoSeleccionado = computed(() => reporteStore.extractoSeleccionado)
 
 function nombreFirmaPorCargo(idCargo, respaldo) {
-  const dePlanilla = reporteStore.planillaCompleta.find(
+  const planilla = Array.isArray(reporteStore.planillaCompleta) ? reporteStore.planillaCompleta : []
+  const dePlanilla = planilla.find(
     (item) => Number(item.funcionario?.id_cargo) === idCargo,
   )?.funcionario?.nombreCompleto
   if (dePlanilla) return `Lic. ${dePlanilla}`
@@ -132,7 +133,7 @@ function imprimir() {
     <div class="d-none d-print-block text-center pb-3 mb-3 border-bottom">
       <div class="row align-items-center">
         <div class="col-2 text-start">
-          <img src="/images/icono_joseIgnacioSanjines.ico" alt="Escudo" style="width: 55px; height: 55px; object-fit: contain" />
+          <img :src="'/images/icono_joseIgnacioSanjines.ico'" alt="Escudo" style="width: 55px; height: 55px; object-fit: contain" />
         </div>
         <div class="col-8">
           <h5 class="fw-bold mb-0 text-uppercase">Estado Plurinacional de Bolivia</h5>
@@ -371,89 +372,96 @@ function imprimir() {
     <!-- ========================================================================= -->
     <!-- MODAL DE EXTRACTO DETALLADO DÍA A DÍA                                     -->
     <!-- ========================================================================= -->
-    <BsModal :model-value="modalExtractoAbierto && extractoSeleccionado" @update:model-value="modalExtractoAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
-            <div>
-              <h5 class="modal-title fw-bold text-body mb-0">Extracto Mensual Detallado de Asistencia</h5>
-              <small class="text-secondary">
-                {{ extractoSeleccionado.funcionario?.nombreCompleto }} • Mes de {{ reporteStore.mesActualInfo.nombre }} {{ reporteStore.gestionSeleccionada }}
-              </small>
-            </div>
-            <button type="button" class="btn-close" @click="cerrarExtracto"></button>
+    <BsModal
+      :model-value="Boolean(modalExtractoAbierto && extractoSeleccionado)"
+      @update:model-value="!$event && cerrarExtracto()"
+      size="lg"
+      content-class="rounded-4 border-0 shadow-lg"
+    >
+      <template v-if="extractoSeleccionado">
+        <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+          <div>
+            <h5 class="modal-title fw-bold text-body mb-0">Extracto Mensual Detallado de Asistencia</h5>
+            <small class="text-secondary">
+              {{ extractoSeleccionado.funcionario?.nombreCompleto }} • Mes de {{ reporteStore.mesActualInfo.nombre }} {{ reporteStore.gestionSeleccionada }}
+            </small>
           </div>
+          <button type="button" class="btn-close" @click="cerrarExtracto"></button>
+        </div>
 
-          <div class="modal-body p-4">
-            <!-- Resumen Rápido -->
-            <div class="row g-2 mb-3 text-center small">
-              <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
-                <span class="d-block text-secondary">Días Trabajados:</span>
-                <strong class="fs-6 text-body">{{ extractoSeleccionado.diasTrabajados }}</strong>
-              </div>
-              <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
-                <span class="d-block text-secondary">Puntualidad:</span>
-                <strong class="fs-6 text-success">{{ extractoSeleccionado.porcentaje }}%</strong>
-              </div>
-              <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
-                <span class="d-block text-secondary">Minutos Atraso:</span>
-                <strong class="fs-6 text-danger">{{ extractoSeleccionado.minutosAtraso }} min</strong>
-              </div>
-              <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
-                <span class="d-block text-secondary">Licencias:</span>
-                <strong class="fs-6 text-primary">{{ extractoSeleccionado.licencias }}</strong>
-              </div>
+        <div class="modal-body p-4">
+          <!-- Resumen Rápido -->
+          <div class="row g-2 mb-3 text-center small">
+            <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
+              <span class="d-block text-secondary">Días Trabajados:</span>
+              <strong class="fs-6 text-body">{{ extractoSeleccionado.diasTrabajados }}</strong>
             </div>
-
-            <!-- Tabla de Días -->
-            <div class="table-responsive" style="max-height: 380px">
-              <table class="table table-sm table-hover align-middle mb-0 font-monospace" style="font-size: 0.78rem">
-                <thead class="table-light">
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Día</th>
-                    <th>Entrada</th>
-                    <th>Salida</th>
-                    <th>Atraso</th>
-                    <th>Estado</th>
-                    <th>Observación</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="d in extractoSeleccionado.dias" :key="d.fecha">
-                    <td>{{ d.fecha }}</td>
-                    <td class="fw-semibold">{{ d.diaSemana }}</td>
-                    <td class="text-success fw-bold">{{ d.horaEntrada || '—' }}</td>
-                    <td class="text-primary fw-bold">{{ d.horaSalida || '—' }}</td>
-                    <td :class="d.minutosAtraso > 0 ? 'text-danger fw-bold' : 'text-secondary'">
-                      {{ d.minutosAtraso > 0 ? `${d.minutosAtraso} m` : '0 m' }}
-                    </td>
-                    <td>
-                      <span
-                        class="badge"
-                        :class="{
-                          'bg-success': d.estado === 'Puntual',
-                          'bg-warning text-dark': d.estado === 'Tolerancia',
-                          'bg-danger': d.estado === 'Atraso' || d.estado === 'Falta',
-                          'bg-primary': d.estado === 'Justificado',
-                          'bg-secondary': d.estado === 'Libre',
-                        }"
-                        style="font-size: 0.65rem"
-                      >
-                        {{ d.estado }}
-                      </span>
-                    </td>
-                    <td class="text-truncate" style="max-width: 140px">{{ d.observacion || '—' }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
+              <span class="d-block text-secondary">Puntualidad:</span>
+              <strong class="fs-6 text-success">{{ extractoSeleccionado.porcentaje }}%</strong>
+            </div>
+            <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
+              <span class="d-block text-secondary">Minutos Atraso:</span>
+              <strong class="fs-6 text-danger">{{ extractoSeleccionado.minutosAtraso }} min</strong>
+            </div>
+            <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
+              <span class="d-block text-secondary">Licencias:</span>
+              <strong class="fs-6 text-primary">{{ extractoSeleccionado.licencias }}</strong>
             </div>
           </div>
 
-          <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" @click="cerrarExtracto">
-              Cerrar Extracto
-            </button>
+          <!-- Tabla de Días -->
+          <div class="table-responsive" style="max-height: 380px">
+            <table class="table table-sm table-hover align-middle mb-0 font-monospace" style="font-size: 0.78rem">
+              <thead class="table-light">
+                <tr>
+                  <th>Fecha</th>
+                  <th>Día</th>
+                  <th>Entrada</th>
+                  <th>Salida</th>
+                  <th>Atraso</th>
+                  <th>Estado</th>
+                  <th>Observación</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in extractoSeleccionado.dias" :key="d.fecha">
+                  <td>{{ d.fecha }}</td>
+                  <td class="fw-semibold">{{ d.diaSemana }}</td>
+                  <td class="text-success fw-bold">{{ d.horaEntrada || '—' }}</td>
+                  <td class="text-primary fw-bold">{{ d.horaSalida || '—' }}</td>
+                  <td :class="d.minutosAtraso > 0 ? 'text-danger fw-bold' : 'text-secondary'">
+                    {{ d.minutosAtraso > 0 ? `${d.minutosAtraso} m` : '0 m' }}
+                  </td>
+                  <td>
+                    <span
+                      class="badge"
+                      :class="{
+                        'bg-success': d.estado === 'Puntual',
+                        'bg-warning text-dark': d.estado === 'Tolerancia',
+                        'bg-danger': d.estado === 'Atraso' || d.estado === 'Falta',
+                        'bg-primary': d.estado === 'Justificado' || d.estado === 'Licencia',
+                        'bg-secondary': d.estado === 'Libre',
+                      }"
+                      style="font-size: 0.65rem"
+                    >
+                      {{ d.estado }}
+                    </span>
+                  </td>
+                  <td class="text-truncate" style="max-width: 140px">{{ d.observacion || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-        </BsModal>
+        </div>
+
+        <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+          <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" @click="cerrarExtracto">
+            Cerrar Extracto
+          </button>
+        </div>
+      </template>
+    </BsModal>
   </div>
 </template>
 

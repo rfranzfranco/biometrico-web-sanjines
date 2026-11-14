@@ -161,6 +161,7 @@ export const useReporteStore = defineStore('reportes', () => {
     filtroEstadoCierre,
     meses,
     mesActualInfo,
+    planillaCompleta,
     planillaBase,
     planillaFiltrada,
     metricas,

@@ -191,7 +191,8 @@ export const reporteService = {
         estadoEntrada = 'Licencia'
         horaEntrada = '-'
         horaSalida = '-'
-        observacion = `${licencia.tipo_licencia?.nombre || 'Licencia'} (${licencia.tipo_licencia?.codigo})`
+        const codigoLic = licencia.tipo_licencia?.codigo ? ` (${licencia.tipo_licencia.codigo})` : ''
+        observacion = `${licencia.tipo_licencia?.nombre || 'Licencia'}${codigoLic}`
       } else {
         // Variación demostrativa por día
         const hash = (idPersonal * 13 + dia * 7) % 25
@@ -215,19 +216,37 @@ export const reporteService = {
       registros.push({
         fecha: fechaISO,
         dia: nombreDia,
+        diaSemana: nombreDia,
         horarioOficial: '08:00 - 12:30',
         horaEntrada,
         estadoEntrada,
+        estado: estadoEntrada,
         horaSalida,
         minutosAtraso,
         observacion,
       })
     }
 
+    const licencias = registros.filter((r) => r.estado === 'Licencia').length
+    const diasTrabajados = registros.filter(
+      (r) => r.estado !== 'Licencia' && r.estado !== 'Falta' && r.estado !== 'Libre',
+    ).length
+    const minutosAtrasoTotal = registros.reduce((acc, r) => acc + (r.minutosAtraso || 0), 0)
+    const diasConCumplimiento = registros.filter(
+      (r) => r.estado === 'Puntual' || r.estado === 'Tolerancia' || r.estado === 'Licencia',
+    ).length
+    const porcentaje =
+      registros.length > 0 ? Math.round((diasConCumplimiento / registros.length) * 100) : 100
+
     return {
       funcionario,
       mes: mesInfo.nombre,
       gestion,
+      diasTrabajados,
+      porcentaje,
+      minutosAtraso: minutosAtrasoTotal,
+      licencias,
+      dias: registros,
       registros,
     }
   },
