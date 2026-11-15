@@ -11,6 +11,7 @@ import {
   PencilIcon,
   SearchIcon,
   ShieldCheckIcon,
+  UserCogIcon,
   UserIcon,
   UserPlusIcon,
 } from '../components/animate-ui/icons'
@@ -214,7 +215,7 @@ async function onConfirmarCambioEstado() {
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <ShieldCheckIcon :size="24" animate-on-view />
+            <UserCogIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -326,7 +327,7 @@ async function onConfirmarCambioEstado() {
           <tbody>
             <tr v-if="usuarioStore.usuariosFiltrados.length === 0">
               <td colspan="5" class="text-center py-5 text-secondary">
-                <ShieldCheckIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
+                <UserCogIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron cuentas con los criterios indicados.</p>
               </td>
             </tr>

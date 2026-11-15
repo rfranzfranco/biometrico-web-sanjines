@@ -799,16 +799,16 @@ async function onEliminarPersonalConfirmado() {
     <!-- MODAL 3: FICHA LABORAL INSTITUCIONAL IMPRIMIBLE                           -->
     <!-- ========================================================================= -->
     <BsModal :model-value="modalFichaAbierto && funcionarioSeleccionado" @update:model-value="modalFichaAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4 no-print">
-            <h5 class="modal-title fw-bold text-body">Ficha Institucional de Personal</h5>
-            <div class="d-flex align-items-center gap-2">
+          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4 justify-content-between gap-2 flex-wrap no-print">
+            <h5 class="modal-title fw-bold text-body mb-0">Ficha Institucional de Personal</h5>
+            <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
               <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="window.print()">
                   <PrinterIcon :size="16" class="me-1" />
                   <span>Imprimir Ficha</span>
                 </button>
               </AnimateIcon>
-              <button type="button" class="btn-close" @click="cerrarModales"></button>
+              <button type="button" class="btn-close m-0" aria-label="Cerrar" @click="cerrarModales"></button>
             </div>
           </div>
 

@@ -388,7 +388,7 @@ async function onSincronizar() {
                 </span>
                 <div class="d-flex align-items-center gap-2 mt-1">
                   <small class="text-secondary" style="font-size: 0.7rem">
-                    {{ j.totalDias }} día(s)
+                    {{ j.dias_solicitados }} día(s)
                   </small>
                   <span v-if="j.estaVigenteHoy" class="badge bg-primary rounded-pill" style="font-size: 0.6rem">
                     Vigente Hoy
@@ -415,13 +415,14 @@ async function onSincronizar() {
                 <span
                   class="badge rounded-pill text-uppercase"
                   :class="{
-                    'bg-warning text-dark': j.esPendiente,
-                    'bg-success': j.esAprobada,
-                    'bg-danger': j.esRechazada,
+                    'bg-warning-subtle text-warning-emphasis border border-warning-subtle': j.esPendiente,
+                    'bg-success-subtle text-success-emphasis border border-success-subtle': j.esAprobada,
+                    'bg-danger-subtle text-danger-emphasis border border-danger-subtle': j.esRechazada,
+                    'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle': j.esCancelada,
                   }"
                   style="font-size: 0.7rem"
                 >
-                  {{ j.estado_aprobacion }}
+                  {{ j.estado }}
                 </span>
               </td>
 
@@ -594,7 +595,7 @@ async function onSincronizar() {
                 <strong>Tipo:</strong> {{ justificacionSeleccionada.tipo_licencia?.nombre_tipo }}
               </div>
               <div class="small">
-                <strong>Período:</strong> {{ justificacionSeleccionada.fecha_inicio }} al {{ justificacionSeleccionada.fecha_fin }} ({{ justificacionSeleccionada.totalDias }} días)
+                <strong>Período:</strong> {{ justificacionSeleccionada.fecha_inicio }} al {{ justificacionSeleccionada.fecha_fin }} ({{ justificacionSeleccionada.dias_solicitados }} días)
               </div>
               <div class="small mt-1">
                 <strong>Motivo:</strong> {{ justificacionSeleccionada.motivo }}

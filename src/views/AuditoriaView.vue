@@ -13,7 +13,6 @@ import {
   ShieldAlertIcon,
   ShieldCheckIcon,
   TriangleAlertIcon,
-  XIcon,
 } from '../components/animate-ui/icons'
 
 const auditoriaStore = useAuditoriaStore()
@@ -161,7 +160,7 @@ function imprimir() {
     <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body no-print">
       <div class="row g-2 align-items-center">
-        <div class="col-md-5">
+        <div class="col-12 col-md-4">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
               <SearchIcon :size="14" />
@@ -191,22 +190,20 @@ function imprimir() {
         <div class="col-sm-6 col-md-3">
           <select v-model="auditoriaStore.filtroSeveridad" class="form-select form-select-sm">
             <option value="Todos">Todas las severidades</option>
-            <option value="Informativo">Informativo</option>
+            <option value="Info">Info</option>
             <option value="Advertencia">Advertencia</option>
             <option value="Crítico">Crítico</option>
           </select>
         </div>
 
-        <div class="col-md-1 text-end">
-          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
-            <button
-              class="btn btn-sm btn-outline-secondary rounded-pill w-100"
-              @click="auditoriaStore.limpiarFiltros"
-              title="Limpiar filtros"
-            >
-              <XIcon :size="14" />
-            </button>
-          </AnimateIcon>
+        <div class="col-12 col-md-2 text-md-end">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary rounded-pill w-100 fw-semibold"
+            @click="auditoriaStore.limpiarFiltros"
+          >
+            Limpiar filtros
+          </button>
         </div>
       </div>
     </div>
@@ -272,9 +269,9 @@ function imprimir() {
                 <span
                   class="badge text-uppercase"
                   :class="{
-                    'bg-danger': e.esCritico,
-                    'bg-warning text-dark': e.esAdvertencia,
-                    'bg-success bg-opacity-10 text-success border border-success border-opacity-25': e.esInformativo,
+                    'bg-danger-subtle text-danger-emphasis border border-danger-subtle': e.esCritico,
+                    'bg-warning-subtle text-warning-emphasis border border-warning-subtle': e.esAdvertencia,
+                    'bg-info-subtle text-info-emphasis border border-info-subtle': e.esInformativo,
                   }"
                   style="font-size: 0.65rem"
                 >
@@ -318,7 +315,11 @@ function imprimir() {
             <div class="d-flex align-items-center gap-2 mb-3">
               <span
                 class="badge text-uppercase"
-                :class="eventoSeleccionado.esCritico ? 'bg-danger' : eventoSeleccionado.esAdvertencia ? 'bg-warning text-dark' : 'bg-success'"
+                :class="{
+                  'bg-danger-subtle text-danger-emphasis border border-danger-subtle': eventoSeleccionado.esCritico,
+                  'bg-warning-subtle text-warning-emphasis border border-warning-subtle': eventoSeleccionado.esAdvertencia,
+                  'bg-info-subtle text-info-emphasis border border-info-subtle': eventoSeleccionado.esInformativo,
+                }"
               >
                 {{ eventoSeleccionado.nivel_severidad }}
               </span>

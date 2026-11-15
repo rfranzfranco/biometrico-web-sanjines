@@ -259,11 +259,11 @@ const colorSensorClase = computed(() => {
                 </div>
 
                 <div class="fw-semibold text-truncate small text-body">
-                  {{ m.funcionario?.nombreCompleto || 'Funcionario' }}
+                  {{ m.nombre_funcionario || m.funcionario?.nombreCompleto || 'Funcionario' }}
                 </div>
                 <div class="d-flex justify-content-between text-secondary" style="font-size: 0.72rem">
-                  <span>{{ m.funcionario?.nombreCargo || 'Docente' }}</span>
-                  <span>CI: {{ m.funcionario?.ci || '—' }}</span>
+                  <span>{{ m.cargo || m.funcionario?.nombreCargo || 'Personal' }}</span>
+                  <span>CI: {{ m.ci || m.funcionario?.ci || '—' }}</span>
                 </div>
               </div>
             </div>

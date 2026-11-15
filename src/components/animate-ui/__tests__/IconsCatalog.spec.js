@@ -15,10 +15,10 @@ describe('Catálogo Animate UI Vue Icons', () => {
     vi.restoreAllMocks()
   })
 
-  it('exporta AnimateIcon y los 58 componentes de iconos utilizados por el sistema', () => {
+  it('exporta AnimateIcon y los 57 componentes de iconos utilizados por el sistema', () => {
     expect(AnimateIcon).toBeDefined()
     const nombres = Object.keys(iconComponents)
-    expect(nombres).toHaveLength(58)
+    expect(nombres).toHaveLength(57)
     for (const nombre of nombres) {
       expect(nombre.endsWith('Icon')).toBe(true)
     }

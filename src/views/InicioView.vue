@@ -18,6 +18,7 @@ import {
   Building2Icon,
   CalendarCheckIcon,
   ShieldAlertIcon,
+  UserCogIcon,
 } from '../components/animate-ui/icons'
 
 const router = useRouter()
@@ -130,7 +131,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Gestión de Usuarios',
       descripcion: 'Control de cuentas institucionales, restablecimiento de claves y relación 1:1.',
       accion: 'Abrir módulo',
-      icono: markRaw(ShieldCheckIcon),
+      icono: markRaw(UserCogIcon),
     })
   }
 

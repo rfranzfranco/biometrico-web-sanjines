@@ -35,6 +35,10 @@ export class Auditoria {
     return this.nivel_severidad === 'Advertencia'
   }
 
+  get esInformativo() {
+    return this.nivel_severidad === 'Info' || this.nivel_severidad === 'Informativo'
+  }
+
   get badgeSeveridadClass() {
     switch (this.nivel_severidad) {
       case 'Crítico':

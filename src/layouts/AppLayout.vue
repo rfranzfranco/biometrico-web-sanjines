@@ -9,17 +9,15 @@ import {
   AnimateIcon,
   MenuIcon,
   XIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
   HouseIcon,
   ActivityIcon,
   UsersIcon,
+  UserCogIcon,
   UserIcon,
   ClockIcon,
   FileSpreadsheetIcon,
   FileCheckIcon,
   CalendarCheckIcon,
-  ShieldCheckIcon,
   ShieldAlertIcon,
   FingerprintIcon,
   LogOutIcon,
@@ -197,7 +195,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         <AnimateIcon v-if="mobileMenuOpen" animate-on-hover animate-on-tap complete-on-stop as-child>
           <button
             type="button"
-            class="btn btn-sm btn-topbar-ghost d-lg-none p-1"
+            class="btn btn-sm btn-topbar-ghost btn-topbar-toggle d-lg-none p-1"
             aria-label="Cerrar menú lateral"
             @click="closeMobileMenu"
           >
@@ -447,7 +445,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Gestión de Usuarios' : ''"
                   @click="closeMobileMenu"
                 >
-                  <ShieldCheckIcon :size="20" class="flex-shrink-0" />
+                  <UserCogIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Gestión de Usuarios
                   </span>
@@ -480,19 +478,27 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       <!-- 3. Estado Compacto del Sensor Biométrico -->
       <div class="px-3 pb-2 flex-shrink-0">
         <div v-if="expandido" class="sidebar-status-box p-2">
-          <div class="d-flex align-items-center justify-content-between mb-1">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
             <span
-              class="text-uppercase fw-bold"
+              class="text-uppercase fw-bold text-truncate"
               style="font-size: 0.62rem; color: #bae6fd; letter-spacing: 0.05em"
             >
               Sensor Biométrico
             </span>
-            <span
-              class="badge rounded-pill text-white fw-semibold"
-              style="background-color: #16a34a; font-size: 0.6rem"
-            >
-              En Línea
-            </span>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <span
+                class="badge rounded-pill text-white fw-semibold"
+                style="background-color: #15803d; font-size: 0.6rem"
+              >
+                En Línea
+              </span>
+              <span
+                class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-15 font-monospace"
+                style="font-size: 0.6rem"
+              >
+                v1.0
+              </span>
+            </div>
           </div>
           <div class="d-flex align-items-center gap-2 text-white-90" style="font-size: 0.72rem">
             <span
@@ -504,36 +510,20 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         </div>
         <div
           v-else
-          class="d-flex justify-content-center py-1"
-          title="Sensor Biométrico: En Línea (Turno Mañana)"
+          class="d-flex flex-column align-items-center gap-1 py-1"
+          title="Sensor Biométrico: En Línea (Turno Mañana) • v1.0"
         >
           <span
             class="rounded-circle d-inline-block"
             style="width: 9px; height: 9px; background-color: #4ade80"
           ></span>
+          <span class="text-white-75 font-monospace" style="font-size: 0.58rem">v1.0</span>
         </div>
       </div>
 
-      <!-- 4. Pie Fijo del Sidebar: Identificador Institucional y Versión -->
+      <!-- 4. Pie Fijo del Sidebar: Cierre de Sesión -->
       <div class="sidebar-footer-box p-3 border-top border-white border-opacity-10 flex-shrink-0">
         <template v-if="expandido">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <div class="overflow-hidden lh-sm">
-              <span class="d-block fw-bold text-white text-truncate" style="font-size: 0.76rem">
-                U.E. José I. de Sanjinés 1
-              </span>
-              <span class="d-block text-truncate" style="font-size: 0.65rem; color: #bae6fd">
-                Gestión 2026 • Oruro
-              </span>
-            </div>
-            <span
-              class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-10 font-monospace"
-              style="font-size: 0.62rem"
-            >
-              v1.0
-            </span>
-          </div>
-
           <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               type="button"
@@ -547,12 +537,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         </template>
 
         <template v-else>
-          <div class="d-flex flex-column align-items-center gap-2">
-            <span
-              class="rounded-circle bg-success d-inline-block"
-              style="width: 8px; height: 8px"
-              title="Sistema en línea"
-            ></span>
+          <div class="d-flex justify-content-center">
             <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
@@ -585,11 +570,12 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
-                class="btn btn-sm btn-topbar-ghost d-lg-none p-2"
-                aria-label="Alternar menú móvil"
+                class="btn btn-sm btn-topbar-ghost btn-topbar-toggle d-lg-none p-2"
+                :aria-label="mobileMenuOpen ? 'Cerrar menú lateral' : 'Abrir menú lateral'"
+                :title="mobileMenuOpen ? 'Cerrar menú lateral' : 'Abrir menú lateral'"
                 @click="toggleMobileMenu"
               >
-                <component :is="mobileMenuOpen ? XIcon : MenuIcon" :size="20" />
+                <MenuIcon :size="20" />
               </button>
             </AnimateIcon>
 
@@ -597,12 +583,12 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
-                class="btn btn-sm btn-topbar-ghost d-none d-lg-inline-flex p-2"
+                class="btn btn-sm btn-topbar-ghost btn-topbar-toggle d-none d-lg-inline-flex align-items-center justify-content-center p-2"
                 :aria-label="sidebarOpen ? 'Contraer menú lateral' : 'Expandir menú lateral'"
                 :title="sidebarOpen ? 'Contraer menú lateral' : 'Expandir menú lateral'"
                 @click="toggleSidebar"
               >
-                <component :is="sidebarOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon" :size="20" />
+                <MenuIcon :size="20" />
               </button>
             </AnimateIcon>
 
@@ -698,10 +684,10 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
-                      class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
+                      class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3"
                       @click="modalPerfilAbierto = true"
                     >
-                      <UserIcon :size="16" class="text-secondary" />
+                      <UserIcon :size="16" class="dropdown-item-icon" />
                       <span>Mi Perfil</span>
                     </button>
                   </AnimateIcon>
@@ -711,10 +697,10 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
-                      class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
+                      class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3"
                       @click="abrirModalSeguridad"
                     >
-                      <KeyRoundIcon :size="16" class="text-secondary" />
+                      <KeyRoundIcon :size="16" class="dropdown-item-icon" />
                       <span>Modificar Perfil / Clave</span>
                     </button>
                   </AnimateIcon>
@@ -728,10 +714,10 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
-                      class="dropdown-item rounded-3 text-danger fw-semibold d-flex align-items-center gap-2 py-2 px-3"
+                      class="dropdown-item dropdown-item-danger rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3"
                       @click="handleLogout"
                     >
-                      <LogOutIcon :size="16" />
+                      <LogOutIcon :size="16" class="dropdown-item-icon" />
                       <span>Cerrar Sesión</span>
                     </button>
                   </AnimateIcon>

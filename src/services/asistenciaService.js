@@ -165,7 +165,27 @@ export const asistenciaService = {
   async listarMarcaciones(fechaOpcional = null) {
     await new Promise((resolve) => setTimeout(resolve, 40))
     const raw = cargarMarcacionesPersistidas()
-    const lista = raw.map((a) => new Asistencia(a))
+    let personalMap = null
+    if (raw.some((a) => !a.nombre_funcionario || !a.cargo || !a.ci)) {
+      const personal = await personalService.listar()
+      personalMap = new Map(personal.map((p) => [p.id_personal, p]))
+    }
+    const lista = raw.map((a) => {
+      if (personalMap && (!a.nombre_funcionario || !a.cargo || !a.ci)) {
+        const persona = personalMap.get(Number(a.id_personal))
+        if (persona) {
+          return new Asistencia({
+            ...a,
+            nombre_funcionario: a.nombre_funcionario || persona.nombreCompleto,
+            ci: a.ci || persona.ci,
+            cargo: a.cargo || persona.nombreCargo,
+            especialidad: a.especialidad || persona.especialidad,
+            item: a.item ?? persona.item,
+          })
+        }
+      }
+      return new Asistencia(a)
+    })
     if (!fechaOpcional) return lista
     return lista.filter((a) => a.fecha === fechaOpcional)
   },
