@@ -1,7 +1,11 @@
 <script setup>
+import { markRaw } from 'vue'
 import { useToast } from '../composables/useToast'
-import { MorphIcon } from 'morphicons/vue'
-import { CheckCircle2, AlertTriangle, Info } from 'lucide'
+import {
+  CircleCheckIcon,
+  TriangleAlertIcon,
+  InfoIcon,
+} from './animate-ui/icons'
 
 const { toasts, cerrarToast } = useToast()
 
@@ -13,9 +17,9 @@ function obtenerClaseToast(tipo) {
 }
 
 function obtenerIconoToast(tipo) {
-  if (tipo === 'error' || tipo === 'danger' || tipo === 'warning') return AlertTriangle
-  if (tipo === 'info') return Info
-  return CheckCircle2
+  if (tipo === 'error' || tipo === 'danger' || tipo === 'warning') return markRaw(TriangleAlertIcon)
+  if (tipo === 'info') return markRaw(InfoIcon)
+  return markRaw(CircleCheckIcon)
 }
 </script>
 
@@ -35,7 +39,12 @@ function obtenerIconoToast(tipo) {
     >
       <div class="d-flex align-items-center">
         <div class="toast-body d-flex align-items-center gap-2 fw-semibold small py-2 px-3">
-          <MorphIcon :icon="obtenerIconoToast(item.tipo)" :size="18" class="flex-shrink-0" />
+          <component
+            :is="obtenerIconoToast(item.tipo)"
+            :size="18"
+            animate
+            class="flex-shrink-0"
+          />
           <span>{{ item.mensaje }}</span>
         </div>
         <button

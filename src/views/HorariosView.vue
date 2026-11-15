@@ -4,24 +4,24 @@ import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useHorarioStore } from '../stores/horarioStore'
 import { useAuthStore } from '../stores/authStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  Clock,
-  ClockCheck,
-  CalendarDays,
-  Coffee,
-  BookOpen,
-  Search,
-  X,
-  AlertTriangle,
-  Info,
-  Save,
-  Edit3,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-  ArrowRight,
-} from 'lucide'
+  AnimateIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CalendarDaysIcon,
+  ClockCheckIcon,
+  ClockIcon,
+  CoffeeIcon,
+  InfoIcon,
+  LayersIcon,
+  PencilLineIcon,
+  SaveIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from '../components/animate-ui/icons'
 
 const horarioStore = useHorarioStore()
 const authStore = useAuthStore()
@@ -152,7 +152,7 @@ function obtenerIniciales(nombreCompleto) {
       <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="Clock" :size="24" />
+            <ClockIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -178,21 +178,21 @@ function obtenerIniciales(nombreCompleto) {
             v-if="authStore.isDocente"
             class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 bg-info bg-opacity-10 text-info border border-info border-opacity-25 small fw-semibold"
           >
-            <MorphIcon :icon="Info" :size="15" />
+            <InfoIcon :size="15" animate-on-view />
             <span>Portal de Consulta Docente: Horario Semanal</span>
           </div>
           <div
             v-else-if="authStore.isDirectora"
             class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 small fw-semibold"
           >
-            <MorphIcon :icon="ShieldCheck" :size="15" />
+            <ShieldCheckIcon :size="15" animate-on-view />
             <span>Modo de Supervisión (Solo Lectura)</span>
           </div>
           <div
             v-else
             class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 bg-success bg-opacity-10 text-success border border-success border-opacity-25 small fw-semibold"
           >
-            <MorphIcon :icon="ClockCheck" :size="15" />
+            <ClockCheckIcon :size="15" animate-on-view />
             <span>Operación Activa: Asignación Semanal</span>
           </div>
         </div>
@@ -212,7 +212,7 @@ function obtenerIniciales(nombreCompleto) {
       >
         <div class="d-flex align-items-center justify-content-between mb-3">
           <div class="d-flex align-items-center gap-2">
-            <MorphIcon :icon="CalendarDays" :size="17" class="text-primary" />
+            <CalendarDaysIcon :size="17" animate-on-view class="text-primary" />
             <h2 class="h6 fw-extrabold text-body mb-0" style="font-size: 0.85rem">
               Directorio de Personal
             </h2>
@@ -225,7 +225,7 @@ function obtenerIniciales(nombreCompleto) {
         <!-- Buscador -->
         <div class="input-group input-group-sm mb-3">
           <span class="input-group-text bg-body-tertiary text-secondary border-end-0 rounded-start-3">
-            <MorphIcon :icon="Search" :size="14" />
+            <SearchIcon :size="14" />
           </span>
           <input
             v-model="horarioStore.filtroTexto"
@@ -234,14 +234,15 @@ function obtenerIniciales(nombreCompleto) {
             placeholder="Buscar funcionario o CI..."
             style="font-size: 0.78rem"
           />
-          <button
-            v-if="horarioStore.filtroTexto"
-            type="button"
-            class="btn btn-outline-secondary border-start-0"
-            @click="horarioStore.filtroTexto = ''"
-          >
-            <MorphIcon :icon="X" :size="13" />
-          </button>
+          <AnimateIcon v-if="horarioStore.filtroTexto" animate-on-hover animate-on-tap as-child>
+            <button
+              type="button"
+              class="btn btn-outline-secondary border-start-0"
+              @click="horarioStore.filtroTexto = ''"
+            >
+              <XIcon :size="13" />
+            </button>
+          </AnimateIcon>
         </div>
 
         <!-- Pestañas Segmentadas de Filtro Rápido -->
@@ -431,7 +432,7 @@ function obtenerIniciales(nombreCompleto) {
           class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 rounded-3 bg-body-tertiary border mb-3"
         >
           <div class="d-flex align-items-center gap-2 fw-bold text-body" style="font-size: 0.75rem">
-            <MorphIcon :icon="Sparkles" :size="15" style="color: var(--sanjines-secondary)" />
+            <SparklesIcon :size="15" animate loop :loop-delay="3500" style="color: var(--sanjines-secondary)" />
             <span>Atajos Semanales:</span>
           </div>
 
@@ -495,7 +496,7 @@ function obtenerIniciales(nombreCompleto) {
                       "
                       style="width: 30px; height: 30px"
                     >
-                      <MorphIcon :icon="dia.esLaboral ? BookOpen : Coffee" :size="14" />
+                      <component :is="dia.esLaboral ? BookOpenIcon : CoffeeIcon" :size="14" />
                     </div>
                     <div>
                       <span class="d-block fw-extrabold text-body lh-1" style="font-size: 0.78rem">
@@ -590,7 +591,7 @@ function obtenerIniciales(nombreCompleto) {
         <!-- 4. Pie de Acciones y Normativa -->
         <div class="pt-3 mt-3 border-top d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
           <div class="d-flex align-items-center gap-2 text-secondary" style="font-size: 0.75rem">
-            <MorphIcon :icon="Info" :size="15" class="text-primary flex-shrink-0" />
+            <InfoIcon :size="15" class="text-primary flex-shrink-0" />
             <span>
               Normativa Sanjinés 1: Turno Mañana (08:00 a 12:30), tolerancia oficial 5 min.
             </span>
@@ -598,25 +599,29 @@ function obtenerIniciales(nombreCompleto) {
 
           <!-- Botones de Acción (Solo si no es modo lectura) -->
           <div v-if="!esModoLectura" class="d-flex align-items-center gap-2 justify-content-end flex-shrink-0">
-            <button
-              type="button"
-              class="btn btn-sm btn-success rounded-3 px-3 py-2 text-white fw-bold d-inline-flex align-items-center gap-2 shadow-xs"
-              title="Aplica este esquema semanal a los 5 funcionarios de la presentación"
-              @click="solicitarAsignacionMasiva"
-            >
-              <MorphIcon :icon="Layers" :size="15" />
-              <span>Asignar a Todos</span>
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sm btn-success rounded-3 px-3 py-2 text-white fw-bold d-inline-flex align-items-center gap-2 shadow-xs"
+                title="Aplica este esquema semanal a los 5 funcionarios de la presentación"
+                @click="solicitarAsignacionMasiva"
+              >
+                <LayersIcon :size="15" />
+                <span>Asignar a Todos</span>
+              </button>
+            </AnimateIcon>
 
-            <button
-              type="button"
-              class="btn btn-sm rounded-3 px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-xs"
-              :class="horarioStore.esModificacion ? 'btn-warning text-dark' : 'btn-primary text-white'"
-              @click="solicitarGuardar"
-            >
-              <MorphIcon :icon="horarioStore.esModificacion ? Edit3 : Save" :size="15" />
-              <span>{{ horarioStore.esModificacion ? 'Modificar Horario' : 'Guardar Horario' }}</span>
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sm rounded-3 px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-xs"
+                :class="horarioStore.esModificacion ? 'btn-warning text-dark' : 'btn-primary text-white'"
+                @click="solicitarGuardar"
+              >
+                <component :is="horarioStore.esModificacion ? PencilLineIcon : SaveIcon" :size="15" />
+                <span>{{ horarioStore.esModificacion ? 'Modificar Horario' : 'Guardar Horario' }}</span>
+              </button>
+            </AnimateIcon>
           </div>
         </div>
       </main>
@@ -636,7 +641,7 @@ function obtenerIniciales(nombreCompleto) {
                     : 'bg-primary bg-opacity-10 text-primary'
                 "
               >
-                <MorphIcon :icon="horarioStore.esModificacion ? Edit3 : Save" :size="22" />
+                <component :is="horarioStore.esModificacion ? PencilLineIcon : SaveIcon" :size="22" animate />
               </div>
               <div>
                 <h3 class="h6 fw-extrabold text-body mb-0">
@@ -677,7 +682,7 @@ function obtenerIniciales(nombreCompleto) {
                   :key="cIdx"
                   class="d-flex align-items-center gap-2 small fw-medium text-body py-1"
                 >
-                  <MorphIcon :icon="ArrowRight" :size="13" class="text-warning flex-shrink-0" />
+                  <ArrowRightIcon :size="13" class="text-warning flex-shrink-0" />
                   <span>{{ cambio }}</span>
                 </div>
                 <div
@@ -729,7 +734,7 @@ function obtenerIniciales(nombreCompleto) {
           <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
             <div class="d-flex align-items-center gap-3">
               <div class="p-3 rounded-3 bg-success bg-opacity-10 text-success">
-                <MorphIcon :icon="Layers" :size="22" />
+                <LayersIcon :size="22" animate />
               </div>
               <div>
                 <h3 class="h6 fw-extrabold text-body mb-0">Asignación Masiva Institucional</h3>
@@ -742,7 +747,7 @@ function obtenerIniciales(nombreCompleto) {
           </div>
 
           <div class="p-3 rounded-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 d-flex align-items-start gap-3 mb-3">
-            <MorphIcon :icon="AlertTriangle" :size="18" class="text-warning flex-shrink-0 mt-1" />
+            <TriangleAlertIcon :size="18" animate class="text-warning flex-shrink-0 mt-1" />
             <div class="small">
               <span class="d-block fw-bold text-warning">Atención: Reemplazará los horarios vigentes</span>
               <span class="text-body">

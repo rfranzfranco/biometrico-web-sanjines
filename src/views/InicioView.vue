@@ -1,25 +1,25 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, markRaw, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useAsistenciaStore } from '../stores/asistenciaStore'
 import { usePersonalStore } from '../stores/personalStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  Sun,
-  Clock,
-  ShieldCheck,
-  Fingerprint,
-  Activity,
-  Users,
-  Calendar,
-  FileCheck,
-  FileSpreadsheet,
-  ArrowRight,
-  Building2,
-  CalendarCheck,
-  ShieldAlert,
-} from 'lucide'
+  AnimateIcon,
+  SunIcon,
+  ClockIcon,
+  ShieldCheckIcon,
+  FingerprintIcon,
+  ActivityIcon,
+  UsersIcon,
+  CalendarIcon,
+  FileCheckIcon,
+  FileSpreadsheetIcon,
+  ArrowRightIcon,
+  Building2Icon,
+  CalendarCheckIcon,
+  ShieldAlertIcon,
+} from '../components/animate-ui/icons'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -52,7 +52,7 @@ const modulosDocente = [
     titulo: 'Historial de Asistencias',
     descripcion: 'Historial mensual de marcaciones de entrada, salida y puntualidad registrada.',
     accion: 'Ver mis asistencias',
-    icono: FileSpreadsheet,
+    icono: markRaw(FileSpreadsheetIcon),
   },
   {
     ruta: '/horarios',
@@ -60,7 +60,7 @@ const modulosDocente = [
     titulo: 'Consulta de Horarios',
     descripcion: 'Distribución de períodos pedagógicos de 45 minutos asignados de Lunes a Viernes.',
     accion: 'Consultar horario',
-    icono: Calendar,
+    icono: markRaw(CalendarIcon),
   },
   {
     ruta: '/justificaciones',
@@ -68,7 +68,7 @@ const modulosDocente = [
     titulo: 'Justificaciones y Licencias',
     descripcion: 'Tramitación de licencias oficiales con respaldo digital y seguimiento al dictamen.',
     accion: 'Gestionar licencias',
-    icono: FileCheck,
+    icono: markRaw(FileCheckIcon),
   },
 ]
 
@@ -80,7 +80,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Terminal de Marcación',
       descripcion: 'Estación interactiva dactilar con lector óptico USB HID 4500 y guía auditiva.',
       accion: 'Abrir módulo',
-      icono: Fingerprint,
+      icono: markRaw(FingerprintIcon),
     },
     {
       ruta: '/dashboard',
@@ -88,7 +88,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Monitoreo de Asistencia',
       descripcion: 'Supervisión en tiempo real de ingresos, salidas y retrasos de la jornada escolar.',
       accion: 'Abrir módulo',
-      icono: Activity,
+      icono: markRaw(ActivityIcon),
     },
     {
       ruta: '/personal',
@@ -96,7 +96,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Docentes y Personal',
       descripcion: 'Administración del plantel docente, datos curriculares y enrolamiento dactilar.',
       accion: 'Abrir módulo',
-      icono: Users,
+      icono: markRaw(UsersIcon),
     },
     {
       ruta: '/horarios',
@@ -104,7 +104,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Asignación de Horarios',
       descripcion: 'Matriz semanal de períodos pedagógicos y margen reglamentario de 5 minutos.',
       accion: 'Abrir módulo',
-      icono: Calendar,
+      icono: markRaw(CalendarIcon),
     },
     {
       ruta: '/justificaciones',
@@ -112,7 +112,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Justificaciones y Licencias',
       descripcion: 'Recepción de solicitudes, verificación de respaldos y emisión de dictamen oficial.',
       accion: 'Abrir módulo',
-      icono: FileCheck,
+      icono: markRaw(FileCheckIcon),
     },
     {
       ruta: '/asistencia',
@@ -120,7 +120,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Planillas y Reportes',
       descripcion: 'Consolidación mensual de asistencia, extractos diarios e impresión distrital.',
       accion: 'Abrir módulo',
-      icono: FileSpreadsheet,
+      icono: markRaw(FileSpreadsheetIcon),
     },
   ]
 
@@ -131,7 +131,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Gestión de Usuarios',
       descripcion: 'Control de cuentas institucionales, restablecimiento de claves y relación 1:1.',
       accion: 'Abrir módulo',
-      icono: ShieldCheck,
+      icono: markRaw(ShieldCheckIcon),
     })
   }
 
@@ -142,7 +142,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Auditoría del Sistema',
       descripcion: 'Bitácora forense inalterable de transacciones, altas, bajas y accesos al sistema.',
       accion: 'Abrir módulo',
-      icono: ShieldAlert,
+      icono: markRaw(ShieldAlertIcon),
     })
   }
 
@@ -218,14 +218,16 @@ const modulosInstitucionales = computed(() => {
 
           <!-- Botón Rápido Terminal (No docentes) -->
           <div v-if="!authStore.isDocente" class="flex-shrink-0">
-            <button
-              type="button"
-              class="btn btn-primary rounded-3 px-4 py-3 fw-bold d-flex align-items-center gap-2 shadow-sm"
-              @click="irA('/kiosco')"
-            >
-              <MorphIcon :icon="Fingerprint" :size="20" />
-              <span>Terminal de Marcación</span>
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-primary rounded-3 px-4 py-3 fw-bold d-flex align-items-center gap-2 shadow-sm"
+                @click="irA('/kiosco')"
+              >
+                <FingerprintIcon :size="20" />
+                <span>Terminal de Marcación</span>
+              </button>
+            </AnimateIcon>
           </div>
         </div>
       </div>
@@ -236,80 +238,86 @@ const modulosInstitucionales = computed(() => {
     <!-- ========================================================================= -->
     <div class="row g-3">
       <div class="col-md-4">
-        <div class="card h-100 border shadow-xs rounded-4 bg-body">
-          <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
-            <div
-              class="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0"
-              style="width: 50px; height: 50px"
-            >
-              <MorphIcon :icon="Sun" :size="25" />
-            </div>
-            <div class="lh-sm">
-              <span
-                class="d-block text-secondary text-uppercase fw-bold mb-1"
-                style="font-size: 0.7rem; letter-spacing: 0.04em"
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card h-100 border shadow-xs rounded-4 bg-body">
+            <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
+              <div
+                class="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                style="width: 50px; height: 50px"
               >
-                Turno Activo
-              </span>
-              <span class="d-block fs-5 fw-extrabold text-primary mb-1">Mañana</span>
-              <small class="d-block text-secondary">07:45 a 12:30 (Jornada Escolar)</small>
+                <SunIcon :size="25" animate-on-view />
+              </div>
+              <div class="lh-sm">
+                <span
+                  class="d-block text-secondary text-uppercase fw-bold mb-1"
+                  style="font-size: 0.7rem; letter-spacing: 0.04em"
+                >
+                  Turno Activo
+                </span>
+                <span class="d-block fs-5 fw-extrabold text-primary mb-1">Mañana</span>
+                <small class="d-block text-secondary">07:45 a 12:30 (Jornada Escolar)</small>
+              </div>
             </div>
           </div>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-md-4">
-        <div class="card h-100 border shadow-xs rounded-4 bg-body">
-          <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
-            <div
-              class="rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center flex-shrink-0"
-              style="width: 50px; height: 50px"
-            >
-              <MorphIcon :icon="Clock" :size="25" />
-            </div>
-            <div class="lh-sm">
-              <span
-                class="d-block text-secondary text-uppercase fw-bold mb-1"
-                style="font-size: 0.7rem; letter-spacing: 0.04em"
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card h-100 border shadow-xs rounded-4 bg-body">
+            <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
+              <div
+                class="rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                style="width: 50px; height: 50px"
               >
-                Tolerancia Normativa
-              </span>
-              <span class="d-block fs-5 fw-extrabold text-warning mb-1">5 Minutos</span>
-              <small class="d-block text-secondary">Margen reglamentario sin atraso</small>
+                <ClockIcon :size="25" animate-on-view />
+              </div>
+              <div class="lh-sm">
+                <span
+                  class="d-block text-secondary text-uppercase fw-bold mb-1"
+                  style="font-size: 0.7rem; letter-spacing: 0.04em"
+                >
+                  Tolerancia Normativa
+                </span>
+                <span class="d-block fs-5 fw-extrabold text-warning mb-1">5 Minutos</span>
+                <small class="d-block text-secondary">Margen reglamentario sin atraso</small>
+              </div>
             </div>
           </div>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-md-4">
-        <div class="card h-100 border shadow-xs rounded-4 bg-body">
-          <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
-            <div
-              class="rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0"
-              style="width: 50px; height: 50px"
-            >
-              <MorphIcon :icon="authStore.isDocente ? Building2 : ShieldCheck" :size="25" />
-            </div>
-            <div class="lh-sm">
-              <span
-                class="d-block text-secondary text-uppercase fw-bold mb-1"
-                style="font-size: 0.7rem; letter-spacing: 0.04em"
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card h-100 border shadow-xs rounded-4 bg-body">
+            <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
+              <div
+                class="rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                style="width: 50px; height: 50px"
               >
-                {{ authStore.isDocente ? 'Punto de Registro' : 'Sensor Dactilar' }}
-              </span>
-              <span class="d-block fs-5 fw-extrabold text-success mb-1">
-                {{ authStore.isDocente ? 'Secretaría / Portería' : 'HID 4500 Listo' }}
-              </span>
-              <small class="d-block text-secondary">
-                {{
-                  authStore.isDocente
-                    ? 'Marcación presencial en lector USB'
-                    : 'Lector óptico conectado y operativo'
-                }}
-              </small>
+                <component :is="authStore.isDocente ? Building2Icon : ShieldCheckIcon" :size="25" animate-on-view />
+              </div>
+              <div class="lh-sm">
+                <span
+                  class="d-block text-secondary text-uppercase fw-bold mb-1"
+                  style="font-size: 0.7rem; letter-spacing: 0.04em"
+                >
+                  {{ authStore.isDocente ? 'Punto de Registro' : 'Sensor Dactilar' }}
+                </span>
+                <span class="d-block fs-5 fw-extrabold text-success mb-1">
+                  {{ authStore.isDocente ? 'Secretaría / Portería' : 'HID 4500 Listo' }}
+                </span>
+                <small class="d-block text-secondary">
+                  {{
+                    authStore.isDocente
+                      ? 'Marcación presencial en lector USB'
+                      : 'Lector óptico conectado y operativo'
+                  }}
+                </small>
+              </div>
             </div>
           </div>
-        </div>
+        </AnimateIcon>
       </div>
     </div>
 
@@ -320,7 +328,7 @@ const modulosInstitucionales = computed(() => {
       <div class="card border shadow-xs rounded-4 bg-body">
         <div class="card-body p-4 d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="CalendarCheck" :size="24" />
+            <CalendarCheckIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -344,59 +352,7 @@ const modulosInstitucionales = computed(() => {
 
       <div class="row g-3">
         <div v-for="mod in modulosDocente" :key="mod.ruta" class="col-12 col-md-4">
-          <div
-            class="card h-100 border shadow-xs rounded-4 card-hover bg-body"
-            role="button"
-            tabindex="0"
-            @click="irA(mod.ruta)"
-            @keydown.enter="irA(mod.ruta)"
-          >
-            <div class="card-body p-4 d-flex flex-column">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <div class="icon-box-sanjines" style="width: 44px; height: 44px">
-                  <MorphIcon :icon="mod.icono" :size="22" />
-                </div>
-                <span
-                  class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-bold text-uppercase"
-                  style="font-size: 0.65rem; letter-spacing: 0.04em"
-                >
-                  {{ mod.categoria }}
-                </span>
-              </div>
-
-              <h3 class="h6 fw-extrabold text-body mb-2">{{ mod.titulo }}</h3>
-              <p class="text-secondary small mb-3 flex-grow-1 lh-base">
-                {{ mod.descripcion }}
-              </p>
-
-              <div
-                class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between text-primary fw-bold small"
-              >
-                <span>{{ mod.accion }}</span>
-                <MorphIcon :icon="ArrowRight" :size="16" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </template>
-
-    <!-- ========================================================================= -->
-    <!-- 3. VISTA CONDICIONAL: MÓDULOS DEL SISTEMA INSTITUCIONAL (CUADRADOS 100%)  -->
-    <!-- ========================================================================= -->
-    <template v-else>
-      <div>
-        <h2 class="h5 fw-extrabold mb-3 d-flex align-items-center gap-2 text-body tracking-tight">
-          <MorphIcon :icon="Building2" :size="20" class="text-primary" />
-          <span>Módulos del Sistema Institucional</span>
-        </h2>
-
-        <div class="row g-3">
-          <div
-            v-for="mod in modulosInstitucionales"
-            :key="mod.ruta"
-            class="col-12 col-sm-6 col-xl-3"
-          >
+          <AnimateIcon animate-on-hover as-child>
             <div
               class="card h-100 border shadow-xs rounded-4 card-hover bg-body"
               role="button"
@@ -407,7 +363,7 @@ const modulosInstitucionales = computed(() => {
               <div class="card-body p-4 d-flex flex-column">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div class="icon-box-sanjines" style="width: 44px; height: 44px">
-                    <MorphIcon :icon="mod.icono" :size="22" />
+                    <component :is="mod.icono" :size="22" />
                   </div>
                   <span
                     class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-bold text-uppercase"
@@ -426,10 +382,66 @@ const modulosInstitucionales = computed(() => {
                   class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between text-primary fw-bold small"
                 >
                   <span>{{ mod.accion }}</span>
-                  <MorphIcon :icon="ArrowRight" :size="16" />
+                  <ArrowRightIcon :size="16" />
                 </div>
               </div>
             </div>
+          </AnimateIcon>
+        </div>
+      </div>
+    </template>
+
+    <!-- ========================================================================= -->
+    <!-- 3. VISTA CONDICIONAL: MÓDULOS DEL SISTEMA INSTITUCIONAL (CUADRADOS 100%)  -->
+    <!-- ========================================================================= -->
+    <template v-else>
+      <div>
+        <h2 class="h5 fw-extrabold mb-3 d-flex align-items-center gap-2 text-body tracking-tight">
+          <Building2Icon :size="20" animate-on-view class="text-primary" />
+          <span>Módulos del Sistema Institucional</span>
+        </h2>
+
+        <div class="row g-3">
+          <div
+            v-for="mod in modulosInstitucionales"
+            :key="mod.ruta"
+            class="col-12 col-sm-6 col-xl-3"
+          >
+            <AnimateIcon animate-on-hover as-child>
+              <div
+                class="card h-100 border shadow-xs rounded-4 card-hover bg-body"
+                role="button"
+                tabindex="0"
+                @click="irA(mod.ruta)"
+                @keydown.enter="irA(mod.ruta)"
+              >
+                <div class="card-body p-4 d-flex flex-column">
+                  <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="icon-box-sanjines" style="width: 44px; height: 44px">
+                      <component :is="mod.icono" :size="22" />
+                    </div>
+                    <span
+                      class="badge rounded-pill bg-primary bg-opacity-10 text-primary fw-bold text-uppercase"
+                      style="font-size: 0.65rem; letter-spacing: 0.04em"
+                    >
+                      {{ mod.categoria }}
+                    </span>
+                  </div>
+
+                  <h3 class="h6 fw-extrabold text-body mb-2">{{ mod.titulo }}</h3>
+                  <p class="text-secondary small mb-3 flex-grow-1 lh-base">
+                    {{ mod.descripcion }}
+                  </p>
+
+                  <div
+                    class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between text-primary fw-bold small"
+                  >
+                    <span>{{ mod.accion }}</span>
+                    <ArrowRightIcon :size="16" />
+                  </div>
+                </div>
+              </div>
+            </AnimateIcon>
           </div>
         </div>
       </div>

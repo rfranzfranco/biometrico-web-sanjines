@@ -5,18 +5,18 @@ import { ref, computed, onMounted } from 'vue'
 import { useJustificacionStore } from '../stores/justificacionStore'
 import { usePersonalStore } from '../stores/personalStore'
 import { useAuthStore } from '../stores/authStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  FileCheck,
-  FileText,
-  PlusCircle,
-  CheckCircle2,
-  XCircle,
-  Paperclip,
-  Search,
-  RefreshCw,
-  ShieldCheck,
-} from 'lucide'
+  AnimateIcon,
+  CircleCheckIcon,
+  CirclePlusIcon,
+  CircleXIcon,
+  FileCheckIcon,
+  FileTextIcon,
+  PaperclipIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+} from '../components/animate-ui/icons'
 
 const justificacionStore = useJustificacionStore()
 const personalStore = usePersonalStore()
@@ -176,7 +176,7 @@ async function onSincronizar() {
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="FileCheck" :size="24" />
+            <FileCheckIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -197,25 +197,28 @@ async function onSincronizar() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <button
-            v-if="!authStore.isDocente"
-            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold"
-            :disabled="justificacionStore.sincronizando"
-            @click="onSincronizar"
-            title="Sincronizar estados laborales en nómina según licencias aprobadas vigentes"
-          >
-            <span v-if="justificacionStore.sincronizando" class="spinner-border spinner-border-sm me-1" role="status"></span>
-            <MorphIcon v-else :icon="RefreshCw" :size="15" />
-            <span>Sincronizar Estados</span>
-          </button>
+          <AnimateIcon v-if="!authStore.isDocente" animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold"
+              :disabled="justificacionStore.sincronizando"
+              @click="onSincronizar"
+              title="Sincronizar estados laborales en nómina según licencias aprobadas vigentes"
+            >
+              <span v-if="justificacionStore.sincronizando" class="spinner-border spinner-border-sm me-1" role="status"></span>
+              <RefreshCwIcon v-else :size="15" animation="rotate" />
+              <span>Sincronizar Estados</span>
+            </button>
+          </AnimateIcon>
 
-          <button
-            class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
-            @click="abrirModalSolicitud"
-          >
-            <MorphIcon :icon="PlusCircle" :size="16" />
-            <span>Nueva Solicitud</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
+              @click="abrirModalSolicitud"
+            >
+              <CirclePlusIcon :size="16" />
+              <span>Nueva Solicitud</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </header>
@@ -310,7 +313,7 @@ async function onSincronizar() {
         <div class="col-md-5">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
-              <MorphIcon :icon="Search" :size="14" />
+              <SearchIcon :size="14" />
             </span>
             <input
               v-model="justificacionStore.filtroTexto"
@@ -342,7 +345,7 @@ async function onSincronizar() {
           <tbody>
             <tr v-if="justificacionStore.justificacionesFiltradas.length === 0">
               <td colspan="6" class="text-center py-5 text-secondary">
-                <MorphIcon :icon="FileCheck" :size="36" class="text-secondary opacity-50 mb-2" />
+                <FileCheckIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron trámites de justificación.</p>
               </td>
             </tr>
@@ -395,14 +398,16 @@ async function onSincronizar() {
 
               <!-- Respaldo Digital -->
               <td>
-                <button
-                  class="btn btn-xs btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-1"
-                  @click="verDocumento(j)"
-                  title="Ver documento digitalizado adjunto"
-                >
-                  <MorphIcon :icon="Paperclip" :size="12" />
-                  <span class="text-truncate" style="max-width: 90px">PDF Adjunto</span>
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-xs btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-1"
+                    @click="verDocumento(j)"
+                    title="Ver documento digitalizado adjunto"
+                  >
+                    <PaperclipIcon :size="12" />
+                    <span class="text-truncate" style="max-width: 90px">PDF Adjunto</span>
+                  </button>
+                </AnimateIcon>
               </td>
 
               <!-- Estado -->
@@ -458,7 +463,7 @@ async function onSincronizar() {
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <MorphIcon :icon="PlusCircle" :size="20" />
+                <CirclePlusIcon :size="20" animate />
               </div>
               <h5 class="modal-title fw-bold text-body">Nueva Solicitud de Licencia Institucional</h5>
             </div>
@@ -530,7 +535,7 @@ async function onSincronizar() {
                 <div class="col-12">
                   <div class="p-3 rounded-3 bg-body-tertiary border">
                     <label class="form-label small fw-bold text-secondary d-flex align-items-center gap-2 mb-1">
-                      <MorphIcon :icon="Paperclip" :size="15" />
+                      <PaperclipIcon :size="15" />
                       <span>Documento Probatorio Requerido:</span>
                     </label>
                     <div class="small text-body fw-semibold mb-2">
@@ -574,7 +579,7 @@ async function onSincronizar() {
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <MorphIcon :icon="ShieldCheck" :size="20" />
+                <ShieldCheckIcon :size="20" animate />
               </div>
               <h5 class="modal-title fw-bold text-body">Dictamen de Dirección Institucional</h5>
             </div>
@@ -608,28 +613,32 @@ async function onSincronizar() {
           </div>
 
           <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4 d-flex justify-content-between">
-            <button
-              type="button"
-              class="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
-              :disabled="guardando"
-              @click="emitirDictamen('Rechazada')"
-            >
-              <MorphIcon :icon="XCircle" :size="15" class="me-1" />
-              <span>Rechazar</span>
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
+                :disabled="guardando"
+                @click="emitirDictamen('Rechazada')"
+              >
+                <CircleXIcon :size="15" class="me-1" />
+                <span>Rechazar</span>
+              </button>
+            </AnimateIcon>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="modalDictamenAbierto = false">
                 Cancelar
               </button>
-              <button
-                type="button"
-                class="btn btn-sm btn-success rounded-pill px-4 fw-bold"
-                :disabled="guardando"
-                @click="emitirDictamen('Aprobada')"
-              >
-                <MorphIcon :icon="CheckCircle2" :size="15" class="me-1" />
-                <span>Aprobar Licencia</span>
-              </button>
+              <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success rounded-pill px-4 fw-bold"
+                  :disabled="guardando"
+                  @click="emitirDictamen('Aprobada')"
+                >
+                  <CircleCheckIcon :size="15" class="me-1" />
+                  <span>Aprobar Licencia</span>
+                </button>
+              </AnimateIcon>
             </div>
           </div>
         </BsModal>
@@ -645,7 +654,7 @@ async function onSincronizar() {
 
           <div class="modal-body p-4 text-center">
             <div class="p-4 rounded-4 bg-body-tertiary border mb-3">
-              <MorphIcon :icon="FileText" :size="48" class="text-primary mb-2" />
+              <FileTextIcon :size="48" animate class="text-primary mb-2" />
               <h6 class="fw-bold text-body mb-1">{{ justificacionSeleccionada.documento_adjunto || 'Documento_Respaldo.pdf' }}</h6>
               <small class="text-secondary d-block mb-3">Formato PDF digitalizado • Respaldo oficial DDE Oruro</small>
               <div class="badge bg-success">Verificación Digital Válida</div>

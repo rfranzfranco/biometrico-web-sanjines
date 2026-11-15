@@ -2,19 +2,19 @@
 import BsModal from '../components/BsModal.vue'
 import { ref, onMounted } from 'vue'
 import { useAuditoriaStore } from '../stores/auditoriaStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  ShieldAlert,
-  ShieldCheck,
-  Search,
-  Download,
-  Printer,
-  Eye,
-  X,
-  AlertTriangle,
-  Layers,
-  Lock,
-} from 'lucide'
+  AnimateIcon,
+  DownloadIcon,
+  EyeIcon,
+  LayersIcon,
+  LockIcon,
+  PrinterIcon,
+  SearchIcon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from '../components/animate-ui/icons'
 
 const auditoriaStore = useAuditoriaStore()
 
@@ -49,7 +49,7 @@ function imprimir() {
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="ShieldAlert" :size="24" />
+            <ShieldAlertIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -66,23 +66,27 @@ function imprimir() {
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <button
-            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
-            @click="auditoriaStore.exportarCSV"
-            title="Exportar archivo CSV de bitácora forense"
-          >
-            <MorphIcon :icon="Download" :size="15" />
-            <span class="d-none d-sm-inline">Exportar Bitácora</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
+              @click="auditoriaStore.exportarCSV"
+              title="Exportar archivo CSV de bitácora forense"
+            >
+              <DownloadIcon :size="15" />
+              <span class="d-none d-sm-inline">Exportar Bitácora</span>
+            </button>
+          </AnimateIcon>
 
-          <button
-            class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
-            @click="imprimir"
-            title="Imprimir acta oficial de auditoría"
-          >
-            <MorphIcon :icon="Printer" :size="15" />
-            <span>Imprimir Acta</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
+              @click="imprimir"
+              title="Imprimir acta oficial de auditoría"
+            >
+              <PrinterIcon :size="15" />
+              <span>Imprimir Acta</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </header>
@@ -92,55 +96,63 @@ function imprimir() {
     <!-- ========================================================================= -->
     <div class="row g-3 no-print">
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Transacciones</span>
-            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-              <MorphIcon :icon="Layers" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Transacciones</span>
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
+                <LayersIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-body font-monospace">{{ auditoriaStore.metricas.total }}</div>
+            <small class="text-secondary">Eventos registrados en bitácora</small>
           </div>
-          <div class="fs-4 fw-bold text-body font-monospace">{{ auditoriaStore.metricas.total }}</div>
-          <small class="text-secondary">Eventos registrados en bitácora</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Eventos Críticos</span>
-            <div class="stat-icon-badge bg-danger bg-opacity-10 text-danger">
-              <MorphIcon :icon="ShieldAlert" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Eventos Críticos</span>
+              <div class="stat-icon-badge bg-danger bg-opacity-10 text-danger">
+                <ShieldAlertIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-danger font-monospace">{{ auditoriaStore.metricas.criticos }}</div>
+            <small class="text-secondary">Bajas o acciones de alto impacto</small>
           </div>
-          <div class="fs-4 fw-bold text-danger font-monospace">{{ auditoriaStore.metricas.criticos }}</div>
-          <small class="text-secondary">Bajas o acciones de alto impacto</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Advertencias</span>
-            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
-              <MorphIcon :icon="AlertTriangle" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Advertencias</span>
+              <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
+                <TriangleAlertIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-warning font-monospace">{{ auditoriaStore.metricas.advertencias }}</div>
+            <small class="text-secondary">Modificaciones y rechazos</small>
           </div>
-          <div class="fs-4 fw-bold text-warning font-monospace">{{ auditoriaStore.metricas.advertencias }}</div>
-          <small class="text-secondary">Modificaciones y rechazos</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Accesos al Sistema</span>
-            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
-              <MorphIcon :icon="Lock" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Accesos al Sistema</span>
+              <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
+                <LockIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-success font-monospace">{{ auditoriaStore.metricas.accesos }}</div>
+            <small class="text-secondary">Inicios de sesión validados</small>
           </div>
-          <div class="fs-4 fw-bold text-success font-monospace">{{ auditoriaStore.metricas.accesos }}</div>
-          <small class="text-secondary">Inicios de sesión validados</small>
-        </div>
+        </AnimateIcon>
       </div>
     </div>
 
@@ -152,7 +164,7 @@ function imprimir() {
         <div class="col-md-5">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
-              <MorphIcon :icon="Search" :size="14" />
+              <SearchIcon :size="14" />
             </span>
             <input
               v-model="auditoriaStore.filtroTexto"
@@ -186,13 +198,15 @@ function imprimir() {
         </div>
 
         <div class="col-md-1 text-end">
-          <button
-            class="btn btn-sm btn-outline-secondary rounded-pill w-100"
-            @click="auditoriaStore.limpiarFiltros"
-            title="Limpiar filtros"
-          >
-            <MorphIcon :icon="X" :size="14" />
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-outline-secondary rounded-pill w-100"
+              @click="auditoriaStore.limpiarFiltros"
+              title="Limpiar filtros"
+            >
+              <XIcon :size="14" />
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </div>
@@ -217,7 +231,7 @@ function imprimir() {
           <tbody>
             <tr v-if="auditoriaStore.eventosFiltrados.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary font-sans">
-                <MorphIcon :icon="ShieldCheck" :size="36" class="text-secondary opacity-50 mb-2" />
+                <ShieldCheckIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron eventos con los filtros seleccionados.</p>
               </td>
             </tr>
@@ -275,13 +289,15 @@ function imprimir() {
 
               <!-- Ver Detalle -->
               <td class="text-end pe-3 no-print">
-                <button
-                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
-                  @click="abrirDetalle(e)"
-                  title="Ver detalle forense del evento"
-                >
-                  <MorphIcon :icon="Eye" :size="13" />
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-icon-xs btn-outline-secondary rounded-circle"
+                    @click="abrirDetalle(e)"
+                    title="Ver detalle forense del evento"
+                  >
+                    <EyeIcon :size="13" />
+                  </button>
+                </AnimateIcon>
               </td>
             </tr>
           </tbody>

@@ -5,15 +5,15 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useUsuarioStore } from '../stores/usuarioStore'
 import { usePersonalStore } from '../stores/personalStore'
 import { useAuthStore } from '../stores/authStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  ShieldCheck,
-  UserPlus,
-  Search,
-  Pencil,
-  KeyRound,
-  User,
-} from 'lucide'
+  AnimateIcon,
+  KeyRoundIcon,
+  PencilIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  UserIcon,
+  UserPlusIcon,
+} from '../components/animate-ui/icons'
 
 const usuarioStore = useUsuarioStore()
 const personalStore = usePersonalStore()
@@ -214,7 +214,7 @@ async function onConfirmarCambioEstado() {
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="ShieldCheck" :size="24" />
+            <ShieldCheckIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -231,13 +231,15 @@ async function onConfirmarCambioEstado() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <button
-            class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
-            @click="abrirCrearUsuario"
-          >
-            <MorphIcon :icon="UserPlus" :size="16" />
-            <span>Nueva Cuenta</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
+              @click="abrirCrearUsuario"
+            >
+              <UserPlusIcon :size="16" />
+              <span>Nueva Cuenta</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </header>
@@ -275,7 +277,7 @@ async function onConfirmarCambioEstado() {
         <div class="col-md-6">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
-              <MorphIcon :icon="Search" :size="14" />
+              <SearchIcon :size="14" />
             </span>
             <input
               v-model="usuarioStore.filtroTexto"
@@ -324,7 +326,7 @@ async function onConfirmarCambioEstado() {
           <tbody>
             <tr v-if="usuarioStore.usuariosFiltrados.length === 0">
               <td colspan="5" class="text-center py-5 text-secondary">
-                <MorphIcon :icon="ShieldCheck" :size="36" class="text-secondary opacity-50 mb-2" />
+                <ShieldCheckIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron cuentas con los criterios indicados.</p>
               </td>
             </tr>
@@ -341,7 +343,7 @@ async function onConfirmarCambioEstado() {
                     :class="u.nombreRol === 'Administrador' ? 'bg-danger' : u.nombreRol === 'Directora' ? 'bg-primary' : 'bg-secondary'"
                     style="width: 34px; height: 34px"
                   >
-                    <MorphIcon :icon="User" :size="16" />
+                    <UserIcon :size="16" />
                   </div>
                   <div>
                     <span class="d-block font-monospace fw-bold small text-body">{{ u.nombre_usuario }}</span>
@@ -391,20 +393,24 @@ async function onConfirmarCambioEstado() {
               <!-- Acciones -->
               <td class="text-end pe-3">
                 <div class="btn-group btn-group-icon">
-                  <button
-                    class="btn btn-outline-warning"
-                    @click="abrirResetClave(u)"
-                    title="Restablecer contraseña"
-                  >
-                    <MorphIcon :icon="KeyRound" :size="15" />
-                  </button>
-                  <button
-                    class="btn btn-outline-primary"
-                    @click="abrirEditarUsuario(u)"
-                    title="Editar cuenta"
-                  >
-                    <MorphIcon :icon="Pencil" :size="15" />
-                  </button>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <button
+                      class="btn btn-outline-warning"
+                      @click="abrirResetClave(u)"
+                      title="Restablecer contraseña"
+                    >
+                      <KeyRoundIcon :size="15" />
+                    </button>
+                  </AnimateIcon>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <button
+                      class="btn btn-outline-primary"
+                      @click="abrirEditarUsuario(u)"
+                      title="Editar cuenta"
+                    >
+                      <PencilIcon :size="15" />
+                    </button>
+                  </AnimateIcon>
                 </div>
               </td>
             </tr>
@@ -557,7 +563,7 @@ async function onConfirmarCambioEstado() {
     <BsModal :model-value="modalResetClaveAbierto && usuarioSeleccionado" @update:model-value="modalResetClaveAbierto = false" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
-              <MorphIcon :icon="KeyRound" :size="20" class="text-warning" />
+              <KeyRoundIcon :size="20" animate class="text-warning" />
               <h5 class="modal-title fw-bold text-body">Restablecer Contraseña</h5>
             </div>
             <button type="button" class="btn-close" @click="cerrarModales"></button>
@@ -618,7 +624,7 @@ async function onConfirmarCambioEstado() {
             class="p-3 rounded-circle d-inline-flex mx-auto mb-3"
             :class="usuarioSeleccionado.estaActivo() ? 'bg-danger bg-opacity-10 text-danger' : 'bg-success bg-opacity-10 text-success'"
           >
-            <MorphIcon :icon="ShieldCheck" :size="32" />
+            <ShieldCheckIcon :size="32" animate />
           </div>
           <h5 class="fw-bold mb-1 text-body">
             {{ usuarioSeleccionado.estaActivo() ? '¿Suspender Cuenta?' : '¿Activar Cuenta?' }}

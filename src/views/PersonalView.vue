@@ -3,18 +3,18 @@ import BsModal from '../components/BsModal.vue'
 import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { usePersonalStore } from '../stores/personalStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  Users,
-  UserPlus,
-  Search,
-  Fingerprint,
-  Eye,
-  Pencil,
-  Trash2,
-  X,
-  Printer,
-} from 'lucide'
+  AnimateIcon,
+  EyeIcon,
+  FingerprintIcon,
+  PencilIcon,
+  PrinterIcon,
+  SearchIcon,
+  Trash2Icon,
+  UserPlusIcon,
+  UsersIcon,
+  XIcon,
+} from '../components/animate-ui/icons'
 
 const personalStore = usePersonalStore()
 
@@ -252,7 +252,7 @@ async function onEliminarPersonalConfirmado() {
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="Users" :size="24" />
+            <UsersIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -269,13 +269,15 @@ async function onEliminarPersonalConfirmado() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <button
-            class="btn btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 shadow-xs fw-bold small"
-            @click="abrirModalCrear"
-          >
-            <MorphIcon :icon="UserPlus" :size="17" />
-            <span>Registrar Funcionario</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 shadow-xs fw-bold small"
+              @click="abrirModalCrear"
+            >
+              <UserPlusIcon :size="17" />
+              <span>Registrar Funcionario</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </header>
@@ -328,7 +330,7 @@ async function onEliminarPersonalConfirmado() {
         <div class="col-md-5">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
-              <MorphIcon :icon="Search" :size="16" />
+              <SearchIcon :size="16" />
             </span>
             <input
               v-model="personalStore.filtroTexto"
@@ -336,13 +338,14 @@ async function onEliminarPersonalConfirmado() {
               class="form-control"
               placeholder="Buscar por nombre, CI, RDA, especialidad..."
             />
-            <button
-              v-if="personalStore.filtroTexto"
-              class="btn btn-outline-secondary"
-              @click="personalStore.filtroTexto = ''"
-            >
-              <MorphIcon :icon="X" :size="14" />
-            </button>
+            <AnimateIcon v-if="personalStore.filtroTexto" animate-on-hover animate-on-tap as-child>
+              <button
+                class="btn btn-outline-secondary"
+                @click="personalStore.filtroTexto = ''"
+              >
+                <XIcon :size="14" />
+              </button>
+            </AnimateIcon>
           </div>
         </div>
 
@@ -391,7 +394,7 @@ async function onEliminarPersonalConfirmado() {
           <tbody>
             <tr v-if="personalStore.personalFiltrado.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary">
-                <MorphIcon :icon="Users" :size="36" class="text-secondary opacity-50 mb-2" />
+                <UsersIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron funcionarios con los filtros indicados.</p>
               </td>
             </tr>
@@ -465,41 +468,49 @@ async function onEliminarPersonalConfirmado() {
 
               <!-- Biometría -->
               <td>
-                <button
-                  class="btn btn-xs rounded-pill d-inline-flex align-items-center gap-1 border"
-                  :class="p.tiene_huella ? 'btn-outline-success' : 'btn-outline-warning'"
-                  @click.stop="abrirModalEnrolamiento(p)"
-                  :title="p.tiene_huella ? 'Huella enrolada (clic para administrar)' : 'Sin huella (clic para enrolar)'"
-                >
-                  <MorphIcon :icon="Fingerprint" :size="13" />
-                  <span>{{ p.tiene_huella ? 'Enrolado' : 'Pendiente' }}</span>
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-xs rounded-pill d-inline-flex align-items-center gap-1 border"
+                    :class="p.tiene_huella ? 'btn-outline-success' : 'btn-outline-warning'"
+                    @click.stop="abrirModalEnrolamiento(p)"
+                    :title="p.tiene_huella ? 'Huella enrolada (clic para administrar)' : 'Sin huella (clic para enrolar)'"
+                  >
+                    <FingerprintIcon :size="13" />
+                    <span>{{ p.tiene_huella ? 'Enrolado' : 'Pendiente' }}</span>
+                  </button>
+                </AnimateIcon>
               </td>
 
               <!-- Acciones -->
               <td class="text-end pe-3">
                 <div class="btn-group btn-group-icon">
-                  <button
-                    class="btn btn-outline-secondary"
-                    @click.stop="abrirFichaLaboral(p)"
-                    title="Ver Ficha Laboral Imprimible"
-                  >
-                    <MorphIcon :icon="Eye" :size="15" />
-                  </button>
-                  <button
-                    class="btn btn-outline-primary"
-                    @click.stop="abrirModalEditar(p)"
-                    title="Editar datos del funcionario"
-                  >
-                    <MorphIcon :icon="Pencil" :size="15" />
-                  </button>
-                  <button
-                    class="btn btn-outline-danger"
-                    @click.stop="confirmarEliminar(p)"
-                    title="Dar de baja funcionario"
-                  >
-                    <MorphIcon :icon="Trash2" :size="15" />
-                  </button>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <button
+                      class="btn btn-outline-secondary"
+                      @click.stop="abrirFichaLaboral(p)"
+                      title="Ver Ficha Laboral Imprimible"
+                    >
+                      <EyeIcon :size="15" />
+                    </button>
+                  </AnimateIcon>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <button
+                      class="btn btn-outline-primary"
+                      @click.stop="abrirModalEditar(p)"
+                      title="Editar datos del funcionario"
+                    >
+                      <PencilIcon :size="15" />
+                    </button>
+                  </AnimateIcon>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <button
+                      class="btn btn-outline-danger"
+                      @click.stop="confirmarEliminar(p)"
+                      title="Dar de baja funcionario"
+                    >
+                      <Trash2Icon :size="15" />
+                    </button>
+                  </AnimateIcon>
                 </div>
               </td>
             </tr>
@@ -515,7 +526,7 @@ async function onEliminarPersonalConfirmado() {
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <MorphIcon :icon="esModoEdicion ? Pencil : UserPlus" :size="20" />
+                <component :is="esModoEdicion ? PencilIcon : UserPlusIcon" :size="20" animate />
               </div>
               <h5 class="modal-title fw-bold text-body">
                 {{ esModoEdicion ? 'Actualizar Ficha de Personal' : 'Registrar Nuevo Funcionario Escolar' }}
@@ -632,7 +643,7 @@ async function onEliminarPersonalConfirmado() {
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <MorphIcon :icon="Fingerprint" :size="20" />
+                <FingerprintIcon :size="20" animate />
               </div>
               <div>
                 <h5 class="modal-title fw-bold text-body mb-0">Enrolamiento Biométrico Dactilar</h5>
@@ -727,12 +738,19 @@ async function onEliminarPersonalConfirmado() {
               <div class="col-md-5 text-center d-flex flex-column justify-content-between p-3 rounded-4 bg-body-tertiary border">
                 <div>
                   <span class="badge bg-primary text-uppercase mb-2">Sensor Óptico USB</span>
-                  <div
-                    class="p-4 rounded-circle border border-2 border-primary border-opacity-50 text-primary d-inline-flex mb-3"
-                    :class="capturando ? 'scanner-reading' : ''"
-                  >
-                    <MorphIcon :icon="Fingerprint" :size="64" />
-                  </div>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <div
+                      class="p-4 rounded-circle border border-2 border-primary border-opacity-50 text-primary d-inline-flex mb-3"
+                      :class="capturando ? 'scanner-reading' : ''"
+                    >
+                      <FingerprintIcon
+                        :size="64"
+                        :animate="capturando ? true : undefined"
+                        :loop="capturando"
+                        :loop-delay="700"
+                      />
+                    </div>
+                  </AnimateIcon>
 
                   <!-- Progreso 4 Muestras -->
                   <h6 class="fw-bold mb-1 text-body">
@@ -784,10 +802,12 @@ async function onEliminarPersonalConfirmado() {
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4 no-print">
             <h5 class="modal-title fw-bold text-body">Ficha Institucional de Personal</h5>
             <div class="d-flex align-items-center gap-2">
-              <button class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="window.print()">
-                <MorphIcon :icon="Printer" :size="16" class="me-1" />
-                <span>Imprimir Ficha</span>
-              </button>
+              <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="window.print()">
+                  <PrinterIcon :size="16" class="me-1" />
+                  <span>Imprimir Ficha</span>
+                </button>
+              </AnimateIcon>
               <button type="button" class="btn-close" @click="cerrarModales"></button>
             </div>
           </div>
@@ -878,7 +898,7 @@ async function onEliminarPersonalConfirmado() {
     <!-- ========================================================================= -->
     <BsModal :model-value="modalEliminarAbierto && funcionarioSeleccionado" @update:model-value="modalEliminarAbierto = false" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
           <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex mx-auto mb-3">
-            <MorphIcon :icon="Trash2" :size="32" />
+            <Trash2Icon :size="32" animate />
           </div>
           <h5 class="fw-bold mb-1 text-body">¿Dar de baja funcionario?</h5>
           <p class="text-secondary small mb-4">

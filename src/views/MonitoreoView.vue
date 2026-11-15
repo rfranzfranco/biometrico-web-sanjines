@@ -2,19 +2,19 @@
 import BsModal from '../components/BsModal.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useAsistenciaStore } from '../stores/asistenciaStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  Activity,
-  Radio,
-  Search,
-  RefreshCw,
-  CheckCircle2,
-  Clock,
-  LogIn,
-  LogOut,
-  CalendarCheck,
-  Eye,
-} from 'lucide'
+  ActivityIcon,
+  AnimateIcon,
+  CalendarCheckIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  EyeIcon,
+  LogInIcon,
+  LogOutIcon,
+  RadioIcon,
+  RefreshCwIcon,
+  SearchIcon,
+} from '../components/animate-ui/icons'
 
 const asistenciaStore = useAsistenciaStore()
 const detalleSeleccionado = ref(null)
@@ -58,7 +58,7 @@ function verDetalleJornada(j) {
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="Activity" :size="24" />
+            <ActivityIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -72,7 +72,7 @@ function verDetalleJornada(j) {
               Supervisión en vivo de marcaciones dactilares del personal de la U.E. José Ignacio de Sanjinés 1.
             </p>
             <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-body-tertiary border small text-secondary">
-              <MorphIcon :icon="Radio" :size="13" class="text-success" />
+              <RadioIcon :size="13" animate loop :loop-delay="1800" class="text-success" />
               <span class="fw-semibold">{{ descripcionFiltroTexto }}</span>
             </div>
           </div>
@@ -104,13 +104,15 @@ function verDetalleJornada(j) {
             Ver Todo
           </button>
 
-          <button
-            class="btn btn-icon-sm btn-outline-secondary rounded-circle"
-            @click="asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro)"
-            title="Actualizar registros"
-          >
-            <MorphIcon :icon="RefreshCw" :size="15" />
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-icon-sm btn-outline-secondary rounded-circle"
+              @click="asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro)"
+              title="Actualizar registros"
+            >
+              <RefreshCwIcon :size="15" animation="rotate" />
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </div>
@@ -120,55 +122,63 @@ function verDetalleJornada(j) {
     <!-- ========================================================================= -->
     <div class="row g-3">
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Jornadas</span>
-            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-              <MorphIcon :icon="CalendarCheck" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Jornadas</span>
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
+                <CalendarCheckIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-body font-monospace">{{ asistenciaStore.metricasHoy.totalJornadas }}</div>
+            <small class="text-secondary">Ingresos registrados hoy</small>
           </div>
-          <div class="fs-4 fw-bold text-body font-monospace">{{ asistenciaStore.metricasHoy.totalJornadas }}</div>
-          <small class="text-secondary">Ingresos registrados hoy</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntuales</span>
-            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
-              <MorphIcon :icon="CheckCircle2" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntuales</span>
+              <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
+                <CircleCheckIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-success font-monospace">{{ asistenciaStore.metricasHoy.totalPuntuales }}</div>
+            <small class="text-secondary">En horario o tolerancia</small>
           </div>
-          <div class="fs-4 fw-bold text-success font-monospace">{{ asistenciaStore.metricasHoy.totalPuntuales }}</div>
-          <small class="text-secondary">En horario o tolerancia</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Tolerancia & Atrasos</span>
-            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
-              <MorphIcon :icon="Clock" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Tolerancia & Atrasos</span>
+              <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
+                <ClockIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-warning font-monospace">{{ asistenciaStore.metricasHoy.totalAtrasos }}</div>
+            <small class="text-secondary">Con minutos computados</small>
           </div>
-          <div class="fs-4 fw-bold text-warning font-monospace">{{ asistenciaStore.metricasHoy.totalAtrasos }}</div>
-          <small class="text-secondary">Con minutos computados</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Salidas Concluidas</span>
-            <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
-              <MorphIcon :icon="LogOut" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Salidas Concluidas</span>
+              <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
+                <LogOutIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-secondary font-monospace">{{ asistenciaStore.metricasHoy.totalSalidas }}</div>
+            <small class="text-secondary">Jornadas finalizadas</small>
           </div>
-          <div class="fs-4 fw-bold text-secondary font-monospace">{{ asistenciaStore.metricasHoy.totalSalidas }}</div>
-          <small class="text-secondary">Jornadas finalizadas</small>
-        </div>
+        </AnimateIcon>
       </div>
     </div>
 
@@ -180,7 +190,7 @@ function verDetalleJornada(j) {
       <div class="p-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="input-group input-group-sm" style="max-width: 380px">
           <span class="input-group-text bg-body-tertiary text-secondary">
-            <MorphIcon :icon="Search" :size="14" />
+            <SearchIcon :size="14" />
           </span>
           <input
             v-model="asistenciaStore.filtroTexto"
@@ -246,7 +256,7 @@ function verDetalleJornada(j) {
           <tbody>
             <tr v-if="asistenciaStore.jornadasFiltradas.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary">
-                <MorphIcon :icon="Clock" :size="36" class="text-secondary opacity-50 mb-2" />
+                <ClockIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron marcaciones para el filtro indicado.</p>
               </td>
             </tr>
@@ -280,7 +290,7 @@ function verDetalleJornada(j) {
               <!-- Entrada -->
               <td>
                 <div v-if="j.entrada" class="d-flex align-items-center gap-2">
-                  <MorphIcon :icon="LogIn" :size="14" class="text-success" />
+                  <LogInIcon :size="14" class="text-success" />
                   <span class="font-monospace fw-bold small text-body">{{ j.entrada.horaFormateada }}</span>
                   <span
                     class="badge"
@@ -300,7 +310,7 @@ function verDetalleJornada(j) {
               <!-- Salida -->
               <td>
                 <div v-if="j.salida" class="d-flex align-items-center gap-2">
-                  <MorphIcon :icon="LogOut" :size="14" class="text-secondary" />
+                  <LogOutIcon :size="14" class="text-secondary" />
                   <span class="font-monospace fw-bold small text-body">{{ j.salida.horaFormateada }}</span>
                   <span class="badge bg-secondary" style="font-size: 0.65rem">Registrada</span>
                 </div>
@@ -335,13 +345,15 @@ function verDetalleJornada(j) {
 
               <!-- Detalle -->
               <td class="text-end pe-3">
-                <button
-                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
-                  @click="verDetalleJornada(j)"
-                  title="Ver detalle de auditoría"
-                >
-                  <MorphIcon :icon="Eye" :size="14" />
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-icon-xs btn-outline-secondary rounded-circle"
+                    @click="verDetalleJornada(j)"
+                    title="Ver detalle de auditoría"
+                  >
+                    <EyeIcon :size="14" />
+                  </button>
+                </AnimateIcon>
               </td>
             </tr>
           </tbody>

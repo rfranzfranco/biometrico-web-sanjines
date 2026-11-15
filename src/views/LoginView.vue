@@ -3,21 +3,21 @@ import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useTheme } from '../composables/useTheme'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  User,
-  Lock,
-  Eye,
-  EyeOff,
-  Sun,
-  Moon,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  Fingerprint,
-  Clock,
-  HelpCircle,
-} from 'lucide'
+  AnimateIcon,
+  UserIcon,
+  LockIcon,
+  EyeIcon,
+  EyeOffIcon,
+  SunIcon,
+  MoonIcon,
+  CircleCheckIcon,
+  TriangleAlertIcon,
+  ArrowRightIcon,
+  FingerprintIcon,
+  ClockIcon,
+  CircleQuestionMarkIcon,
+} from '../components/animate-ui/icons'
 
 const router = useRouter()
 const route = useRoute()
@@ -82,19 +82,21 @@ async function manejarLogin() {
   <main class="min-vh-100 d-flex flex-column bg-body position-relative select-none">
     <!-- Conmutador Flotante de Tema Claro / Oscuro -->
     <div class="position-absolute top-0 end-0 p-3" style="z-index: 100">
-      <button
-        type="button"
-        class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs bg-body"
-        @click="toggleTheme"
-        :title="isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'"
-      >
-        <MorphIcon
-          :icon="isDark ? Sun : Moon"
-          :size="16"
-          :class="isDark ? 'text-warning' : 'text-primary'"
-        />
-        <span class="small fw-semibold">{{ isDark ? 'Claro' : 'Oscuro' }}</span>
-      </button>
+      <AnimateIcon animate-on-hover animate-on-tap as-child>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs bg-body"
+          @click="toggleTheme"
+          :title="isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'"
+        >
+          <component
+            :is="isDark ? SunIcon : MoonIcon"
+            :size="16"
+            :class="isDark ? 'text-warning' : 'text-primary'"
+          />
+          <span class="small fw-semibold">{{ isDark ? 'Claro' : 'Oscuro' }}</span>
+        </button>
+      </AnimateIcon>
     </div>
 
     <div class="container-fluid p-0 flex-grow-1 d-flex flex-column flex-lg-row">
@@ -156,7 +158,7 @@ async function manejarLogin() {
                 class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                 style="width: 24px; height: 24px; background-color: rgba(255, 255, 255, 0.15); color: #7dd3fc"
               >
-                <MorphIcon :icon="CheckCircle2" :size="15" />
+                <CircleCheckIcon :size="15" animate :delay="150" />
               </span>
               <span>Identificación biométrica dactilar en menos de 2 segundos</span>
             </li>
@@ -165,7 +167,7 @@ async function manejarLogin() {
                 class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                 style="width: 24px; height: 24px; background-color: rgba(255, 255, 255, 0.15); color: #7dd3fc"
               >
-                <MorphIcon :icon="CheckCircle2" :size="15" />
+                <CircleCheckIcon :size="15" animate :delay="300" />
               </span>
               <span>Cálculo automático de tolerancias (5 min) y cómputo de demoras</span>
             </li>
@@ -174,7 +176,7 @@ async function manejarLogin() {
                 class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
                 style="width: 24px; height: 24px; background-color: rgba(255, 255, 255, 0.15); color: #7dd3fc"
               >
-                <MorphIcon :icon="CheckCircle2" :size="15" />
+                <CircleCheckIcon :size="15" animate :delay="450" />
               </span>
               <span>Portal de autogestión y verificación de marcaciones para docentes</span>
             </li>
@@ -193,46 +195,48 @@ async function manejarLogin() {
             </footer>
           </blockquote>
 
-          <div
-            class="p-3 rounded-4 border border-white border-opacity-15 max-w-lg"
-            style="background-color: rgba(0, 0, 0, 0.2)"
-          >
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <div class="d-flex align-items-center gap-3">
-                <div
-                  class="p-2 rounded-3 d-flex align-items-center justify-content-center"
-                  style="background-color: rgba(255, 255, 255, 0.12); color: #7dd3fc"
-                >
-                  <MorphIcon :icon="Fingerprint" :size="24" />
-                </div>
-                <div>
-                  <span class="d-block fw-bold text-white text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em">
-                    Estación de Registro Biométrico
-                  </span>
-                  <span class="font-monospace text-white-75" style="font-size: 0.68rem">
-                    USB HID DigitalPersona 4500 · Protocolo WebSocket
-                  </span>
-                </div>
-              </div>
-              <span class="badge bg-success text-white fw-semibold" style="font-size: 0.65rem">
-                En Línea
-              </span>
-            </div>
-
+          <AnimateIcon animate-on-hover as-child>
             <div
-              class="d-flex align-items-center justify-content-between pt-2 border-top border-white border-opacity-10 font-monospace text-white-75"
-              style="font-size: 0.68rem"
+              class="p-3 rounded-4 border border-white border-opacity-15 max-w-lg"
+              style="background-color: rgba(0, 0, 0, 0.2)"
             >
-              <div class="d-flex align-items-center gap-2">
-                <span class="rounded-circle bg-success d-inline-block" style="width: 6px; height: 6px"></span>
-                <span>07:42 AM · Marcación Puntual</span>
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-3">
+                  <div
+                    class="p-2 rounded-3 d-flex align-items-center justify-content-center"
+                    style="background-color: rgba(255, 255, 255, 0.12); color: #7dd3fc"
+                  >
+                    <FingerprintIcon :size="24" animate :loop-delay="3500" loop />
+                  </div>
+                  <div>
+                    <span class="d-block fw-bold text-white text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em">
+                      Estación de Registro Biométrico
+                    </span>
+                    <span class="font-monospace text-white-75" style="font-size: 0.68rem">
+                      USB HID DigitalPersona 4500 · Protocolo WebSocket
+                    </span>
+                  </div>
+                </div>
+                <span class="badge bg-success text-white fw-semibold" style="font-size: 0.65rem">
+                  En Línea
+                </span>
               </div>
-              <div class="d-flex align-items-center gap-1">
-                <MorphIcon :icon="Clock" :size="12" style="color: #7dd3fc" />
-                <span>Tolerancia: 5 min</span>
+
+              <div
+                class="d-flex align-items-center justify-content-between pt-2 border-top border-white border-opacity-10 font-monospace text-white-75"
+                style="font-size: 0.68rem"
+              >
+                <div class="d-flex align-items-center gap-2">
+                  <span class="rounded-circle bg-success d-inline-block" style="width: 6px; height: 6px"></span>
+                  <span>07:42 AM · Marcación Puntual</span>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                  <ClockIcon :size="12" style="color: #7dd3fc" />
+                  <span>Tolerancia: 5 min</span>
+                </div>
               </div>
             </div>
-          </div>
+          </AnimateIcon>
         </div>
       </section>
 
@@ -276,7 +280,7 @@ async function manejarLogin() {
               class="alert alert-danger py-3 px-3 small mb-3 rounded-3 d-flex align-items-center gap-2"
               role="alert"
             >
-              <MorphIcon :icon="AlertTriangle" :size="16" class="flex-shrink-0" />
+              <TriangleAlertIcon :size="16" animate class="flex-shrink-0" />
               <span class="fw-medium">{{ mensajeError }}</span>
             </div>
 
@@ -288,7 +292,7 @@ async function manejarLogin() {
                 </label>
                 <div class="input-group">
                   <span class="input-group-text bg-body-tertiary text-secondary border-end-0 rounded-start-3">
-                    <MorphIcon :icon="User" :size="17" />
+                    <UserIcon :size="17" animate-on-hover />
                   </span>
                   <input
                     id="inputUser"
@@ -309,7 +313,7 @@ async function manejarLogin() {
                 </label>
                 <div class="input-group">
                   <span class="input-group-text bg-body-tertiary text-secondary border-end-0 rounded-start-3">
-                    <MorphIcon :icon="Lock" :size="17" />
+                    <LockIcon :size="17" animate-on-hover />
                   </span>
                   <input
                     id="inputPass"
@@ -320,15 +324,17 @@ async function manejarLogin() {
                     :disabled="cargando"
                     required
                   />
-                  <button
-                    type="button"
-                    class="input-group-text bg-body-tertiary text-secondary border-start-0 rounded-end-3 cursor-pointer"
-                    @click="togglePasswordVisibility"
-                    :title="passwordVisible ? 'Ocultar contraseña' : 'Ver contraseña'"
-                    tabindex="-1"
-                  >
-                    <MorphIcon :icon="passwordVisible ? EyeOff : Eye" :size="17" />
-                  </button>
+                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                    <button
+                      type="button"
+                      class="input-group-text bg-body-tertiary text-secondary border-start-0 rounded-end-3 cursor-pointer"
+                      @click="togglePasswordVisibility"
+                      :title="passwordVisible ? 'Ocultar contraseña' : 'Ver contraseña'"
+                      tabindex="-1"
+                    >
+                      <component :is="passwordVisible ? EyeOffIcon : EyeIcon" :size="17" />
+                    </button>
+                  </AnimateIcon>
                 </div>
               </div>
 
@@ -345,28 +351,32 @@ async function manejarLogin() {
                     Recordarme en este equipo
                   </label>
                 </div>
-                <span
-                  class="small fw-medium d-inline-flex align-items-center gap-1 cursor-pointer"
-                  style="color: var(--sanjines-secondary); font-size: 0.78rem"
-                  title="Comuníquese con secretaría para restablecer su contraseña"
-                >
-                  <MorphIcon :icon="HelpCircle" :size="13" />
-                  <span>¿Problemas de acceso?</span>
-                </span>
+                <AnimateIcon animate-on-hover as-child>
+                  <span
+                    class="small fw-medium d-inline-flex align-items-center gap-1 cursor-pointer"
+                    style="color: var(--sanjines-secondary); font-size: 0.78rem"
+                    title="Comuníquese con secretaría para restablecer su contraseña"
+                  >
+                    <CircleQuestionMarkIcon :size="13" />
+                    <span>¿Problemas de acceso?</span>
+                  </span>
+                </AnimateIcon>
               </div>
 
               <!-- Botón de Envío -->
-              <button
-                type="submit"
-                class="btn btn-primary rounded-3 py-3 mt-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm"
-                :disabled="cargando"
-              >
-                <span v-if="cargando" class="spinner-border spinner-border-sm" role="status"></span>
-                <template v-else>
-                  <span>INGRESAR AL SISTEMA</span>
-                  <MorphIcon :icon="ArrowRight" :size="18" />
-                </template>
-              </button>
+              <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <button
+                  type="submit"
+                  class="btn btn-primary rounded-3 py-3 mt-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm"
+                  :disabled="cargando"
+                >
+                  <span v-if="cargando" class="spinner-border spinner-border-sm" role="status"></span>
+                  <template v-else>
+                    <span>INGRESAR AL SISTEMA</span>
+                    <ArrowRightIcon :size="18" />
+                  </template>
+                </button>
+              </AnimateIcon>
             </form>
 
             <!-- Selector de Credenciales de Demostración (4 Perfiles del PRD, sin recuadros rotos) -->

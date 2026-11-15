@@ -1,25 +1,25 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAsistenciaStore } from '../stores/asistenciaStore'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  Fingerprint,
-  Clock,
-  History,
-  Volume2,
-  VolumeX,
-  Maximize2,
-  Minimize2,
-  SlidersHorizontal,
-  RefreshCw,
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  X,
-  PlayCircle,
-  ShieldCheck,
-  User,
-} from 'lucide'
+  AnimateIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  FingerprintIcon,
+  HistoryIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  SlidersHorizontalIcon,
+  TriangleAlertIcon,
+  UserIcon,
+  Volume2Icon,
+  VolumeXIcon,
+  XIcon,
+} from '../components/animate-ui/icons'
 
 const asistenciaStore = useAsistenciaStore()
 
@@ -126,17 +126,17 @@ const colorSensorClase = computed(() => {
         <div class="d-flex flex-wrap align-items-center gap-2">
           <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-success bg-opacity-10 border border-success border-opacity-25 text-success small fw-bold">
             <span class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 8px; height: 8px"></span>
-            <MorphIcon :icon="Fingerprint" :size="16" />
+            <FingerprintIcon :size="16" animate-on-hover />
             <span>HID DigitalPersona 4500 (Listo)</span>
           </div>
 
           <div class="d-none d-md-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-body-tertiary border small fw-semibold text-secondary">
-            <MorphIcon :icon="ShieldCheck" :size="14" class="text-primary" />
+            <ShieldCheckIcon :size="14" animate-on-view class="text-primary" />
             <span>{{ listaPersonal.length }} plantillas en memoria</span>
           </div>
 
           <div class="d-none d-lg-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-primary bg-opacity-10 text-primary small fw-bold">
-            <MorphIcon :icon="Clock" :size="14" />
+            <ClockIcon :size="14" animate-on-view />
             <span>Turno Mañana (07:45 - 12:30 • Tol: 5 min)</span>
           </div>
         </div>
@@ -144,35 +144,41 @@ const colorSensorClase = computed(() => {
         <!-- Controles de la Terminal (Audio, Fullscreen, Pruebas) -->
         <div class="d-flex align-items-center gap-2">
           <!-- Toggle Audio -->
-          <button
-            class="btn btn-sm d-flex align-items-center gap-2 rounded-pill px-3"
-            :class="asistenciaStore.audioHabilitado ? 'btn-outline-primary' : 'btn-outline-secondary'"
-            @click="asistenciaStore.toggleAudio"
-            :title="asistenciaStore.audioHabilitado ? 'Audio activado (Web Audio API)' : 'Audio silenciado'"
-          >
-            <MorphIcon :icon="asistenciaStore.audioHabilitado ? Volume2 : VolumeX" :size="16" />
-            <span class="d-none d-sm-inline small">{{ asistenciaStore.audioHabilitado ? 'Sonido Activo' : 'Silenciado' }}</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm d-flex align-items-center gap-2 rounded-pill px-3"
+              :class="asistenciaStore.audioHabilitado ? 'btn-outline-primary' : 'btn-outline-secondary'"
+              @click="asistenciaStore.toggleAudio"
+              :title="asistenciaStore.audioHabilitado ? 'Audio activado (Web Audio API)' : 'Audio silenciado'"
+            >
+              <component :is="asistenciaStore.audioHabilitado ? Volume2Icon : VolumeXIcon" :size="16" />
+              <span class="d-none d-sm-inline small">{{ asistenciaStore.audioHabilitado ? 'Sonido Activo' : 'Silenciado' }}</span>
+            </button>
+          </AnimateIcon>
 
           <!-- Toggle Pantalla Completa -->
-          <button
-            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3"
-            @click="alternarPantallaCompleta"
-            title="Alternar Pantalla Completa"
-          >
-            <MorphIcon :icon="esPantallaCompleta ? Minimize2 : Maximize2" :size="16" />
-            <span class="d-none d-sm-inline small">{{ esPantallaCompleta ? 'Salir' : 'Pantalla Completa' }}</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3"
+              @click="alternarPantallaCompleta"
+              title="Alternar Pantalla Completa"
+            >
+              <component :is="esPantallaCompleta ? MinimizeIcon : MaximizeIcon" :size="16" />
+              <span class="d-none d-sm-inline small">{{ esPantallaCompleta ? 'Salir' : 'Pantalla Completa' }}</span>
+            </button>
+          </AnimateIcon>
 
           <!-- Toggle Panel de Prueba / Simulador -->
-          <button
-            class="btn btn-sm d-flex align-items-center gap-2 rounded-pill px-3"
-            :class="asistenciaStore.panelSimulacionVisible ? 'btn-primary' : 'btn-outline-primary'"
-            @click="asistenciaStore.togglePanelSimulacion"
-          >
-            <MorphIcon :icon="SlidersHorizontal" :size="15" />
-            <span class="small">Panel de Prueba</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm d-flex align-items-center gap-2 rounded-pill px-3"
+              :class="asistenciaStore.panelSimulacionVisible ? 'btn-primary' : 'btn-outline-primary'"
+              @click="asistenciaStore.togglePanelSimulacion"
+            >
+              <SlidersHorizontalIcon :size="15" />
+              <span class="small">Panel de Prueba</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </header>
@@ -188,20 +194,22 @@ const colorSensorClase = computed(() => {
             <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
               <div class="d-flex align-items-center gap-3">
                 <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                  <MorphIcon :icon="History" :size="20" />
+                  <HistoryIcon :size="20" animate-on-view />
                 </div>
                 <div>
                   <h2 class="h6 fw-bold mb-0 text-body">Últimas Marcaciones</h2>
                   <small class="text-secondary" style="font-size: 0.75rem">Registros de la jornada en curso</small>
                 </div>
               </div>
-              <button
-                class="btn btn-icon-sm btn-outline-secondary rounded-circle"
-                @click="asistenciaStore.cargarMarcaciones()"
-                title="Refrescar lista"
-              >
-                <MorphIcon :icon="RefreshCw" :size="14" />
-              </button>
+              <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <button
+                  class="btn btn-icon-sm btn-outline-secondary rounded-circle"
+                  @click="asistenciaStore.cargarMarcaciones()"
+                  title="Refrescar lista"
+                >
+                  <RefreshCwIcon :size="14" animation="rotate" />
+                </button>
+              </AnimateIcon>
             </div>
 
             <!-- Estado Vacío -->
@@ -209,7 +217,7 @@ const colorSensorClase = computed(() => {
               v-if="asistenciaStore.ultimasMarcaciones.length === 0"
               class="text-center py-5 text-secondary"
             >
-              <MorphIcon :icon="Clock" :size="36" class="text-secondary opacity-50 mb-2" />
+              <ClockIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
               <p class="small fw-semibold mb-1">Sin marcaciones hoy</p>
               <small class="text-secondary opacity-75">Las marcas aparecerán aquí en tiempo real.</small>
             </div>
@@ -223,7 +231,7 @@ const colorSensorClase = computed(() => {
               >
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                   <div class="d-flex align-items-center gap-2 small fw-bold text-body font-monospace">
-                    <MorphIcon :icon="Clock" :size="13" class="text-secondary" />
+                    <ClockIcon :size="13" class="text-secondary" />
                     <span>{{ m.horaFormateada }}</span>
                   </div>
                   <div class="d-flex align-items-center gap-1">
@@ -288,16 +296,23 @@ const colorSensorClase = computed(() => {
 
             <!-- Zona Interactiva de Huella Dactilar -->
             <div class="py-3">
-              <div
-                class="p-4 p-md-5 rounded-circle border border-3 d-inline-flex justify-content-center align-items-center mb-3 cursor-pointer transition-all"
-                :class="colorSensorClase"
-                role="button"
-                @click="onSensorClick"
-                title="Haga clic para registrar asistencia con el funcionario seleccionado"
-                style="width: 160px; height: 160px"
-              >
-                <MorphIcon :icon="Fingerprint" :size="80" />
-              </div>
+              <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <div
+                  class="p-4 p-md-5 rounded-circle border border-3 d-inline-flex justify-content-center align-items-center mb-3 cursor-pointer transition-all"
+                  :class="colorSensorClase"
+                  role="button"
+                  @click="onSensorClick"
+                  title="Haga clic para registrar asistencia con el funcionario seleccionado"
+                  style="width: 160px; height: 160px"
+                >
+                  <FingerprintIcon
+                    :size="80"
+                    :animate="asistenciaStore.estadoEscaner !== 'espera' ? true : undefined"
+                    :loop="asistenciaStore.estadoEscaner !== 'espera'"
+                    :loop-delay="700"
+                  />
+                </div>
+              </AnimateIcon>
 
               <!-- Mensaje de Estado del Escáner -->
               <h3 class="h4 fw-bold mb-1 text-body">
@@ -323,7 +338,11 @@ const colorSensorClase = computed(() => {
                     class="p-3 rounded-circle text-white flex-shrink-0"
                     :class="asistenciaStore.toastDatos.asistencia.esAtraso ? 'bg-warning text-dark' : 'bg-success'"
                   >
-                    <MorphIcon :icon="asistenciaStore.toastDatos.asistencia.esAtraso ? AlertTriangle : CheckCircle2" :size="28" />
+                    <component
+                      :is="asistenciaStore.toastDatos.asistencia.esAtraso ? TriangleAlertIcon : CircleCheckIcon"
+                      :size="28"
+                      animate
+                    />
                   </div>
                   <div>
                     <div class="d-flex align-items-center gap-2">
@@ -343,12 +362,14 @@ const colorSensorClase = computed(() => {
                     </small>
                   </div>
                 </div>
-                <button
-                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
-                  @click="asistenciaStore.cerrarToast"
-                >
-                  <MorphIcon :icon="X" :size="16" />
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-icon-xs btn-outline-secondary rounded-circle"
+                    @click="asistenciaStore.cerrarToast"
+                  >
+                    <XIcon :size="16" />
+                  </button>
+                </AnimateIcon>
               </div>
             </div>
 
@@ -360,7 +381,7 @@ const colorSensorClase = computed(() => {
               <div class="d-flex align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-3">
                   <div class="p-3 rounded-circle bg-danger text-white flex-shrink-0">
-                    <MorphIcon :icon="AlertCircle" :size="28" />
+                    <CircleAlertIcon :size="28" animate />
                   </div>
                   <div>
                     <span class="badge bg-danger text-uppercase">Marcación No Admitida</span>
@@ -372,12 +393,14 @@ const colorSensorClase = computed(() => {
                     </small>
                   </div>
                 </div>
-                <button
-                  class="btn btn-icon-xs btn-outline-secondary rounded-circle"
-                  @click="asistenciaStore.cerrarToast"
-                >
-                  <MorphIcon :icon="X" :size="16" />
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-icon-xs btn-outline-secondary rounded-circle"
+                    @click="asistenciaStore.cerrarToast"
+                  >
+                    <XIcon :size="16" />
+                  </button>
+                </AnimateIcon>
               </div>
             </div>
           </div>
@@ -395,19 +418,21 @@ const colorSensorClase = computed(() => {
       <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
         <div class="d-flex align-items-center gap-2">
           <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-            <MorphIcon :icon="SlidersHorizontal" :size="20" />
+            <SlidersHorizontalIcon :size="20" animate-on-view />
           </div>
           <div>
             <h3 class="h6 fw-bold mb-0 text-body">Banco de Pruebas de Marcación Biométrica</h3>
             <small class="text-secondary">Simula lecturas dactilares y evalúa la regla normativa de 5 min</small>
           </div>
         </div>
-        <button
-          class="btn btn-icon-xs btn-outline-secondary rounded-circle"
-          @click="asistenciaStore.togglePanelSimulacion"
-        >
-          <MorphIcon :icon="X" :size="16" />
-        </button>
+        <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <button
+            class="btn btn-icon-xs btn-outline-secondary rounded-circle"
+            @click="asistenciaStore.togglePanelSimulacion"
+          >
+            <XIcon :size="16" />
+          </button>
+        </AnimateIcon>
       </div>
 
       <div class="row g-3 align-items-end">
@@ -418,7 +443,7 @@ const colorSensorClase = computed(() => {
           </label>
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
-              <MorphIcon :icon="User" :size="15" />
+              <UserIcon :size="15" />
             </span>
             <select
               id="simPersonal"
@@ -495,13 +520,15 @@ const colorSensorClase = computed(() => {
 
         <!-- Botón de Ejecución de Marcación -->
         <div class="col-md-2">
-          <button
-            class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
-            @click="ejecutarSimulacion"
-          >
-            <MorphIcon :icon="PlayCircle" :size="16" />
-            <span>Simular Dactilar</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
+              @click="ejecutarSimulacion"
+            >
+              <PlayIcon :size="16" />
+              <span>Simular Dactilar</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </div>

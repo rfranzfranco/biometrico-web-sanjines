@@ -4,38 +4,38 @@ import { useRouter, useRoute, RouterLink, RouterView } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { authService } from '../services/authService'
 import { useTheme } from '../composables/useTheme'
-import { MorphIcon } from 'morphicons/vue'
 import BsModal from '../components/BsModal.vue'
 import {
-  Menu,
-  X,
-  PanelLeftClose,
-  PanelLeftOpen,
-  House,
-  LayoutGrid,
-  LayoutDashboard,
-  Activity,
-  Users,
-  UserCheck,
-  User,
-  Clock,
-  ClockCheck,
-  FileText,
-  FileCheck,
-  Calendar,
-  CalendarCheck,
-  Shield,
-  ShieldCheck,
-  ShieldAlert,
-  Fingerprint,
-  ScanFace,
-  LogOut,
-  ChevronRight,
-  Sun,
-  Moon,
-  KeyRound,
-  CheckCircle2,
-} from 'lucide'
+  AnimateIcon,
+  MenuIcon,
+  XIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  HouseIcon,
+  LayoutGridIcon,
+  LayoutDashboardIcon,
+  ActivityIcon,
+  UsersIcon,
+  UserCheckIcon,
+  UserIcon,
+  ClockIcon,
+  ClockCheckIcon,
+  FileTextIcon,
+  FileCheckIcon,
+  CalendarIcon,
+  CalendarCheckIcon,
+  ShieldIcon,
+  ShieldCheckIcon,
+  ShieldAlertIcon,
+  FingerprintIcon,
+  ScanFaceIcon,
+  LogOutIcon,
+  ChevronRightIcon,
+  SunIcon,
+  MoonIcon,
+  KeyRoundIcon,
+  CircleCheckIcon,
+} from '../components/animate-ui/icons'
 
 const router = useRouter()
 const route = useRoute()
@@ -44,7 +44,6 @@ const { isDark, toggleTheme } = useTheme()
 
 const sidebarOpen = ref(true)
 const mobileMenuOpen = ref(false)
-const hoveredLink = ref(null)
 
 function toggleSidebar() {
   sidebarOpen.value = !sidebarOpen.value
@@ -202,15 +201,16 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         </div>
 
         <!-- Botón cerrar menú en móvil -->
-        <button
-          v-if="mobileMenuOpen"
-          type="button"
-          class="btn btn-sm btn-topbar-ghost d-lg-none p-1"
-          aria-label="Cerrar menú lateral"
-          @click="closeMobileMenu"
-        >
-          <MorphIcon :icon="X" :size="18" />
-        </button>
+        <AnimateIcon v-if="mobileMenuOpen" animate-on-hover animate-on-tap as-child>
+          <button
+            type="button"
+            class="btn btn-sm btn-topbar-ghost d-lg-none p-1"
+            aria-label="Cerrar menú lateral"
+            @click="closeMobileMenu"
+          >
+            <XIcon :size="18" />
+          </button>
+        </AnimateIcon>
       </div>
 
       <!-- 2. Lista de Navegación con Scroll Interno Independiente -->
@@ -218,31 +218,30 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         <ul class="nav nav-pills flex-column">
           <!-- Ítem Principal: Inicio del Sistema -->
           <li class="nav-item">
-            <RouterLink
-              to="/"
-              exact-active-class="active"
-              class="nav-link d-flex align-items-center gap-3"
-              :class="{ 'justify-content-center px-2': !expandido }"
-              :title="!expandido ? 'Inicio del Sistema' : ''"
-              @click="closeMobileMenu"
-              @mouseenter="hoveredLink = 'inicio'"
-              @mouseleave="hoveredLink = null"
-            >
-              <MorphIcon
-                :icon="route.path === '/' || hoveredLink === 'inicio' ? LayoutGrid : House"
-                :size="20"
-                class="flex-shrink-0"
-              />
-              <span v-show="expandido" class="flex-grow-1 text-truncate">
-                Inicio del Sistema
-              </span>
-              <MorphIcon
-                v-if="expandido && route.path === '/'"
-                :icon="ChevronRight"
-                :size="15"
-                class="opacity-75"
-              />
-            </RouterLink>
+            <AnimateIcon animate-on-hover as-child>
+              <RouterLink
+                to="/"
+                exact-active-class="active"
+                class="nav-link d-flex align-items-center gap-3"
+                :class="{ 'justify-content-center px-2': !expandido }"
+                :title="!expandido ? 'Inicio del Sistema' : ''"
+                @click="closeMobileMenu"
+              >
+                <component
+                  :is="route.path === '/' ? LayoutGridIcon : HouseIcon"
+                  :size="20"
+                  class="flex-shrink-0"
+                />
+                <span v-show="expandido" class="flex-grow-1 text-truncate">
+                  Inicio del Sistema
+                </span>
+                <ChevronRightIcon
+                  v-if="expandido && route.path === '/'"
+                  :size="15"
+                  class="opacity-75"
+                />
+              </RouterLink>
+            </AnimateIcon>
           </li>
 
           <!-- =============================================================== -->
@@ -256,71 +255,71 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Historial de Asistencias -->
             <li class="nav-item">
-              <RouterLink
-                to="/asistencia"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Historial de Asistencias' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'asistencia'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/asistencia' || hoveredLink === 'asistencia' ? CalendarCheck : Calendar"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Historial de Asistencias
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/asistencia"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Historial de Asistencias' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/asistencia' ? CalendarCheckIcon : CalendarIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Historial de Asistencias
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Justificaciones y Licencias -->
             <li class="nav-item">
-              <RouterLink
-                to="/justificaciones"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Justificaciones y Licencias' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'justificaciones'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/justificaciones' || hoveredLink === 'justificaciones' ? FileCheck : FileText"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Justificaciones y Licencias
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/justificaciones"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Justificaciones y Licencias' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/justificaciones' ? FileCheckIcon : FileTextIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Justificaciones y Licencias
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Consulta de Horarios -->
             <li class="nav-item">
-              <RouterLink
-                to="/horarios"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Consulta de Horarios' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'horarios'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/horarios' || hoveredLink === 'horarios' ? ClockCheck : Clock"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Consulta de Horarios
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/horarios"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Consulta de Horarios' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/horarios' ? ClockCheckIcon : ClockIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Consulta de Horarios
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
           </template>
 
@@ -336,48 +335,48 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Terminal de Marcación -->
             <li class="nav-item">
-              <RouterLink
-                to="/kiosco"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Terminal de Marcación' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'kiosco'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/kiosco' || hoveredLink === 'kiosco' ? ScanFace : Fingerprint"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Terminal de Marcación
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/kiosco"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Terminal de Marcación' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/kiosco' ? ScanFaceIcon : FingerprintIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Terminal de Marcación
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Monitoreo de Asistencia -->
             <li class="nav-item">
-              <RouterLink
-                to="/dashboard"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Monitoreo de Asistencia' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'dashboard'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/dashboard' || hoveredLink === 'dashboard' ? Activity : LayoutDashboard"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Monitoreo de Asistencia
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/dashboard"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Monitoreo de Asistencia' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/dashboard' ? ActivityIcon : LayoutDashboardIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Monitoreo de Asistencia
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- SECCIÓN 2: GESTIÓN ESCOLAR -->
@@ -388,71 +387,71 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Docentes y Personal -->
             <li class="nav-item">
-              <RouterLink
-                to="/personal"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Docentes y Personal' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'personal'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/personal' || hoveredLink === 'personal' ? UserCheck : Users"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Docentes y Personal
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/personal"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Docentes y Personal' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/personal' ? UserCheckIcon : UsersIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Docentes y Personal
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Asignación de Horarios -->
             <li class="nav-item">
-              <RouterLink
-                to="/horarios"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Asignación de Horarios' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'horarios'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/horarios' || hoveredLink === 'horarios' ? ClockCheck : Clock"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Asignación de Horarios
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/horarios"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Asignación de Horarios' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/horarios' ? ClockCheckIcon : ClockIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Asignación de Horarios
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Justificaciones y Licencias -->
             <li class="nav-item">
-              <RouterLink
-                to="/justificaciones"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Justificaciones y Licencias' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'justificaciones'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/justificaciones' || hoveredLink === 'justificaciones' ? FileCheck : FileText"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Justificaciones y Licencias
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/justificaciones"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Justificaciones y Licencias' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/justificaciones' ? FileCheckIcon : FileTextIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Justificaciones y Licencias
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- SECCIÓN 3: REPORTES Y AJUSTES -->
@@ -463,71 +462,71 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Planillas y Reportes -->
             <li class="nav-item">
-              <RouterLink
-                to="/asistencia"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Planillas y Reportes' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'asistencia'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/asistencia' || hoveredLink === 'asistencia' ? CalendarCheck : Calendar"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Planillas y Reportes
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/asistencia"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Planillas y Reportes' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/asistencia' ? CalendarCheckIcon : CalendarIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Planillas y Reportes
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Gestión de Usuarios -->
             <li v-if="authStore.isAdmin || authStore.isDirectora" class="nav-item">
-              <RouterLink
-                to="/usuarios"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Gestión de Usuarios' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'usuarios'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/usuarios' || hoveredLink === 'usuarios' ? ShieldCheck : Shield"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Gestión de Usuarios
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/usuarios"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Gestión de Usuarios' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/usuarios' ? ShieldCheckIcon : ShieldIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Gestión de Usuarios
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
 
             <!-- Auditoría del Sistema (Exclusivo Admin) -->
             <li v-if="authStore.isAdmin" class="nav-item">
-              <RouterLink
-                to="/auditoria"
-                active-class="active"
-                class="nav-link d-flex align-items-center gap-3"
-                :class="{ 'justify-content-center px-2': !expandido }"
-                :title="!expandido ? 'Auditoría del Sistema' : ''"
-                @click="closeMobileMenu"
-                @mouseenter="hoveredLink = 'auditoria'"
-                @mouseleave="hoveredLink = null"
-              >
-                <MorphIcon
-                  :icon="route.path === '/auditoria' || hoveredLink === 'auditoria' ? ShieldAlert : ShieldCheck"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
-                <span v-show="expandido" class="flex-grow-1 text-truncate">
-                  Auditoría del Sistema
-                </span>
-              </RouterLink>
+              <AnimateIcon animate-on-hover as-child>
+                <RouterLink
+                  to="/auditoria"
+                  active-class="active"
+                  class="nav-link d-flex align-items-center gap-3"
+                  :class="{ 'justify-content-center px-2': !expandido }"
+                  :title="!expandido ? 'Auditoría del Sistema' : ''"
+                  @click="closeMobileMenu"
+                >
+                  <component
+                    :is="route.path === '/auditoria' ? ShieldAlertIcon : ShieldCheckIcon"
+                    :size="20"
+                    class="flex-shrink-0"
+                  />
+                  <span v-show="expandido" class="flex-grow-1 text-truncate">
+                    Auditoría del Sistema
+                  </span>
+                </RouterLink>
+              </AnimateIcon>
             </li>
           </template>
         </ul>
@@ -590,14 +589,16 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             </span>
           </div>
 
-          <button
-            type="button"
-            class="btn btn-sidebar-logout w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
-            @click="handleLogout"
-          >
-            <MorphIcon :icon="LogOut" :size="15" />
-            <span>Cerrar Sesión</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              type="button"
+              class="btn btn-sidebar-logout w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
+              @click="handleLogout"
+            >
+              <LogOutIcon :size="15" />
+              <span>Cerrar Sesión</span>
+            </button>
+          </AnimateIcon>
         </template>
 
         <template v-else>
@@ -607,15 +608,17 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
               style="width: 8px; height: 8px"
               title="Sistema en línea"
             ></span>
-            <button
-              type="button"
-              class="btn btn-sidebar-logout p-2 d-flex align-items-center justify-content-center"
-              title="Cerrar Sesión"
-              aria-label="Cerrar Sesión"
-              @click="handleLogout"
-            >
-              <MorphIcon :icon="LogOut" :size="16" />
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sidebar-logout p-2 d-flex align-items-center justify-content-center"
+                title="Cerrar Sesión"
+                aria-label="Cerrar Sesión"
+                @click="handleLogout"
+              >
+                <LogOutIcon :size="16" />
+              </button>
+            </AnimateIcon>
           </div>
         </template>
       </div>
@@ -634,25 +637,29 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
           <!-- Izquierda: Botones de Menú e Identidad del Sistema -->
           <div class="d-flex align-items-center gap-2 overflow-hidden">
             <!-- Botón Menú Móvil (< lg) -->
-            <button
-              type="button"
-              class="btn btn-sm btn-topbar-ghost d-lg-none p-2"
-              aria-label="Alternar menú móvil"
-              @click="toggleMobileMenu"
-            >
-              <MorphIcon :icon="mobileMenuOpen ? X : Menu" :size="20" />
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sm btn-topbar-ghost d-lg-none p-2"
+                aria-label="Alternar menú móvil"
+                @click="toggleMobileMenu"
+              >
+                <component :is="mobileMenuOpen ? XIcon : MenuIcon" :size="20" />
+              </button>
+            </AnimateIcon>
 
             <!-- Botón Colapsar Sidebar Desktop (>= lg) -->
-            <button
-              type="button"
-              class="btn btn-sm btn-topbar-ghost d-none d-lg-inline-flex p-2"
-              :aria-label="sidebarOpen ? 'Contraer menú lateral' : 'Expandir menú lateral'"
-              :title="sidebarOpen ? 'Contraer menú lateral' : 'Expandir menú lateral'"
-              @click="toggleSidebar"
-            >
-              <MorphIcon :icon="sidebarOpen ? PanelLeftClose : PanelLeftOpen" :size="20" />
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sm btn-topbar-ghost d-none d-lg-inline-flex p-2"
+                :aria-label="sidebarOpen ? 'Contraer menú lateral' : 'Expandir menú lateral'"
+                :title="sidebarOpen ? 'Contraer menú lateral' : 'Expandir menú lateral'"
+                @click="toggleSidebar"
+              >
+                <component :is="sidebarOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon" :size="20" />
+              </button>
+            </AnimateIcon>
 
             <!-- Título Institucional del Sistema -->
             <RouterLink
@@ -678,24 +685,26 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
           <div class="d-flex align-items-center gap-2 flex-shrink-0">
             <!-- Píldora de Fecha Actual -->
             <div class="d-none d-xl-flex align-items-center gap-2 topbar-pill">
-              <MorphIcon :icon="CalendarCheck" :size="15" style="color: #7dd3fc" />
+              <CalendarCheckIcon :size="15" animate-on-hover style="color: #7dd3fc" />
               <span class="text-capitalize">{{ fechaActualFormateada }}</span>
             </div>
 
             <!-- Conmutador de Tema Claro / Oscuro -->
-            <button
-              type="button"
-              class="btn btn-sm btn-topbar-ghost p-2 d-inline-flex align-items-center justify-content-center"
-              :aria-label="isDark ? 'Activar modo claro' : 'Activar modo oscuro'"
-              :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-              @click="toggleTheme"
-            >
-              <MorphIcon
-                :icon="isDark ? Sun : Moon"
-                :size="20"
-                :class="isDark ? 'text-warning' : 'text-white'"
-              />
-            </button>
+            <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <button
+                type="button"
+                class="btn btn-sm btn-topbar-ghost p-2 d-inline-flex align-items-center justify-content-center"
+                :aria-label="isDark ? 'Activar modo claro' : 'Activar modo oscuro'"
+                :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+                @click="toggleTheme"
+              >
+                <component
+                  :is="isDark ? SunIcon : MoonIcon"
+                  :size="20"
+                  :class="isDark ? 'text-warning' : 'text-white'"
+                />
+              </button>
+            </AnimateIcon>
 
             <!-- Componente Nativo Dropdown de Bootstrap 5 -->
             <div class="dropdown">
@@ -741,25 +750,29 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 </li>
 
                 <li>
-                  <button
-                    type="button"
-                    class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
-                    @click="modalPerfilAbierto = true"
-                  >
-                    <MorphIcon :icon="User" :size="16" class="text-secondary" />
-                    <span>Mi Perfil</span>
-                  </button>
+                  <AnimateIcon animate-on-hover as-child>
+                    <button
+                      type="button"
+                      class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
+                      @click="modalPerfilAbierto = true"
+                    >
+                      <UserIcon :size="16" class="text-secondary" />
+                      <span>Mi Perfil</span>
+                    </button>
+                  </AnimateIcon>
                 </li>
 
                 <li>
-                  <button
-                    type="button"
-                    class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
-                    @click="abrirModalSeguridad"
-                  >
-                    <MorphIcon :icon="KeyRound" :size="16" class="text-secondary" />
-                    <span>Modificar Perfil / Clave</span>
-                  </button>
+                  <AnimateIcon animate-on-hover as-child>
+                    <button
+                      type="button"
+                      class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
+                      @click="abrirModalSeguridad"
+                    >
+                      <KeyRoundIcon :size="16" class="text-secondary" />
+                      <span>Modificar Perfil / Clave</span>
+                    </button>
+                  </AnimateIcon>
                 </li>
 
                 <li>
@@ -767,14 +780,16 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 </li>
 
                 <li>
-                  <button
-                    type="button"
-                    class="dropdown-item rounded-3 text-danger fw-semibold d-flex align-items-center gap-2 py-2 px-3"
-                    @click="handleLogout"
-                  >
-                    <MorphIcon :icon="LogOut" :size="16" />
-                    <span>Cerrar Sesión</span>
-                  </button>
+                  <AnimateIcon animate-on-hover as-child>
+                    <button
+                      type="button"
+                      class="dropdown-item rounded-3 text-danger fw-semibold d-flex align-items-center gap-2 py-2 px-3"
+                      @click="handleLogout"
+                    >
+                      <LogOutIcon :size="16" />
+                      <span>Cerrar Sesión</span>
+                    </button>
+                  </AnimateIcon>
                 </li>
               </ul>
             </div>
@@ -797,7 +812,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
         <div class="d-flex align-items-center gap-2">
           <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-            <MorphIcon :icon="User" :size="20" />
+            <UserIcon :size="20" animate />
           </div>
           <div>
             <h5 class="modal-title fw-bold text-body mb-0">Mi Perfil Institucional</h5>
@@ -870,7 +885,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
         <div class="d-flex align-items-center gap-2">
           <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-            <MorphIcon :icon="KeyRound" :size="20" />
+            <KeyRoundIcon :size="20" animate />
           </div>
           <div>
             <h5 class="modal-title fw-bold text-body mb-0">Modificar Perfil / Seguridad</h5>
@@ -882,7 +897,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
       <div class="modal-body p-4">
         <div v-if="mensajeSeguridad" class="alert alert-success py-2 small mb-3 d-flex align-items-center gap-2">
-          <MorphIcon :icon="CheckCircle2" :size="16" />
+          <CircleCheckIcon :size="16" animate />
           <span>{{ mensajeSeguridad }}</span>
         </div>
 

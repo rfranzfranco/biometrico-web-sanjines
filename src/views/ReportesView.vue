@@ -4,18 +4,18 @@ import { ref, computed, onMounted } from 'vue'
 import { useReporteStore } from '../stores/reporteStore'
 import { useAuthStore } from '../stores/authStore'
 import { mockPersonal } from '../data/mockData'
-import { MorphIcon } from 'morphicons/vue'
 import {
-  FileSpreadsheet,
-  Printer,
-  Download,
-  Search,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  Eye,
-  FileText,
-} from 'lucide'
+  AnimateIcon,
+  CalendarDaysIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  DownloadIcon,
+  EyeIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
+  PrinterIcon,
+  SearchIcon,
+} from '../components/animate-ui/icons'
 
 const reporteStore = useReporteStore()
 const authStore = useAuthStore()
@@ -67,7 +67,7 @@ function imprimir() {
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex align-items-start gap-3">
           <div class="icon-box-sanjines">
-            <MorphIcon :icon="FileSpreadsheet" :size="24" />
+            <FileSpreadsheetIcon :size="24" animate-on-view />
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
@@ -107,24 +107,28 @@ function imprimir() {
           </div>
 
           <!-- Botón Exportar CSV -->
-          <button
-            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
-            @click="reporteStore.exportarCSV"
-            title="Descargar archivo CSV compatible con Excel"
-          >
-            <MorphIcon :icon="Download" :size="15" />
-            <span class="d-none d-sm-inline">Exportar Excel</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
+              @click="reporteStore.exportarCSV"
+              title="Descargar archivo CSV compatible con Excel"
+            >
+              <DownloadIcon :size="15" />
+              <span class="d-none d-sm-inline">Exportar Excel</span>
+            </button>
+          </AnimateIcon>
 
           <!-- Botón Imprimir Planilla Oficial -->
-          <button
-            class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
-            @click="imprimir"
-            title="Imprimir planilla ministerial con firmas"
-          >
-            <MorphIcon :icon="Printer" :size="15" />
-            <span>Imprimir Planilla</span>
-          </button>
+          <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <button
+              class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
+              @click="imprimir"
+              title="Imprimir planilla ministerial con firmas"
+            >
+              <PrinterIcon :size="15" />
+              <span>Imprimir Planilla</span>
+            </button>
+          </AnimateIcon>
         </div>
       </div>
     </header>
@@ -153,55 +157,63 @@ function imprimir() {
     <!-- ========================================================================= -->
     <div class="row g-3 no-print">
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Días Hábiles</span>
-            <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-              <MorphIcon :icon="CalendarDays" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Días Hábiles</span>
+              <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
+                <CalendarDaysIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-body font-monospace">{{ reporteStore.metricas.diasHabiles }}</div>
+            <small class="text-secondary">Jornadas en {{ reporteStore.mesActualInfo.nombre }}</small>
           </div>
-          <div class="fs-4 fw-bold text-body font-monospace">{{ reporteStore.metricas.diasHabiles }}</div>
-          <small class="text-secondary">Jornadas en {{ reporteStore.mesActualInfo.nombre }}</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntualidad Promedio</span>
-            <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
-              <MorphIcon :icon="CheckCircle2" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntualidad Promedio</span>
+              <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
+                <CircleCheckIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-success font-monospace">{{ reporteStore.metricas.puntualidadPromedio }}%</div>
+            <small class="text-secondary">Cumplimiento institucional</small>
           </div>
-          <div class="fs-4 fw-bold text-success font-monospace">{{ reporteStore.metricas.puntualidadPromedio }}%</div>
-          <small class="text-secondary">Cumplimiento institucional</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Atrasos Acumulados</span>
-            <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
-              <MorphIcon :icon="Clock" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Atrasos Acumulados</span>
+              <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
+                <ClockIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-warning font-monospace">{{ reporteStore.metricas.totalMinutosAtraso }} min</div>
+            <small class="text-secondary">Minutos a descontar en planilla</small>
           </div>
-          <div class="fs-4 fw-bold text-warning font-monospace">{{ reporteStore.metricas.totalMinutosAtraso }} min</div>
-          <small class="text-secondary">Minutos a descontar en planilla</small>
-        </div>
+        </AnimateIcon>
       </div>
 
       <div class="col-6 col-lg-3">
-        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Licencias Tramitadas</span>
-            <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
-              <MorphIcon :icon="FileText" :size="18" />
+        <AnimateIcon animate-on-hover as-child>
+          <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Licencias Tramitadas</span>
+              <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
+                <FileTextIcon :size="18" animate-on-view />
+              </div>
             </div>
+            <div class="fs-4 fw-bold text-secondary font-monospace">{{ reporteStore.metricas.totalLicencias }}</div>
+            <small class="text-secondary">Días justificados por norma</small>
           </div>
-          <div class="fs-4 fw-bold text-secondary font-monospace">{{ reporteStore.metricas.totalLicencias }}</div>
-          <small class="text-secondary">Días justificados por norma</small>
-        </div>
+        </AnimateIcon>
       </div>
     </div>
 
@@ -213,7 +225,7 @@ function imprimir() {
       <div class="p-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 no-print">
         <div class="input-group input-group-sm" style="max-width: 380px">
           <span class="input-group-text bg-body-tertiary text-secondary">
-            <MorphIcon :icon="Search" :size="14" />
+            <SearchIcon :size="14" />
           </span>
           <input
             v-model="reporteStore.filtroTexto"
@@ -257,7 +269,7 @@ function imprimir() {
           <tbody>
             <tr v-if="reporteStore.planillaFiltrada.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary">
-                <MorphIcon :icon="FileSpreadsheet" :size="36" class="text-secondary opacity-50 mb-2" />
+                <FileSpreadsheetIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron registros de planilla para este período.</p>
               </td>
             </tr>
@@ -338,14 +350,16 @@ function imprimir() {
 
               <!-- Extracto -->
               <td class="text-end pe-3 no-print" @click.stop>
-                <button
-                  class="btn btn-xs btn-outline-primary rounded-pill px-3"
-                  @click="abrirExtracto(p)"
-                  title="Ver desglose día a día"
-                >
-                  <MorphIcon :icon="Eye" :size="13" class="me-1" />
-                  <span>Días</span>
-                </button>
+                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <button
+                    class="btn btn-xs btn-outline-primary rounded-pill px-3"
+                    @click="abrirExtracto(p)"
+                    title="Ver desglose día a día"
+                  >
+                    <EyeIcon :size="13" class="me-1" />
+                    <span>Días</span>
+                  </button>
+                </AnimateIcon>
               </td>
             </tr>
           </tbody>
