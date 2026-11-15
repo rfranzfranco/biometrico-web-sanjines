@@ -78,18 +78,25 @@ export class Justificacion {
     return `${this.fecha_inicio} al ${this.fecha_fin} (${d} ${d === 1 ? 'día' : 'días'})`
   }
 
-  get badgeEstadoClass() {
+  get id_tipo_justificacion() {
+    return this.id_tipo_licencia
+  }
+
+  get estado_aprobacion() {
+    return this.estado
+  }
+
+  get varianteEstado() {
     switch (this.estado) {
       case 'Aprobada':
-        return 'badge-success text-white'
+        return 'success'
       case 'Pendiente':
-        return 'badge-warning text-white'
+        return 'warning'
       case 'Rechazada':
-        return 'badge-error text-white'
+        return 'danger'
       case 'Cancelada':
-        return 'badge-ghost text-base-content/60'
       default:
-        return 'badge-ghost text-base-content/70'
+        return 'neutral'
     }
   }
 }

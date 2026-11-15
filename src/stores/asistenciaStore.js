@@ -2,8 +2,10 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { asistenciaService } from '../services/asistenciaService.js'
 import { horarioService } from '../services/horarioService.js'
+import { useBiometricAudio } from '../composables/useBiometricAudio.js'
 
 export const useAsistenciaStore = defineStore('asistencia', () => {
+  const { playSuccess, playWarning, playError } = useBiometricAudio()
   const marcaciones = ref([])
   const fechaFiltro = ref(asistenciaService.getFechaHoyISO())
   const filtroTexto = ref('')
@@ -75,9 +77,11 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
         mensajeEscaner.value = `¡Marcación Exitosa! ${res.asistencia.tipo_marca} registrada`
 
         if (audioHabilitado.value) {
-          asistenciaService.reproducirSonido(
-            res.asistencia.esTolerancia ? 'tolerancia' : 'exito',
-          )
+          if (res.asistencia.esTolerancia) {
+            playWarning()
+          } else {
+            playSuccess()
+          }
         }
 
         mostrarToast({
@@ -91,7 +95,7 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
         mensajeEscaner.value = res.motivoRechazo || 'Marcación no admitida'
 
         if (audioHabilitado.value) {
-          asistenciaService.reproducirSonido('alerta')
+          playError()
         }
 
         mostrarToast({
@@ -109,7 +113,7 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
       mensajeEscaner.value = err.message || 'Error al procesar la marcación'
 
       if (audioHabilitado.value) {
-        asistenciaService.reproducirSonido('alerta')
+        playError()
       }
 
       mostrarToast({
@@ -120,13 +124,13 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
       })
       return { success: false, error: err.message }
     } finally {
-      // Regresar al estado de reposo tras 3.5 segundos
+      // Regresar al estado de reposo tras 3 segundos
       setTimeout(() => {
         if (estadoEscaner.value !== 'leyendo') {
           estadoEscaner.value = 'espera'
           mensajeEscaner.value = 'Coloque su huella dactilar sobre el sensor'
         }
-      }, 3500)
+      }, 3000)
     }
   }
 

@@ -56,9 +56,9 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
   it('AppLayout usa MenuIcon en móvil y desktop, coloca v1.0 junto al sensor y reemplaza ShieldCheckIcon en Gestión de Usuarios', async () => {
     const authStore = useAuthStore()
     authStore.user = {
-      id_usuario: 1,
+      id_usuario: 3,
       id_personal: 25,
-      id_rol: 1,
+      id_rol: 3,
       rol: 'Administrador',
       nombres: 'Iran Anacely',
       apellido_paterno: 'Flores',
@@ -148,7 +148,7 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
     const authStore = useAuthStore()
     authStore.user = {
       id_personal: 1,
-      id_rol: 2,
+      id_rol: 1,
       rol: 'Directora',
     }
 
@@ -170,7 +170,7 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
 
   it('PersonalView alinea a la derecha Imprimir Ficha y el botón de cierre en el modal de Ficha Institucional', async () => {
     const authStore = useAuthStore()
-    authStore.user = { id_personal: 25, id_rol: 1, rol: 'Administrador' }
+    authStore.user = { id_personal: 25, id_rol: 3, rol: 'Administrador' }
 
     const wrapper = mount(PersonalView, {
       global: { plugins: [pinia] },

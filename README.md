@@ -1,44 +1,53 @@
-# biometrico-sanjines
+# BioCheck Sanjinés
 
-This template should help get you started developing with Vue 3 in Vite.
+Plataforma web institucional para el control de asistencia biométrica dactilar del personal docente y administrativo de la **Unidad Educativa José Ignacio de Sanjinés 1** (Oruro, Bolivia).
 
-## Recommended IDE Setup
+## Arquitectura y Pila Tecnológica
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+El cliente web funciona como una **Single Page Application (SPA)** desarrollada bajo la metodología **UWE (UML-based Web Engineering)** y el patrón arquitectónico **MVVM**:
 
-## Recommended Browser Setup
+- **Framework**: **Vue.js 3** (`^3.5.42`) con Composition API (`<script setup>`) y Vite (`^8.2.2`).
+- **Enrutamiento y Estado (ViewModels)**: **Vue Router** (`^5.3.1`) con guardias RBAC y **Pinia** (`^4.0.3`).
+- **Interfaz Visual y Animación**: **Bootstrap 5.3**, **Bootstrap Icons** e iconos animados de **Animate UI Vue** (`@animate-ui/vue` y `motion-v`) en `src/components/animate-ui/icons/`.
+- **Pruebas y Calidad**: **Vitest**, `@vue/test-utils`, `eslint` y `oxlint`.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+### Capas MVVM en `src/`
 
-## Customize configuration
+- `src/models/`: 14 clases de dominio (`Personal`, `Cargo`, `Usuario`, `Rol`, `HuellaBiometrica`, `Turno`, `Horario`, `DiaProgramacion`, `AsignacionHorario`, `Asistencia`, `Justificacion`, `TipoLicencia`, `PlanillaMes`, `Auditoria`).
+- `src/services/`: Capa de acceso a datos desacoplada (`authService`, `personalService`, `asistenciaService`, `horarioService`, `justificacionService`, `reporteService`, `usuarioService`, `auditoriaService`, `huellaService`, `cargoService`).
+- `src/stores/`: ViewModels reactivos en Pinia que concentran estado, reglas de tolerancia (5 minutos), audio Web API y trazabilidad sin lógica de negocio en las vistas.
+- `src/views/` y `src/layouts/`: 10 vistas SPA y contenedor maestro `AppLayout.vue` con `SidebarInstitucional` y `TopbarInstitucional`.
 
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+## Comandos del Proyecto
 
 ```sh
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+### Servidor de Desarrollo
 
 ```sh
 npm run dev
 ```
 
-### Compile and Minify for Production
+### Compilación de Producción
 
 ```sh
 npm run build
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+### Pruebas Unitarias (Vitest)
+
+```sh
+npm run test:unit
+```
+
+### Verificación Estática (Oxlint y ESLint)
 
 ```sh
 npm run lint
 ```
+
+## Documentación Metodológica Asociada
+
+La especificación UWE completa, los diagramas nativos en Enterprise Architect 12 (`diagramas_uwe.EAP`) y el documento oficial consolidado se encuentran en la carpeta `../Documentacion_UWE/`.

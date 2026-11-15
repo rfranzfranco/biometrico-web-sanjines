@@ -3,6 +3,7 @@ import BsModal from '../components/BsModal.vue'
 import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { usePersonalStore } from '../stores/personalStore'
+import { useAuthStore } from '../stores/authStore'
 import {
   AnimateIcon,
   EyeIcon,
@@ -17,6 +18,8 @@ import {
 } from '../components/animate-ui/icons'
 
 const personalStore = usePersonalStore()
+const authStore = useAuthStore()
+const esModoLectura = computed(() => authStore.isDirectora)
 
 const cargosDisponibles = computed(() => personalStore.cargos)
 const modalAbierto = ref(false)
@@ -94,6 +97,7 @@ function cerrarModales() {
 }
 
 function abrirModalCrear() {
+  if (esModoLectura.value) return
   esModoEdicion.value = false
   errorValidacion.value = ''
   formPersonal.value = {
@@ -120,6 +124,7 @@ function abrirModalCrear() {
 }
 
 function abrirModalEditar(p) {
+  if (esModoLectura.value) return
   esModoEdicion.value = true
   errorValidacion.value = ''
   formPersonal.value = {
@@ -151,6 +156,7 @@ function abrirFichaLaboral(p) {
 }
 
 function confirmarEliminar(p) {
+  if (esModoLectura.value) return
   funcionarioSeleccionado.value = p
   modalEliminarAbierto.value = true
 }
@@ -159,6 +165,7 @@ function confirmarEliminar(p) {
 // ENROLAMIENTO BIOMÉTRICO (SDK DIGITALPERSONA)
 // -------------------------------------------------------------
 async function abrirModalEnrolamiento(p) {
+  if (esModoLectura.value) return
   funcionarioSeleccionadoParaHuella.value = p
   dedoSeleccionado.value = 2 // Índice derecho por defecto
   personalStore.reiniciarCaptura()
@@ -181,12 +188,13 @@ const dedosCatalogo = [
 
 
 async function iniciarCaptura() {
+  if (esModoLectura.value) return
   const res = await personalStore.iniciarCaptura(dedoSeleccionado.value)
   if (res.error) mostrarToast(res.error, 'error')
 }
 
 async function onGuardarHuella() {
-  if (!funcionarioSeleccionadoParaHuella.value) return
+  if (esModoLectura.value || !funcionarioSeleccionadoParaHuella.value) return
   const res = await personalStore.guardarHuella(
     funcionarioSeleccionadoParaHuella.value.id_personal,
     dedoSeleccionado.value,
@@ -199,7 +207,7 @@ async function onGuardarHuella() {
 }
 
 async function onEliminarHuella(dedoNum) {
-  if (!funcionarioSeleccionadoParaHuella.value) return
+  if (esModoLectura.value || !funcionarioSeleccionadoParaHuella.value) return
   const res = await personalStore.eliminarHuella(
     funcionarioSeleccionadoParaHuella.value.id_personal,
     dedoNum,
@@ -269,7 +277,7 @@ async function onEliminarPersonalConfirmado() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+          <AnimateIcon v-if="!esModoLectura" animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 shadow-xs fw-bold small"
               @click="abrirModalCrear"
@@ -278,6 +286,9 @@ async function onEliminarPersonalConfirmado() {
               <span>Registrar Funcionario</span>
             </button>
           </AnimateIcon>
+          <span v-else class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">
+            Solo lectura (Dirección)
+          </span>
         </div>
       </div>
     </header>
@@ -468,7 +479,7 @@ async function onEliminarPersonalConfirmado() {
 
               <!-- Biometría -->
               <td>
-                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+                <AnimateIcon v-if="!esModoLectura" animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-xs rounded-pill d-inline-flex align-items-center gap-1 border"
                     :class="p.tiene_huella ? 'btn-outline-success' : 'btn-outline-warning'"
@@ -479,6 +490,14 @@ async function onEliminarPersonalConfirmado() {
                     <span>{{ p.tiene_huella ? 'Enrolado' : 'Pendiente' }}</span>
                   </button>
                 </AnimateIcon>
+                <span
+                  v-else
+                  class="badge rounded-pill d-inline-flex align-items-center gap-1 border"
+                  :class="p.tiene_huella ? 'bg-success-subtle text-success-emphasis border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border-warning-subtle'"
+                >
+                  <FingerprintIcon :size="13" />
+                  <span>{{ p.tiene_huella ? 'Enrolado' : 'Pendiente' }}</span>
+                </span>
               </td>
 
               <!-- Acciones -->
@@ -493,7 +512,7 @@ async function onEliminarPersonalConfirmado() {
                       <EyeIcon :size="15" />
                     </button>
                   </AnimateIcon>
-                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+                  <AnimateIcon v-if="!esModoLectura" animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-primary"
                       @click.stop="abrirModalEditar(p)"
@@ -502,7 +521,7 @@ async function onEliminarPersonalConfirmado() {
                       <PencilIcon :size="15" />
                     </button>
                   </AnimateIcon>
-                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+                  <AnimateIcon v-if="!esModoLectura" animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-danger"
                       @click.stop="confirmarEliminar(p)"
@@ -723,6 +742,7 @@ async function onEliminarPersonalConfirmado() {
                     >
                       <span>{{ dedosCatalogo.find((x) => x.id === dNum)?.nombre }}</span>
                       <button
+                        v-if="!esModoLectura"
                         type="button"
                         class="btn-close btn-close-sm"
                         style="font-size: 0.5rem"
@@ -752,19 +772,19 @@ async function onEliminarPersonalConfirmado() {
                     </div>
                   </AnimateIcon>
 
-                  <!-- Progreso 4 Muestras -->
+                  <!-- Progreso 3 Muestras -->
                   <h6 class="fw-bold mb-1 text-body">
-                    {{ capturando ? `Capturando muestra ${pasoCaptura} de 4...` : capturaCompleta ? '¡Muestras Completas!' : 'Listo para iniciar captura' }}
+                    {{ capturando ? `Capturando muestra ${pasoCaptura} de 3...` : capturaCompleta ? '¡Muestras Completas!' : 'Listo para iniciar captura' }}
                   </h6>
                   <p class="text-secondary small mb-3">
-                    {{ capturando ? 'Toque y levante el dedo en el lector óptico.' : capturaCompleta ? 'Calidad de dactilograma: 98% (Óptima)' : 'Presione Iniciar Captura para registrar las 4 pasadas.' }}
+                    {{ capturando ? 'Toque y levante el dedo en el lector óptico.' : capturaCompleta ? 'Calidad de dactilograma: 98% (Óptima)' : 'Presione Iniciar Captura para registrar las 3 pasadas.' }}
                   </p>
 
                   <div class="progress mb-3" style="height: 8px">
                     <div
                       class="progress-bar progress-bar-striped progress-bar-animated bg-success"
                       role="progressbar"
-                      :style="{ width: `${(pasoCaptura / 4) * 100}%` }"
+                      :style="{ width: `${(pasoCaptura / 3) * 100}%` }"
                     ></div>
                   </div>
                 </div>
@@ -777,7 +797,7 @@ async function onEliminarPersonalConfirmado() {
                     @click="iniciarCaptura"
                   >
                     <span v-if="capturando" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    <span>{{ capturando ? 'Leyendo sensor...' : 'Iniciar Captura (4 Muestras)' }}</span>
+                    <span>{{ capturando ? 'Leyendo sensor...' : 'Iniciar Captura (3 Muestras)' }}</span>
                   </button>
 
                   <button

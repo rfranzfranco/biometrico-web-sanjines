@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { reporteService } from '../services/reporteService.js'
+import { personalService } from '../services/personalService.js'
 import { useAuthStore } from './authStore.js'
 
 export const useReporteStore = defineStore('reportes', () => {
@@ -16,6 +17,7 @@ export const useReporteStore = defineStore('reportes', () => {
   const filtroEstadoCierre = ref('Todos') // 'Todos', 'Conforme', 'Observado'
 
   const planillaCompleta = ref([])
+  const personalNomina = ref([])
   const extractoSeleccionado = ref(null)
   const cargandoExtracto = ref(false)
 
@@ -101,13 +103,36 @@ export const useReporteStore = defineStore('reportes', () => {
     }
   })
 
+  function nombreFirmaPorCargo(idCargo, respaldo) {
+    const listaPlanilla = Array.isArray(planillaCompleta.value) ? planillaCompleta.value : []
+    const dePlanilla = listaPlanilla.find(
+      (item) => Number(item.funcionario?.id_cargo) === idCargo,
+    )?.funcionario?.nombreCompleto
+    if (dePlanilla) return `Lic. ${dePlanilla}`
+
+    const dePersonal = personalNomina.value.find(
+      (p) => Number(p.id_cargo) === idCargo,
+    )?.nombreCompleto
+    if (dePersonal) return `Lic. ${dePersonal}`
+
+    return respaldo
+  }
+
+  const firmaSecretaria = computed(() => nombreFirmaPorCargo(7, 'Lic. Florentino Marza Martinez'))
+  const firmaDirectora = computed(() => nombreFirmaPorCargo(1, 'Lic. Betty Cortez Choque'))
+
   async function cargarPlanilla() {
     cargando.value = true
     try {
-      planillaCompleta.value = await reporteService.generarPlanillaMes(
-        mesSeleccionado.value,
-        gestionSeleccionada.value,
-      )
+      const [planilla, personal] = await Promise.all([
+        reporteService.generarPlanillaMes(
+          mesSeleccionado.value,
+          gestionSeleccionada.value,
+        ),
+        personalService.listar(),
+      ])
+      planillaCompleta.value = planilla
+      personalNomina.value = personal
     } catch (err) {
       console.error('Error al generar planilla:', err)
     } finally {
@@ -162,9 +187,12 @@ export const useReporteStore = defineStore('reportes', () => {
     meses,
     mesActualInfo,
     planillaCompleta,
+    personalNomina,
     planillaBase,
     planillaFiltrada,
     metricas,
+    firmaSecretaria,
+    firmaDirectora,
     extractoSeleccionado,
     cargandoExtracto,
     cargarPlanilla,

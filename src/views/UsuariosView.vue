@@ -19,6 +19,7 @@ import {
 const usuarioStore = useUsuarioStore()
 const personalStore = usePersonalStore()
 const authStore = useAuthStore()
+const esModoLectura = computed(() => authStore.isDirectora)
 
 const modalCrearAbierto = ref(false)
 const modalEditarAbierto = ref(false)
@@ -91,6 +92,7 @@ function cerrarModales() {
 }
 
 function abrirCrearUsuario() {
+  if (esModoLectura.value) return
   errorValidacion.value = ''
   formCrear.value = {
     id_personal: personalDisponible.value[0]?.id_personal || '',
@@ -136,6 +138,7 @@ async function onGuardarCrear() {
 }
 
 function abrirEditarUsuario(u) {
+  if (esModoLectura.value) return
   usuarioSeleccionado.value = u
   errorValidacion.value = ''
   formEditar.value = {
@@ -158,6 +161,7 @@ async function onGuardarEditar() {
 }
 
 function abrirResetClave(u) {
+  if (esModoLectura.value) return
   usuarioSeleccionado.value = u
   nuevaClaveInput.value = ''
   confirmarClaveInput.value = ''
@@ -184,6 +188,7 @@ async function onConfirmarResetClave() {
 }
 
 function alternarEstadoUsuario(u) {
+  if (esModoLectura.value) return
   if (authStore.currentUser?.id_usuario === u.id_usuario) {
     mostrarToast('No puede suspender su propia cuenta en sesión.', 'error')
     return
@@ -232,7 +237,7 @@ async function onConfirmarCambioEstado() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+          <AnimateIcon v-if="!esModoLectura" animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
               @click="abrirCrearUsuario"
@@ -241,6 +246,9 @@ async function onConfirmarCambioEstado() {
               <span>Nueva Cuenta</span>
             </button>
           </AnimateIcon>
+          <span v-else class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2">
+            Solo lectura (Dirección)
+          </span>
         </div>
       </div>
     </header>
@@ -382,6 +390,7 @@ async function onConfirmarCambioEstado() {
               <!-- Estado -->
               <td>
                 <button
+                  v-if="!esModoLectura"
                   class="btn btn-xs rounded-pill border"
                   :class="u.estaActivo() ? 'btn-outline-success' : 'btn-outline-danger'"
                   @click="alternarEstadoUsuario(u)"
@@ -389,11 +398,18 @@ async function onConfirmarCambioEstado() {
                 >
                   {{ u.estado }}
                 </button>
+                <span
+                  v-else
+                  class="badge rounded-pill border"
+                  :class="u.estaActivo() ? 'bg-success-subtle text-success-emphasis border-success-subtle' : 'bg-danger-subtle text-danger-emphasis border-danger-subtle'"
+                >
+                  {{ u.estado }}
+                </span>
               </td>
 
               <!-- Acciones -->
               <td class="text-end pe-3">
-                <div class="btn-group btn-group-icon">
+                <div v-if="!esModoLectura" class="btn-group btn-group-icon">
                   <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-warning"
@@ -413,6 +429,7 @@ async function onConfirmarCambioEstado() {
                     </button>
                   </AnimateIcon>
                 </div>
+                <span v-else class="text-secondary small">Solo lectura</span>
               </td>
             </tr>
           </tbody>

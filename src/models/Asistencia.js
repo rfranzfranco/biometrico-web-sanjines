@@ -89,17 +89,10 @@ export class Asistencia {
     return `Atraso (${this.minutos_atraso} min)`
   }
 
-  get badgeColorClass() {
-    if (this.esSalida) return 'badge-info'
-    if (this.esPuntual) return 'badge-success'
-    if (this.esTolerancia) return 'badge-warning'
-    return 'badge-error'
-  }
-
-  get badgeTextClass() {
-    if (this.esSalida) return 'text-sky-700 bg-sky-50 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800'
-    if (this.esPuntual) return 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-    if (this.esTolerancia) return 'text-amber-800 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-    return 'text-rose-700 bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
+  get varianteEstado() {
+    if (this.esSalida) return 'info'
+    if (this.esPuntual) return 'success'
+    if (this.esTolerancia) return 'warning'
+    return 'danger'
   }
 }

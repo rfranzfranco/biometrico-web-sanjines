@@ -144,8 +144,8 @@ router.beforeEach((to, from, next) => {
     return
   }
 
-  // 4. Auditoría es exclusivo del Administrador
-  if (to.name === 'auditoria' && !authStore.isAdmin) {
+  // 4. Auditoría accesible para Administrador y Directora
+  if (to.name === 'auditoria' && !authStore.isAdmin && !authStore.isDirectora) {
     next({ name: 'inicio' })
     return
   }

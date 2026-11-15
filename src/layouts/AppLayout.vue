@@ -2,7 +2,6 @@
 import { ref, computed } from 'vue'
 import { useRouter, useRoute, RouterLink, RouterView } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
-import { authService } from '../services/authService'
 import { useTheme } from '../composables/useTheme'
 import BsModal from '../components/BsModal.vue'
 import {
@@ -93,13 +92,7 @@ function guardarSeguridad() {
   }
 
   if (authStore.currentUser) {
-    authStore.currentUser.celular = formSeguridad.value.celular.trim()
-    if (authStore.token) {
-      authService.guardarSesion({
-        token: authStore.token,
-        usuario: authStore.currentUser,
-      })
-    }
+    authStore.actualizarPerfilSeguridad({ celular: formSeguridad.value.celular })
   }
 
   mensajeSeguridad.value = '¡Perfil y credenciales actualizadas exitosamente!'
@@ -453,8 +446,8 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
               </AnimateIcon>
             </li>
 
-            <!-- Auditoría del Sistema (Exclusivo Admin) -->
-            <li v-if="authStore.isAdmin" class="nav-item">
+            <!-- Auditoría del Sistema (Directora y Admin) -->
+            <li v-if="authStore.isAdmin || authStore.isDirectora" class="nav-item">
               <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/auditoria"

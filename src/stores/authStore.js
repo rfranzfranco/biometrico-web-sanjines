@@ -10,20 +10,33 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
   const currentUser = computed(() => user.value)
-  const userRole = computed(() => user.value?.nombreRol || user.value?.rol?.nombre || '')
+  const userRole = computed(
+    () =>
+      user.value?.nombreRol ||
+      user.value?.rol?.nombre ||
+      (typeof user.value?.rol === 'string' ? user.value.rol : ''),
+  )
   const userName = computed(() => user.value?.nombreCompleto || user.value?.nombre_completo || '')
 
   const isDirectora = computed(
-    () => user.value?.rol?.esDirectora?.() ?? (userRole.value === 'Directora' || user.value?.id_rol === 1),
+    () =>
+      user.value?.rol?.esDirectora?.() ??
+      (userRole.value ? userRole.value === 'Directora' : user.value?.id_rol === 1),
   )
   const isSecretaria = computed(
-    () => user.value?.rol?.esSecretaria?.() ?? (userRole.value === 'Secretaria' || user.value?.id_rol === 2),
+    () =>
+      user.value?.rol?.esSecretaria?.() ??
+      (userRole.value ? userRole.value === 'Secretaria' : user.value?.id_rol === 2),
   )
   const isAdmin = computed(
-    () => user.value?.rol?.esAdministrador?.() ?? (userRole.value === 'Administrador' || user.value?.id_rol === 3),
+    () =>
+      user.value?.rol?.esAdministrador?.() ??
+      (userRole.value ? userRole.value === 'Administrador' : user.value?.id_rol === 3),
   )
   const isDocente = computed(
-    () => user.value?.rol?.esDocente?.() ?? (userRole.value === 'Docente' || user.value?.id_rol === 4),
+    () =>
+      user.value?.rol?.esDocente?.() ??
+      (userRole.value ? userRole.value === 'Docente' : user.value?.id_rol === 4),
   )
 
   function clearError() {
@@ -65,6 +78,18 @@ export const useAuthStore = defineStore('auth', () => {
     errorMessage.value = ''
   }
 
+  function actualizarPerfilSeguridad({ celular = '' } = {}) {
+    if (!user.value) return false
+    user.value.celular = String(celular).trim()
+    if (token.value) {
+      authService.guardarSesion({
+        token: token.value,
+        usuario: user.value,
+      })
+    }
+    return true
+  }
+
   return {
     user,
     currentUser,
@@ -82,5 +107,6 @@ export const useAuthStore = defineStore('auth', () => {
     checkAuth,
     login,
     logout,
+    actualizarPerfilSeguridad,
   }
 })

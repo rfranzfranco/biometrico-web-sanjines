@@ -144,7 +144,7 @@ export const usePersonalStore = defineStore('personal', {
     },
 
     // =========================================================================
-    // ACCIONES VIEWMODEL DE ENROLAMIENTO BIOMÉTRICO DACTILAR (4 MUESTRAS FMD)
+    // ACCIONES VIEWMODEL DE ENROLAMIENTO BIOMÉTRICO DACTILAR (3 MUESTRAS FMD)
     // =========================================================================
     reiniciarCaptura() {
       if (capturaTimer) {
@@ -185,7 +185,7 @@ export const usePersonalStore = defineStore('personal', {
 
       return new Promise((resolve) => {
         capturaTimer = setInterval(() => {
-          if (this.pasoCaptura < 4) {
+          if (this.pasoCaptura < 3) {
             this.pasoCaptura += 1
           } else {
             clearInterval(capturaTimer)

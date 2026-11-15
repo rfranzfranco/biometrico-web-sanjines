@@ -3,7 +3,6 @@ import BsModal from '../components/BsModal.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useReporteStore } from '../stores/reporteStore'
 import { useAuthStore } from '../stores/authStore'
-import { mockPersonal } from '../data/mockData'
 import {
   AnimateIcon,
   CalendarDaysIcon,
@@ -23,21 +22,6 @@ const authStore = useAuthStore()
 // Modal de extracto detallado día a día
 const modalExtractoAbierto = ref(false)
 const extractoSeleccionado = computed(() => reporteStore.extractoSeleccionado)
-
-function nombreFirmaPorCargo(idCargo, respaldo) {
-  const planilla = Array.isArray(reporteStore.planillaCompleta) ? reporteStore.planillaCompleta : []
-  const dePlanilla = planilla.find(
-    (item) => Number(item.funcionario?.id_cargo) === idCargo,
-  )?.funcionario?.nombreCompleto
-  if (dePlanilla) return `Lic. ${dePlanilla}`
-  const deMock = mockPersonal.find((p) => Number(p.id_cargo) === idCargo)
-  return deMock
-    ? `Lic. ${deMock.nombres} ${deMock.apellido_paterno} ${deMock.apellido_materno || ''}`.trim()
-    : respaldo
-}
-
-const firmaSecretaria = computed(() => nombreFirmaPorCargo(7, 'Lic. Florentino Marza Martinez'))
-const firmaDirectora = computed(() => nombreFirmaPorCargo(1, 'Lic. Betty Cortez Choque'))
 
 onMounted(async () => {
   await reporteStore.cargarPlanilla()
@@ -371,12 +355,12 @@ function imprimir() {
         <div class="row text-center pt-5">
           <div class="col-6">
             <div class="border-top border-dark mx-auto" style="width: 220px"></div>
-            <strong class="d-block mt-1 small">{{ firmaSecretaria }}</strong>
+            <strong class="d-block mt-1 small">{{ reporteStore.firmaSecretaria }}</strong>
             <span class="small text-muted">Secretario(a) General • U.E. Sanjinés 1</span>
           </div>
           <div class="col-6">
             <div class="border-top border-dark mx-auto" style="width: 220px"></div>
-            <strong class="d-block mt-1 small">{{ firmaDirectora }}</strong>
+            <strong class="d-block mt-1 small">{{ reporteStore.firmaDirectora }}</strong>
             <span class="small text-muted">Directora Institucional • U.E. Sanjinés 1</span>
           </div>
         </div>

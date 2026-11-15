@@ -135,7 +135,7 @@ const modulosInstitucionales = computed(() => {
     })
   }
 
-  if (authStore.isAdmin) {
+  if (authStore.isAdmin || authStore.isDirectora) {
     base.push({
       ruta: '/auditoria',
       categoria: 'Seguridad',

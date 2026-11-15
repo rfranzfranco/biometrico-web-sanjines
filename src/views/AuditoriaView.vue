@@ -2,6 +2,7 @@
 import BsModal from '../components/BsModal.vue'
 import { ref, onMounted } from 'vue'
 import { useAuditoriaStore } from '../stores/auditoriaStore'
+import { useAuthStore } from '../stores/authStore'
 import {
   AnimateIcon,
   DownloadIcon,
@@ -16,6 +17,7 @@ import {
 } from '../components/animate-ui/icons'
 
 const auditoriaStore = useAuditoriaStore()
+const authStore = useAuthStore()
 
 const modalDetalleAbierto = ref(false)
 const eventoSeleccionado = ref(null)
@@ -53,7 +55,7 @@ function imprimir() {
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
               <span class="badge bg-primary text-uppercase fw-bold" style="font-size: 0.68rem">Reportes y Ajustes</span>
-              <span class="badge bg-danger text-uppercase fw-semibold" style="font-size: 0.68rem">Exclusivo Administrador</span>
+              <span class="badge bg-danger text-uppercase fw-semibold" style="font-size: 0.68rem">Dirección y Administración</span>
             </div>
             <h1 class="h4 fw-extrabold tracking-tight mb-1 text-body">
               Auditoría del Sistema
@@ -65,7 +67,13 @@ function imprimir() {
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+          <AnimateIcon
+            v-if="!authStore.isDirectora"
+            animate-on-hover
+            animate-on-tap
+            complete-on-stop
+            as-child
+          >
             <button
               class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
               @click="auditoriaStore.exportarCSV"

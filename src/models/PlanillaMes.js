@@ -48,17 +48,17 @@ export class PlanillaMes {
     return this.estado_cierre === 'Observado'
   }
 
-  get badgeEstadoClass() {
+  get varianteEstado() {
     switch (this.estado_cierre) {
       case 'Conforme':
-        return 'badge-success text-white'
+        return 'success'
       case 'Observado':
-        return 'badge-warning text-white'
+        return 'warning'
       case 'Sanción':
       case 'Falta':
-        return 'badge-error text-white'
+        return 'danger'
       default:
-        return 'badge-ghost text-base-content/70'
+        return 'neutral'
     }
   }
 }

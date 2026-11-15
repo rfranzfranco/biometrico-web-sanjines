@@ -14,8 +14,10 @@ export class Auditoria {
     descripcion = '',
     ip_origen = '192.168.1.15 (Terminal Secretaría)',
     nivel_severidad = 'Info',
+    id_usuario = null,
   } = {}) {
     this.id_auditoria = Number(id_auditoria)
+    this.id_usuario = id_usuario !== null ? Number(id_usuario) : null
     this.fecha_hora = String(fecha_hora || new Date().toISOString().replace('T', ' ').substring(0, 19))
     this.usuario = String(usuario)
     this.nombre_responsable = String(nombre_responsable)
@@ -39,35 +41,44 @@ export class Auditoria {
     return this.nivel_severidad === 'Info' || this.nivel_severidad === 'Informativo'
   }
 
-  get badgeSeveridadClass() {
+  get evento() {
+    return this.accion
+  }
+
+  get detalle_ip() {
+    return this.ip_origen
+  }
+
+  get varianteSeveridad() {
     switch (this.nivel_severidad) {
       case 'Crítico':
-        return 'badge-error text-white'
+        return 'danger'
       case 'Advertencia':
-        return 'badge-warning text-white'
+        return 'warning'
       case 'Info':
-        return 'badge-info text-white'
+      case 'Informativo':
+        return 'info'
       default:
-        return 'badge-ghost text-base-content/70'
+        return 'neutral'
     }
   }
 
-  get badgeModuloClass() {
+  get varianteModulo() {
     switch (this.modulo) {
       case 'Autenticación':
-        return 'badge-neutral text-white'
+        return 'neutral'
       case 'Biometría':
-        return 'badge-primary text-white'
+        return 'primary'
       case 'Licencias':
-        return 'badge-secondary text-white'
+        return 'secondary'
       case 'Personal':
-        return 'badge-accent text-white'
+        return 'accent'
       case 'Usuarios':
-        return 'badge-warning text-white'
+        return 'warning'
       case 'Horarios':
-        return 'badge-info text-white'
+        return 'info'
       default:
-        return 'badge-ghost text-base-content/80'
+        return 'neutral'
     }
   }
 }
