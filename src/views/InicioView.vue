@@ -12,7 +12,6 @@ import {
   FingerprintIcon,
   ActivityIcon,
   UsersIcon,
-  CalendarIcon,
   FileCheckIcon,
   FileSpreadsheetIcon,
   ArrowRightIcon,
@@ -60,7 +59,7 @@ const modulosDocente = [
     titulo: 'Consulta de Horarios',
     descripcion: 'Distribución de períodos pedagógicos de 45 minutos asignados de Lunes a Viernes.',
     accion: 'Consultar horario',
-    icono: markRaw(CalendarIcon),
+    icono: markRaw(ClockIcon),
   },
   {
     ruta: '/justificaciones',
@@ -104,7 +103,7 @@ const modulosInstitucionales = computed(() => {
       titulo: 'Asignación de Horarios',
       descripcion: 'Matriz semanal de períodos pedagógicos y margen reglamentario de 5 minutos.',
       accion: 'Abrir módulo',
-      icono: markRaw(CalendarIcon),
+      icono: markRaw(ClockIcon),
     },
     {
       ruta: '/justificaciones',
@@ -218,7 +217,7 @@ const modulosInstitucionales = computed(() => {
 
           <!-- Botón Rápido Terminal (No docentes) -->
           <div v-if="!authStore.isDocente" class="flex-shrink-0">
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-primary rounded-3 px-4 py-3 fw-bold d-flex align-items-center gap-2 shadow-sm"
@@ -238,14 +237,14 @@ const modulosInstitucionales = computed(() => {
     <!-- ========================================================================= -->
     <div class="row g-3">
       <div class="col-md-4">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card h-100 border shadow-xs rounded-4 bg-body">
             <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
               <div
                 class="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0"
                 style="width: 50px; height: 50px"
               >
-                <SunIcon :size="25" animate-on-view />
+                <SunIcon :size="25" />
               </div>
               <div class="lh-sm">
                 <span
@@ -263,14 +262,14 @@ const modulosInstitucionales = computed(() => {
       </div>
 
       <div class="col-md-4">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card h-100 border shadow-xs rounded-4 bg-body">
             <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
               <div
                 class="rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center flex-shrink-0"
                 style="width: 50px; height: 50px"
               >
-                <ClockIcon :size="25" animate-on-view />
+                <ClockIcon :size="25" />
               </div>
               <div class="lh-sm">
                 <span
@@ -288,14 +287,14 @@ const modulosInstitucionales = computed(() => {
       </div>
 
       <div class="col-md-4">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card h-100 border shadow-xs rounded-4 bg-body">
             <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
               <div
                 class="rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0"
                 style="width: 50px; height: 50px"
               >
-                <component :is="authStore.isDocente ? Building2Icon : ShieldCheckIcon" :size="25" animate-on-view />
+                <component :is="authStore.isDocente ? Building2Icon : ShieldCheckIcon" :size="25" />
               </div>
               <div class="lh-sm">
                 <span
@@ -352,7 +351,7 @@ const modulosInstitucionales = computed(() => {
 
       <div class="row g-3">
         <div v-for="mod in modulosDocente" :key="mod.ruta" class="col-12 col-md-4">
-          <AnimateIcon animate-on-hover as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <div
               class="card h-100 border shadow-xs rounded-4 card-hover bg-body"
               role="button"
@@ -407,7 +406,7 @@ const modulosInstitucionales = computed(() => {
             :key="mod.ruta"
             class="col-12 col-sm-6 col-xl-3"
           >
-            <AnimateIcon animate-on-hover as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <div
                 class="card h-100 border shadow-xs rounded-4 card-hover bg-body"
                 role="button"

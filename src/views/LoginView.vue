@@ -82,7 +82,7 @@ async function manejarLogin() {
   <main class="min-vh-100 d-flex flex-column bg-body position-relative select-none">
     <!-- Conmutador Flotante de Tema Claro / Oscuro -->
     <div class="position-absolute top-0 end-0 p-3" style="z-index: 100">
-      <AnimateIcon animate-on-hover animate-on-tap as-child>
+      <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
         <button
           type="button"
           class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs bg-body"
@@ -292,7 +292,7 @@ async function manejarLogin() {
                 </label>
                 <div class="input-group">
                   <span class="input-group-text bg-body-tertiary text-secondary border-end-0 rounded-start-3">
-                    <UserIcon :size="17" animate-on-hover />
+                    <UserIcon :size="17" animate-on-hover complete-on-stop />
                   </span>
                   <input
                     id="inputUser"
@@ -313,7 +313,7 @@ async function manejarLogin() {
                 </label>
                 <div class="input-group">
                   <span class="input-group-text bg-body-tertiary text-secondary border-end-0 rounded-start-3">
-                    <LockIcon :size="17" animate-on-hover />
+                    <LockIcon :size="17" animate-on-hover complete-on-stop />
                   </span>
                   <input
                     id="inputPass"
@@ -324,7 +324,7 @@ async function manejarLogin() {
                     :disabled="cargando"
                     required
                   />
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
                       class="input-group-text bg-body-tertiary text-secondary border-start-0 rounded-end-3 cursor-pointer"
@@ -351,7 +351,7 @@ async function manejarLogin() {
                     Recordarme en este equipo
                   </label>
                 </div>
-                <AnimateIcon animate-on-hover as-child>
+                <AnimateIcon animate-on-hover complete-on-stop as-child>
                   <span
                     class="small fw-medium d-inline-flex align-items-center gap-1 cursor-pointer"
                     style="color: var(--sanjines-secondary); font-size: 0.78rem"
@@ -364,7 +364,7 @@ async function manejarLogin() {
               </div>
 
               <!-- Botón de Envío -->
-              <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <button
                   type="submit"
                   class="btn btn-primary rounded-3 py-3 mt-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm"

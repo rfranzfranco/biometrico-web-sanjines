@@ -269,7 +269,7 @@ async function onEliminarPersonalConfirmado() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 shadow-xs fw-bold small"
               @click="abrirModalCrear"
@@ -338,7 +338,7 @@ async function onEliminarPersonalConfirmado() {
               class="form-control"
               placeholder="Buscar por nombre, CI, RDA, especialidad..."
             />
-            <AnimateIcon v-if="personalStore.filtroTexto" animate-on-hover animate-on-tap as-child>
+            <AnimateIcon v-if="personalStore.filtroTexto" animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 class="btn btn-outline-secondary"
                 @click="personalStore.filtroTexto = ''"
@@ -468,7 +468,7 @@ async function onEliminarPersonalConfirmado() {
 
               <!-- Biometría -->
               <td>
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-xs rounded-pill d-inline-flex align-items-center gap-1 border"
                     :class="p.tiene_huella ? 'btn-outline-success' : 'btn-outline-warning'"
@@ -484,7 +484,7 @@ async function onEliminarPersonalConfirmado() {
               <!-- Acciones -->
               <td class="text-end pe-3">
                 <div class="btn-group btn-group-icon">
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-secondary"
                       @click.stop="abrirFichaLaboral(p)"
@@ -493,7 +493,7 @@ async function onEliminarPersonalConfirmado() {
                       <EyeIcon :size="15" />
                     </button>
                   </AnimateIcon>
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-primary"
                       @click.stop="abrirModalEditar(p)"
@@ -502,7 +502,7 @@ async function onEliminarPersonalConfirmado() {
                       <PencilIcon :size="15" />
                     </button>
                   </AnimateIcon>
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-danger"
                       @click.stop="confirmarEliminar(p)"
@@ -738,7 +738,7 @@ async function onEliminarPersonalConfirmado() {
               <div class="col-md-5 text-center d-flex flex-column justify-content-between p-3 rounded-4 bg-body-tertiary border">
                 <div>
                   <span class="badge bg-primary text-uppercase mb-2">Sensor Óptico USB</span>
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <div
                       class="p-4 rounded-circle border border-2 border-primary border-opacity-50 text-primary d-inline-flex mb-3"
                       :class="capturando ? 'scanner-reading' : ''"
@@ -802,7 +802,7 @@ async function onEliminarPersonalConfirmado() {
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4 no-print">
             <h5 class="modal-title fw-bold text-body">Ficha Institucional de Personal</h5>
             <div class="d-flex align-items-center gap-2">
-              <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="window.print()">
                   <PrinterIcon :size="16" class="me-1" />
                   <span>Imprimir Ficha</span>

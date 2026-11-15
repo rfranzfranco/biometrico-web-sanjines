@@ -231,7 +231,7 @@ async function onConfirmarCambioEstado() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
               @click="abrirCrearUsuario"
@@ -393,7 +393,7 @@ async function onConfirmarCambioEstado() {
               <!-- Acciones -->
               <td class="text-end pe-3">
                 <div class="btn-group btn-group-icon">
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-warning"
                       @click="abrirResetClave(u)"
@@ -402,7 +402,7 @@ async function onConfirmarCambioEstado() {
                       <KeyRoundIcon :size="15" />
                     </button>
                   </AnimateIcon>
-                  <AnimateIcon animate-on-hover animate-on-tap as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-primary"
                       @click="abrirEditarUsuario(u)"

@@ -107,7 +107,7 @@ function imprimir() {
           </div>
 
           <!-- Botón Exportar CSV -->
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
               @click="reporteStore.exportarCSV"
@@ -119,7 +119,7 @@ function imprimir() {
           </AnimateIcon>
 
           <!-- Botón Imprimir Planilla Oficial -->
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
               @click="imprimir"
@@ -157,12 +157,12 @@ function imprimir() {
     <!-- ========================================================================= -->
     <div class="row g-3 no-print">
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Días Hábiles</span>
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <CalendarDaysIcon :size="18" animate-on-view />
+                <CalendarDaysIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-body font-monospace">{{ reporteStore.metricas.diasHabiles }}</div>
@@ -172,12 +172,12 @@ function imprimir() {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntualidad Promedio</span>
               <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
-                <CircleCheckIcon :size="18" animate-on-view />
+                <CircleCheckIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-success font-monospace">{{ reporteStore.metricas.puntualidadPromedio }}%</div>
@@ -187,12 +187,12 @@ function imprimir() {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Atrasos Acumulados</span>
               <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
-                <ClockIcon :size="18" animate-on-view />
+                <ClockIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-warning font-monospace">{{ reporteStore.metricas.totalMinutosAtraso }} min</div>
@@ -202,12 +202,12 @@ function imprimir() {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Licencias Tramitadas</span>
               <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
-                <FileTextIcon :size="18" animate-on-view />
+                <FileTextIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-secondary font-monospace">{{ reporteStore.metricas.totalLicencias }}</div>
@@ -350,7 +350,7 @@ function imprimir() {
 
               <!-- Extracto -->
               <td class="text-end pe-3 no-print" @click.stop>
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-xs btn-outline-primary rounded-pill px-3"
                     @click="abrirExtracto(p)"

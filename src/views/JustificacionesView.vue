@@ -197,7 +197,7 @@ async function onSincronizar() {
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-          <AnimateIcon v-if="!authStore.isDocente" animate-on-hover animate-on-tap as-child>
+          <AnimateIcon v-if="!authStore.isDocente" animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold"
               :disabled="justificacionStore.sincronizando"
@@ -210,7 +210,7 @@ async function onSincronizar() {
             </button>
           </AnimateIcon>
 
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-3 px-3 py-2 fw-bold shadow-xs"
               @click="abrirModalSolicitud"
@@ -398,7 +398,7 @@ async function onSincronizar() {
 
               <!-- Respaldo Digital -->
               <td>
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-xs btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-1"
                     @click="verDocumento(j)"
@@ -613,7 +613,7 @@ async function onSincronizar() {
           </div>
 
           <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4 d-flex justify-content-between">
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
@@ -628,7 +628,7 @@ async function onSincronizar() {
               <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="modalDictamenAbierto = false">
                 Cancelar
               </button>
-              <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <button
                   type="button"
                   class="btn btn-sm btn-success rounded-pill px-4 fw-bold"

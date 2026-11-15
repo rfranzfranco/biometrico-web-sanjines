@@ -126,7 +126,7 @@ const colorSensorClase = computed(() => {
         <div class="d-flex flex-wrap align-items-center gap-2">
           <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-success bg-opacity-10 border border-success border-opacity-25 text-success small fw-bold">
             <span class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 8px; height: 8px"></span>
-            <FingerprintIcon :size="16" animate-on-hover />
+            <FingerprintIcon :size="16" animate-on-hover complete-on-stop />
             <span>HID DigitalPersona 4500 (Listo)</span>
           </div>
 
@@ -144,7 +144,7 @@ const colorSensorClase = computed(() => {
         <!-- Controles de la Terminal (Audio, Fullscreen, Pruebas) -->
         <div class="d-flex align-items-center gap-2">
           <!-- Toggle Audio -->
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm d-flex align-items-center gap-2 rounded-pill px-3"
               :class="asistenciaStore.audioHabilitado ? 'btn-outline-primary' : 'btn-outline-secondary'"
@@ -157,7 +157,7 @@ const colorSensorClase = computed(() => {
           </AnimateIcon>
 
           <!-- Toggle Pantalla Completa -->
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3"
               @click="alternarPantallaCompleta"
@@ -169,7 +169,7 @@ const colorSensorClase = computed(() => {
           </AnimateIcon>
 
           <!-- Toggle Panel de Prueba / Simulador -->
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm d-flex align-items-center gap-2 rounded-pill px-3"
               :class="asistenciaStore.panelSimulacionVisible ? 'btn-primary' : 'btn-outline-primary'"
@@ -201,7 +201,7 @@ const colorSensorClase = computed(() => {
                   <small class="text-secondary" style="font-size: 0.75rem">Registros de la jornada en curso</small>
                 </div>
               </div>
-              <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <button
                   class="btn btn-icon-sm btn-outline-secondary rounded-circle"
                   @click="asistenciaStore.cargarMarcaciones()"
@@ -296,7 +296,7 @@ const colorSensorClase = computed(() => {
 
             <!-- Zona Interactiva de Huella Dactilar -->
             <div class="py-3">
-              <AnimateIcon animate-on-hover animate-on-tap as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <div
                   class="p-4 p-md-5 rounded-circle border border-3 d-inline-flex justify-content-center align-items-center mb-3 cursor-pointer transition-all"
                   :class="colorSensorClase"
@@ -362,7 +362,7 @@ const colorSensorClase = computed(() => {
                     </small>
                   </div>
                 </div>
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                     @click="asistenciaStore.cerrarToast"
@@ -393,7 +393,7 @@ const colorSensorClase = computed(() => {
                     </small>
                   </div>
                 </div>
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                     @click="asistenciaStore.cerrarToast"
@@ -425,7 +425,7 @@ const colorSensorClase = computed(() => {
             <small class="text-secondary">Simula lecturas dactilares y evalúa la regla normativa de 5 min</small>
           </div>
         </div>
-        <AnimateIcon animate-on-hover animate-on-tap as-child>
+        <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
           <button
             class="btn btn-icon-xs btn-outline-secondary rounded-circle"
             @click="asistenciaStore.togglePanelSimulacion"
@@ -520,7 +520,7 @@ const colorSensorClase = computed(() => {
 
         <!-- Botón de Ejecución de Marcación -->
         <div class="col-md-2">
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
               @click="ejecutarSimulacion"

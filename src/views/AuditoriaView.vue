@@ -66,7 +66,7 @@ function imprimir() {
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
               @click="auditoriaStore.exportarCSV"
@@ -77,7 +77,7 @@ function imprimir() {
             </button>
           </AnimateIcon>
 
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
               @click="imprimir"
@@ -96,12 +96,12 @@ function imprimir() {
     <!-- ========================================================================= -->
     <div class="row g-3 no-print">
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Transacciones</span>
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <LayersIcon :size="18" animate-on-view />
+                <LayersIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-body font-monospace">{{ auditoriaStore.metricas.total }}</div>
@@ -111,12 +111,12 @@ function imprimir() {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Eventos Críticos</span>
               <div class="stat-icon-badge bg-danger bg-opacity-10 text-danger">
-                <ShieldAlertIcon :size="18" animate-on-view />
+                <ShieldAlertIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-danger font-monospace">{{ auditoriaStore.metricas.criticos }}</div>
@@ -126,12 +126,12 @@ function imprimir() {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Advertencias</span>
               <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
-                <TriangleAlertIcon :size="18" animate-on-view />
+                <TriangleAlertIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-warning font-monospace">{{ auditoriaStore.metricas.advertencias }}</div>
@@ -141,12 +141,12 @@ function imprimir() {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Accesos al Sistema</span>
               <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
-                <LockIcon :size="18" animate-on-view />
+                <LockIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-success font-monospace">{{ auditoriaStore.metricas.accesos }}</div>
@@ -198,7 +198,7 @@ function imprimir() {
         </div>
 
         <div class="col-md-1 text-end">
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-sm btn-outline-secondary rounded-pill w-100"
               @click="auditoriaStore.limpiarFiltros"
@@ -289,7 +289,7 @@ function imprimir() {
 
               <!-- Ver Detalle -->
               <td class="text-end pe-3 no-print">
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                     @click="abrirDetalle(e)"

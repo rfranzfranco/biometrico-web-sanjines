@@ -234,7 +234,7 @@ function obtenerIniciales(nombreCompleto) {
             placeholder="Buscar funcionario o CI..."
             style="font-size: 0.78rem"
           />
-          <AnimateIcon v-if="horarioStore.filtroTexto" animate-on-hover animate-on-tap as-child>
+          <AnimateIcon v-if="horarioStore.filtroTexto" animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               type="button"
               class="btn btn-outline-secondary border-start-0"
@@ -599,7 +599,7 @@ function obtenerIniciales(nombreCompleto) {
 
           <!-- Botones de Acción (Solo si no es modo lectura) -->
           <div v-if="!esModoLectura" class="d-flex align-items-center gap-2 justify-content-end flex-shrink-0">
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sm btn-success rounded-3 px-3 py-2 text-white fw-bold d-inline-flex align-items-center gap-2 shadow-xs"
@@ -611,7 +611,7 @@ function obtenerIniciales(nombreCompleto) {
               </button>
             </AnimateIcon>
 
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sm rounded-3 px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-xs"

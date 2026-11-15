@@ -104,7 +104,7 @@ function verDetalleJornada(j) {
             Ver Todo
           </button>
 
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               class="btn btn-icon-sm btn-outline-secondary rounded-circle"
               @click="asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro)"
@@ -122,12 +122,12 @@ function verDetalleJornada(j) {
     <!-- ========================================================================= -->
     <div class="row g-3">
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Total Jornadas</span>
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
-                <CalendarCheckIcon :size="18" animate-on-view />
+                <CalendarCheckIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-body font-monospace">{{ asistenciaStore.metricasHoy.totalJornadas }}</div>
@@ -137,12 +137,12 @@ function verDetalleJornada(j) {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntuales</span>
               <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
-                <CircleCheckIcon :size="18" animate-on-view />
+                <CircleCheckIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-success font-monospace">{{ asistenciaStore.metricasHoy.totalPuntuales }}</div>
@@ -152,12 +152,12 @@ function verDetalleJornada(j) {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Tolerancia & Atrasos</span>
               <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
-                <ClockIcon :size="18" animate-on-view />
+                <ClockIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-warning font-monospace">{{ asistenciaStore.metricasHoy.totalAtrasos }}</div>
@@ -167,12 +167,12 @@ function verDetalleJornada(j) {
       </div>
 
       <div class="col-6 col-lg-3">
-        <AnimateIcon animate-on-hover as-child>
+        <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Salidas Concluidas</span>
               <div class="stat-icon-badge bg-secondary bg-opacity-10 text-secondary">
-                <LogOutIcon :size="18" animate-on-view />
+                <LogOutIcon :size="18" />
               </div>
             </div>
             <div class="fs-4 fw-bold text-secondary font-monospace">{{ asistenciaStore.metricasHoy.totalSalidas }}</div>
@@ -345,7 +345,7 @@ function verDetalleJornada(j) {
 
               <!-- Detalle -->
               <td class="text-end pe-3">
-                <AnimateIcon animate-on-hover animate-on-tap as-child>
+                <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                     @click="verDetalleJornada(j)"

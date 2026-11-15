@@ -12,23 +12,16 @@ import {
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   HouseIcon,
-  LayoutGridIcon,
-  LayoutDashboardIcon,
   ActivityIcon,
   UsersIcon,
-  UserCheckIcon,
   UserIcon,
   ClockIcon,
-  ClockCheckIcon,
-  FileTextIcon,
+  FileSpreadsheetIcon,
   FileCheckIcon,
-  CalendarIcon,
   CalendarCheckIcon,
-  ShieldIcon,
   ShieldCheckIcon,
   ShieldAlertIcon,
   FingerprintIcon,
-  ScanFaceIcon,
   LogOutIcon,
   ChevronRightIcon,
   SunIcon,
@@ -201,7 +194,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         </div>
 
         <!-- Botón cerrar menú en móvil -->
-        <AnimateIcon v-if="mobileMenuOpen" animate-on-hover animate-on-tap as-child>
+        <AnimateIcon v-if="mobileMenuOpen" animate-on-hover animate-on-tap complete-on-stop as-child>
           <button
             type="button"
             class="btn btn-sm btn-topbar-ghost d-lg-none p-1"
@@ -218,7 +211,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
         <ul class="nav nav-pills flex-column">
           <!-- Ítem Principal: Inicio del Sistema -->
           <li class="nav-item">
-            <AnimateIcon animate-on-hover as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <RouterLink
                 to="/"
                 exact-active-class="active"
@@ -227,11 +220,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 :title="!expandido ? 'Inicio del Sistema' : ''"
                 @click="closeMobileMenu"
               >
-                <component
-                  :is="route.path === '/' ? LayoutGridIcon : HouseIcon"
-                  :size="20"
-                  class="flex-shrink-0"
-                />
+                <HouseIcon :size="20" class="flex-shrink-0" />
                 <span v-show="expandido" class="flex-grow-1 text-truncate">
                   Inicio del Sistema
                 </span>
@@ -255,7 +244,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Historial de Asistencias -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/asistencia"
                   active-class="active"
@@ -264,11 +253,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Historial de Asistencias' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/asistencia' ? CalendarCheckIcon : CalendarIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <FileSpreadsheetIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Historial de Asistencias
                   </span>
@@ -278,7 +263,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Justificaciones y Licencias -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/justificaciones"
                   active-class="active"
@@ -287,11 +272,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Justificaciones y Licencias' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/justificaciones' ? FileCheckIcon : FileTextIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <FileCheckIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Justificaciones y Licencias
                   </span>
@@ -301,7 +282,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Consulta de Horarios -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/horarios"
                   active-class="active"
@@ -310,11 +291,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Consulta de Horarios' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/horarios' ? ClockCheckIcon : ClockIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <ClockIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Consulta de Horarios
                   </span>
@@ -335,7 +312,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Terminal de Marcación -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/kiosco"
                   active-class="active"
@@ -344,11 +321,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Terminal de Marcación' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/kiosco' ? ScanFaceIcon : FingerprintIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <FingerprintIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Terminal de Marcación
                   </span>
@@ -358,7 +331,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Monitoreo de Asistencia -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/dashboard"
                   active-class="active"
@@ -367,11 +340,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Monitoreo de Asistencia' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/dashboard' ? ActivityIcon : LayoutDashboardIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <ActivityIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Monitoreo de Asistencia
                   </span>
@@ -387,7 +356,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Docentes y Personal -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/personal"
                   active-class="active"
@@ -396,11 +365,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Docentes y Personal' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/personal' ? UserCheckIcon : UsersIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <UsersIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Docentes y Personal
                   </span>
@@ -410,7 +375,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Asignación de Horarios -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/horarios"
                   active-class="active"
@@ -419,11 +384,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Asignación de Horarios' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/horarios' ? ClockCheckIcon : ClockIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <ClockIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Asignación de Horarios
                   </span>
@@ -433,7 +394,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Justificaciones y Licencias -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/justificaciones"
                   active-class="active"
@@ -442,11 +403,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Justificaciones y Licencias' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/justificaciones' ? FileCheckIcon : FileTextIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <FileCheckIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Justificaciones y Licencias
                   </span>
@@ -462,7 +419,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Planillas y Reportes -->
             <li class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/asistencia"
                   active-class="active"
@@ -471,11 +428,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Planillas y Reportes' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/asistencia' ? CalendarCheckIcon : CalendarIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <FileSpreadsheetIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Planillas y Reportes
                   </span>
@@ -485,7 +438,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Gestión de Usuarios -->
             <li v-if="authStore.isAdmin || authStore.isDirectora" class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/usuarios"
                   active-class="active"
@@ -494,11 +447,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Gestión de Usuarios' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/usuarios' ? ShieldCheckIcon : ShieldIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <ShieldCheckIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Gestión de Usuarios
                   </span>
@@ -508,7 +457,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
 
             <!-- Auditoría del Sistema (Exclusivo Admin) -->
             <li v-if="authStore.isAdmin" class="nav-item">
-              <AnimateIcon animate-on-hover as-child>
+              <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <RouterLink
                   to="/auditoria"
                   active-class="active"
@@ -517,11 +466,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                   :title="!expandido ? 'Auditoría del Sistema' : ''"
                   @click="closeMobileMenu"
                 >
-                  <component
-                    :is="route.path === '/auditoria' ? ShieldAlertIcon : ShieldCheckIcon"
-                    :size="20"
-                    class="flex-shrink-0"
-                  />
+                  <ShieldAlertIcon :size="20" class="flex-shrink-0" />
                   <span v-show="expandido" class="flex-grow-1 text-truncate">
                     Auditoría del Sistema
                   </span>
@@ -589,7 +534,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             </span>
           </div>
 
-          <AnimateIcon animate-on-hover animate-on-tap as-child>
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
               type="button"
               class="btn btn-sidebar-logout w-100 d-flex align-items-center justify-content-center gap-2 fw-bold"
@@ -608,7 +553,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
               style="width: 8px; height: 8px"
               title="Sistema en línea"
             ></span>
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sidebar-logout p-2 d-flex align-items-center justify-content-center"
@@ -637,7 +582,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
           <!-- Izquierda: Botones de Menú e Identidad del Sistema -->
           <div class="d-flex align-items-center gap-2 overflow-hidden">
             <!-- Botón Menú Móvil (< lg) -->
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sm btn-topbar-ghost d-lg-none p-2"
@@ -649,7 +594,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             </AnimateIcon>
 
             <!-- Botón Colapsar Sidebar Desktop (>= lg) -->
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sm btn-topbar-ghost d-none d-lg-inline-flex p-2"
@@ -685,12 +630,12 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
           <div class="d-flex align-items-center gap-2 flex-shrink-0">
             <!-- Píldora de Fecha Actual -->
             <div class="d-none d-xl-flex align-items-center gap-2 topbar-pill">
-              <CalendarCheckIcon :size="15" animate-on-hover style="color: #7dd3fc" />
+              <CalendarCheckIcon :size="15" animate-on-hover complete-on-stop style="color: #7dd3fc" />
               <span class="text-capitalize">{{ fechaActualFormateada }}</span>
             </div>
 
             <!-- Conmutador de Tema Claro / Oscuro -->
-            <AnimateIcon animate-on-hover animate-on-tap as-child>
+            <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
                 type="button"
                 class="btn btn-sm btn-topbar-ghost p-2 d-inline-flex align-items-center justify-content-center"
@@ -750,7 +695,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 </li>
 
                 <li>
-                  <AnimateIcon animate-on-hover as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
                       class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
@@ -763,7 +708,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 </li>
 
                 <li>
-                  <AnimateIcon animate-on-hover as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
                       class="dropdown-item rounded-3 fw-semibold d-flex align-items-center gap-2 py-2 px-3 text-body"
@@ -780,7 +725,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
                 </li>
 
                 <li>
-                  <AnimateIcon animate-on-hover as-child>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       type="button"
                       class="dropdown-item rounded-3 text-danger fw-semibold d-flex align-items-center gap-2 py-2 px-3"
