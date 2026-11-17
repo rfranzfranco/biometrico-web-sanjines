@@ -105,7 +105,7 @@ const router = createRouter({
 })
 
 // Control de Acceso y Protección de Rutas (Guards RBAC)
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   const authStore = useAuthStore()
 
   if (!authStore.isAuthenticated) {
@@ -116,41 +116,33 @@ router.beforeEach((to, from, next) => {
   const esSoloInvitados = to.matched.some((record) => record.meta?.guestOnly)
 
   if (requiereAutenticacion && !authStore.isAuthenticated) {
-    next({ name: 'login', query: { redirect: to.fullPath } })
-    return
+    return { name: 'login', query: { redirect: to.fullPath } }
   }
 
   if (esSoloInvitados && authStore.isAuthenticated) {
-    next({ name: 'inicio' })
-    return
+    return { name: 'inicio' }
   }
 
   // Restricciones RBAC institucionales:
   // 1. Docentes no acceden a Kiosco (físico en secretaría)
   if (to.name === 'kiosco' && authStore.isDocente) {
-    next({ name: 'inicio' })
-    return
+    return { name: 'inicio' }
   }
 
   // 2. Docentes no acceden a nómina administrativa ni gestión de usuarios
   if ((to.name === 'personal' || to.name === 'usuarios') && authStore.isDocente) {
-    next({ name: 'inicio' })
-    return
+    return { name: 'inicio' }
   }
 
   // 3. Secretarias no acceden a gestión de cuentas de usuario
   if (to.name === 'usuarios' && authStore.isSecretaria) {
-    next({ name: 'inicio' })
-    return
+    return { name: 'inicio' }
   }
 
   // 4. Auditoría accesible para Administrador y Directora
   if (to.name === 'auditoria' && !authStore.isAdmin && !authStore.isDirectora) {
-    next({ name: 'inicio' })
-    return
+    return { name: 'inicio' }
   }
-
-  next()
 })
 
 export default router

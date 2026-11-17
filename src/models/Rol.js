@@ -24,6 +24,17 @@ export class Rol {
     KIOSCO: 'Kiosco',
   }
 
+  /**
+   * Mapea un cargo institucional hacia el identificador de rol RBAC sugerido.
+   */
+  static inferirIdRolPorCargo(idCargo) {
+    const num = Number(idCargo)
+    if (num === 1) return 1
+    if (num === 7) return 2
+    if (num === 8) return 3
+    return 4
+  }
+
   esDirectora() {
     return this.nombre_rol === Rol.ROLES.DIRECTORA
   }

@@ -38,7 +38,6 @@ export function useTheme() {
     theme: currentTheme,
     isDark,
     toggleTheme,
-    applyTheme,
     initTheme,
   }
 }

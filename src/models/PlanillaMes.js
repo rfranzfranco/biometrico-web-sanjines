@@ -40,10 +40,6 @@ export class PlanillaMes {
     this.observaciones = String(observaciones || '').trim()
   }
 
-  get esConforme() {
-    return this.estado_cierre === 'Conforme'
-  }
-
   get esObservado() {
     return this.estado_cierre === 'Observado'
   }

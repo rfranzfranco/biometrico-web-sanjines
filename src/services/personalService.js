@@ -1,9 +1,34 @@
 import { Personal } from '../models/Personal.js'
 import { cargoService } from './cargoService.js'
 import { huellaService } from './huellaService.js'
-import { mockPersonal } from '../data/mockData.js'
+import {
+  mockPersonal,
+  mockUsuarios,
+  mockHuellas,
+  mockAsignaciones,
+} from '../data/mockData.js'
 
 const STORAGE_KEY = 'biocheck_personal_data'
+const STORAGE_KEY_USUARIOS = 'biocheck_usuarios_data'
+const STORAGE_KEY_HUELLAS = 'biocheck_huellas_data'
+const STORAGE_KEY_ASIGNACIONES = 'biocheck_asignaciones_data'
+
+function cascadearBajaEnColeccion(storageKey, semillaDefecto, idPersonalNum) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 0
+    const raw = window.localStorage.getItem(storageKey)
+    const base = raw ? JSON.parse(raw) : [...semillaDefecto]
+    if (!Array.isArray(base)) return 0
+    const filtrados = base.filter((item) => Number(item.id_personal) !== idPersonalNum)
+    if (filtrados.length !== base.length || raw) {
+      window.localStorage.setItem(storageKey, JSON.stringify(filtrados))
+    }
+    return base.length - filtrados.length
+  } catch (e) {
+    console.error(`Error al limpiar registros vinculados en ${storageKey}:`, e)
+    return 0
+  }
+}
 
 function cargarDatosPersistidos() {
   try {
@@ -151,7 +176,8 @@ export const personalService = {
   async eliminar(id) {
     await new Promise((resolve) => setTimeout(resolve, 150))
     const datos = cargarDatosPersistidos()
-    const index = datos.findIndex((p) => p.id_personal === Number(id))
+    const idNum = Number(id)
+    const index = datos.findIndex((p) => Number(p.id_personal) === idNum)
 
     if (index === -1) {
       throw new Error('No se encontró el funcionario a eliminar.')
@@ -159,6 +185,19 @@ export const personalService = {
 
     datos.splice(index, 1)
     guardarDatos(datos)
-    return true
+
+    // Integridad referencial en cascada: dar de baja usuario, huellas y horario vinculados
+    const usuariosEliminados = cascadearBajaEnColeccion(
+      STORAGE_KEY_USUARIOS,
+      mockUsuarios,
+      idNum,
+    )
+    cascadearBajaEnColeccion(STORAGE_KEY_HUELLAS, mockHuellas, idNum)
+    cascadearBajaEnColeccion(STORAGE_KEY_ASIGNACIONES, mockAsignaciones, idNum)
+
+    return {
+      success: true,
+      usuariosEliminados,
+    }
   },
 }

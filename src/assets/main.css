@@ -1,8 +1,8 @@
-/* ==========================================================================
-   BioCheck Sanjinés - Estilos Institucionales con Bootstrap 5
-   Unidad Educativa José Ignacio de Sanjinés 1 - Oruro, Bolivia
-   Paleta Oficial PRD (Sección 8) & Armonía Visual Unificada
-   ========================================================================== */
+/*
+ * BioCheck Sanjinés - Estilos Institucionales con Bootstrap 5
+ * Unidad Educativa José Ignacio de Sanjinés 1 - Oruro, Bolivia
+ * Paleta Oficial PRD (Sección 8) & Armonía Visual Unificada
+ */
 
 :root {
   /* Superficie Institucional Permanente (Login, Topbar y Sidebar) */
@@ -97,9 +97,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ==========================================================================
-   SHELL INSTITUCIONAL: BARRA SUPERIOR Y MENÚ LATERAL (AZUL #1E3A8A UNIFICADO)
-   ========================================================================== */
+/* SHELL INSTITUCIONAL: BARRA SUPERIOR Y MENÚ LATERAL (AZUL #1E3A8A UNIFICADO) */
 
 .navbar-sanjines {
   background-color: var(--sanjines-brand-blue) !important;
@@ -140,8 +138,7 @@ body {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.btn-sidebar-logout:hover,
-.btn-sidebar-logout:focus {
+.btn-sidebar-logout:focus-visible {
   background-color: #dc2626;
   border-color: #dc2626;
   color: #ffffff;
@@ -178,11 +175,6 @@ body {
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
-.sidebar-institucional .nav-link:hover {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.12);
-}
-
 .sidebar-institucional .nav-link:active {
   transform: scale(0.98);
 }
@@ -202,8 +194,7 @@ body {
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
-.btn-topbar-ghost:hover,
-.btn-topbar-ghost:focus {
+.btn-topbar-ghost:focus-visible {
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.14);
 }
@@ -250,6 +241,22 @@ body {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .btn-sidebar-logout:hover {
+    background-color: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+
+  .sidebar-institucional .nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+
+  .btn-topbar-ghost:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+
   .navbar-sanjines .dropdown-item:hover {
     background-color: rgba(30, 58, 138, 0.08);
     color: var(--sanjines-primary);
@@ -285,6 +292,26 @@ body {
   [data-bs-theme='dark'] .navbar-sanjines .dropdown-item-danger:hover .dropdown-item-icon {
     color: #fca5a5;
   }
+
+  .btn-primary:hover {
+    background-color: var(--sanjines-primary-hover);
+    border-color: var(--sanjines-primary-hover);
+    color: #ffffff;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.08) !important;
+    border-color: rgba(2, 132, 199, 0.45) !important;
+  }
+
+  .table-institucional tbody tr:hover {
+    background-color: rgba(2, 132, 199, 0.04);
+  }
+
+  .input-group-text.cursor-pointer:hover {
+    color: var(--sanjines-primary) !important;
+  }
 }
 
 .navbar-sanjines .dropdown-item:focus-visible {
@@ -313,13 +340,33 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sidebar-institucional,
+  .btn,
+  .btn-sidebar-logout,
+  .sidebar-institucional .nav-link,
+  .btn-topbar-ghost,
   .navbar-sanjines .dropdown-item,
-  .navbar-sanjines .dropdown-item-icon {
+  .navbar-sanjines .dropdown-item-icon,
+  .card,
+  .card-hover,
+  .transition-surface,
+  .table-institucional tbody tr,
+  .input-group-text.cursor-pointer {
     transition: none;
   }
 
-  .navbar-sanjines .dropdown-item:active {
+  .navbar-sanjines .dropdown-item:active,
+  .sidebar-institucional .nav-link:active,
+  .btn:active {
     transform: none;
+  }
+
+  .scanner-pulse::after,
+  .scanner-reading,
+  .modal.show .modal-dialog,
+  .modal-backdrop.show,
+  .toast.show {
+    animation: none !important;
   }
 }
 
@@ -333,9 +380,7 @@ body {
   font-weight: 600;
 }
 
-/* ==========================================================================
-   COMPONENTES, TARJETAS Y ENCABEZADOS UNIFICADOS DE MÓDULOS
-   ========================================================================== */
+/* Componentes, tarjetas y encabezados de módulos */
 
 /* Micro-interacciones de botones */
 .btn {
@@ -354,8 +399,7 @@ body {
   color: #ffffff;
 }
 
-.btn-primary:hover,
-.btn-primary:focus {
+.btn-primary:focus-visible {
   background-color: var(--sanjines-primary-hover);
   border-color: var(--sanjines-primary-hover);
   color: #ffffff;
@@ -388,12 +432,6 @@ body {
   transition: transform 0.18s ease-out, box-shadow 0.18s ease-out, border-color 0.18s ease;
 }
 
-.card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0.5rem 1.25rem rgba(15, 23, 42, 0.08) !important;
-  border-color: rgba(2, 132, 199, 0.45) !important;
-}
-
 /* Cabeceras de tabla institucional */
 .table-institucional thead th {
   background-color: var(--sanjines-surface-subtle);
@@ -412,13 +450,14 @@ body {
   transition: background-color 0.12s ease;
 }
 
-.table-institucional tbody tr:hover {
-  background-color: rgba(2, 132, 199, 0.04);
-}
+/* Clases utilitarias complementarias para Bootstrap 5 */
 
-/* ==========================================================================
-   CLASES UTILITARIAS COMPLEMENTARIAS PARA BOOTSTRAP 5
-   ========================================================================== */
+.transition-surface {
+  transition:
+    background-color 0.15s cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+}
 
 .fw-extrabold {
   font-weight: 800 !important;
@@ -441,10 +480,6 @@ body {
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.input-group-text.cursor-pointer:hover {
-  color: var(--sanjines-primary) !important;
-}
-
 .select-none {
   user-select: none;
 }
@@ -465,48 +500,13 @@ body {
   max-width: 42rem;
 }
 
-/* Espaciados fraccionarios de soporte */
-.gap-1\.5 {
-  gap: 0.375rem !important;
-}
-
-.gap-2\.5 {
-  gap: 0.625rem !important;
-}
-
-.p-1\.5 {
-  padding: 0.375rem !important;
-}
-
-.p-2\.5 {
-  padding: 0.625rem !important;
-}
-
-.px-2\.5 {
-  padding-left: 0.625rem !important;
-  padding-right: 0.625rem !important;
-}
-
-.py-1\.5 {
-  padding-top: 0.375rem !important;
-  padding-bottom: 0.375rem !important;
-}
-
 /* Opacidades adicionales no incluidas por defecto en Bootstrap 5 */
 .bg-opacity-15 {
   --bs-bg-opacity: 0.15 !important;
 }
 
-.bg-opacity-20 {
-  --bs-bg-opacity: 0.2 !important;
-}
-
 .border-opacity-15 {
   --bs-border-opacity: 0.15 !important;
-}
-
-.border-opacity-20 {
-  --bs-border-opacity: 0.2 !important;
 }
 
 .text-white-75 {
@@ -536,35 +536,92 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2) !important;
 }
 
-/* Animación de escaneo del sensor biométrico */
+/* Animación compositada de escaneo del sensor biométrico */
 .scanner-pulse {
-  animation: scanner-pulse-anim 2s infinite ease-in-out;
+  position: relative;
+}
+
+.scanner-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(30, 58, 138, 0.35);
+  pointer-events: none;
+  animation: scanner-pulse-anim 2s infinite cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @keyframes scanner-pulse-anim {
   0% {
-    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.45);
+    transform: scale(0.96);
+    opacity: 0.7;
   }
   70% {
-    box-shadow: 0 0 0 18px rgba(30, 58, 138, 0);
+    transform: scale(1.14);
+    opacity: 0;
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0);
+    transform: scale(1.14);
+    opacity: 0;
   }
 }
 
 .scanner-reading {
-  animation: scanner-reading-anim 1s infinite alternate ease-in-out;
+  animation: scanner-reading-anim 0.9s infinite alternate cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @keyframes scanner-reading-anim {
   from {
-    filter: drop-shadow(0 0 6px rgba(2, 132, 199, 0.6));
-    transform: scale(0.98);
+    transform: scale(0.97);
+    opacity: 0.85;
   }
   to {
-    filter: drop-shadow(0 0 16px rgba(2, 132, 199, 0.9));
-    transform: scale(1.02);
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+/* Entradas fluidas para modales y notificaciones */
+.modal.show .modal-dialog {
+  animation: modal-dialog-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.modal-backdrop.show {
+  animation: backdrop-fade-in 160ms ease-out;
+}
+
+.toast.show {
+  animation: toast-slide-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -609,16 +666,11 @@ textarea:focus-visible {
   }
 }
 
-/* ==========================================================================
-   GEOMETRÍA ESTRICTA PARA BOTONES DE ÍCONO E INSIGNIAS (APPLE / EMIL DESIGN)
-   ========================================================================== */
+/* Geometría estricta para botones de ícono e insignias */
 
 /* Botones de acción con ícono único y relación de aspecto 1:1 */
-.btn-icon,
 .btn-icon-xs,
-.btn-icon-sm,
-.btn-icon-md,
-.btn-icon-lg {
+.btn-icon-sm {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -641,20 +693,6 @@ textarea:focus-visible {
   height: 32px !important;
   min-width: 32px !important;
   min-height: 32px !important;
-}
-
-.btn-icon-md {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
-}
-
-.btn-icon-lg {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
 }
 
 /* Insignias cuadradas de métricas KPI en tarjetas institucionales */

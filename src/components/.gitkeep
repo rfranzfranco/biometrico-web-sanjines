@@ -1,4 +1,0 @@
-# Capa View - Componentes UI Reutilizables
-# Propósito: Bloques de construcción visuales atómicos y componentes compartidos entre diferentes vistas.
-# Ejemplos: BaseButton.vue, ModalConfirm.vue, BiometricIndicator.vue, DataTable.vue, StatusBadge.vue.
-

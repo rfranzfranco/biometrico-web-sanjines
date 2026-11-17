@@ -41,14 +41,6 @@ export class Auditoria {
     return this.nivel_severidad === 'Info' || this.nivel_severidad === 'Informativo'
   }
 
-  get evento() {
-    return this.accion
-  }
-
-  get detalle_ip() {
-    return this.ip_origen
-  }
-
   get varianteSeveridad() {
     switch (this.nivel_severidad) {
       case 'Crítico':
@@ -57,25 +49,6 @@ export class Auditoria {
         return 'warning'
       case 'Info':
       case 'Informativo':
-        return 'info'
-      default:
-        return 'neutral'
-    }
-  }
-
-  get varianteModulo() {
-    switch (this.modulo) {
-      case 'Autenticación':
-        return 'neutral'
-      case 'Biometría':
-        return 'primary'
-      case 'Licencias':
-        return 'secondary'
-      case 'Personal':
-        return 'accent'
-      case 'Usuarios':
-        return 'warning'
-      case 'Horarios':
         return 'info'
       default:
         return 'neutral'

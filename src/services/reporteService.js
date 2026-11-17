@@ -1,21 +1,9 @@
 import { PlanillaMes } from '../models/PlanillaMes.js'
+import { mockMeses } from '../data/mockData.js'
 import { personalService } from './personalService.js'
 import { justificacionService } from './justificacionService.js'
 
-const MESES = [
-  { id: 1, nombre: 'Enero', diasHabiles: 21 },
-  { id: 2, nombre: 'Febrero', diasHabiles: 20 },
-  { id: 3, nombre: 'Marzo', diasHabiles: 22 },
-  { id: 4, nombre: 'Abril', diasHabiles: 21 },
-  { id: 5, nombre: 'Mayo', diasHabiles: 20 },
-  { id: 6, nombre: 'Junio', diasHabiles: 21 },
-  { id: 7, nombre: 'Julio', diasHabiles: 15 }, // Receso invernal
-  { id: 8, nombre: 'Agosto', diasHabiles: 21 },
-  { id: 9, nombre: 'Septiembre', diasHabiles: 22 },
-  { id: 10, nombre: 'Octubre', diasHabiles: 22 },
-  { id: 11, nombre: 'Noviembre', diasHabiles: 21 },
-  { id: 12, nombre: 'Diciembre', diasHabiles: 10 }, // Cierre de gestión
-]
+const MESES = mockMeses
 
 export const reporteService = {
   getMeses() {

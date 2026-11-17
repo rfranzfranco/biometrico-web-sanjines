@@ -45,10 +45,6 @@ export class Usuario {
     return this.nombreCompleto
   }
 
-  get personal_id() {
-    return this.id_personal
-  }
-
   get id() {
     return this.id_usuario
   }
@@ -76,9 +72,5 @@ export class Usuario {
 
   estaSuspendido() {
     return this.estado.toLowerCase() === 'suspendido'
-  }
-
-  estaInactivo() {
-    return this.estado.toLowerCase() === 'inactivo'
   }
 }

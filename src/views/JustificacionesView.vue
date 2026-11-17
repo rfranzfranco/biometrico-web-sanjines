@@ -35,6 +35,13 @@ const guardando = ref(false)
 
 const { mostrarToast } = useToast()
 
+const CLASES_ESTADO = {
+  warning: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+  success: 'bg-success-subtle text-success-emphasis border border-success-subtle',
+  danger: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
+  neutral: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+}
+
 // Formulario de Solicitud
 const formSolicitud = ref({
   id_personal: null,
@@ -169,9 +176,7 @@ async function onSincronizar() {
 <template>
   <div class="d-flex flex-column gap-4 select-none">
 
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO INSTITUCIONAL UNIFICADO Y BOTONES DE ACCIÓN                 -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -262,9 +267,7 @@ async function onSincronizar() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 1. PESTAÑAS DE ESTADO Y FILTRO DE BÚSQUEDA                                -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body">
       <div class="row g-2 align-items-center justify-content-between">
         <!-- Pestañas Rápidas por Estado -->
@@ -326,9 +329,7 @@ async function onSincronizar() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. TABLA DE EXPEDIENTES DE LICENCIAS                                      -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <div class="table-responsive">
         <table class="table table-institucional table-hover align-middle mb-0">
@@ -358,7 +359,7 @@ async function onSincronizar() {
               <td class="ps-3">
                 <div class="d-flex align-items-center gap-2">
                   <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small flex-shrink-0" style="width: 32px; height: 32px">
-                    {{ j.funcionario?.nombres?.charAt(0) || 'F' }}
+                    {{ j.funcionario?.iniciales || 'F' }}
                   </div>
                   <div class="text-truncate">
                     <span class="d-block fw-bold text-body small text-truncate">
@@ -414,12 +415,7 @@ async function onSincronizar() {
               <td>
                 <span
                   class="badge rounded-pill text-uppercase"
-                  :class="{
-                    'bg-warning-subtle text-warning-emphasis border border-warning-subtle': j.esPendiente,
-                    'bg-success-subtle text-success-emphasis border border-success-subtle': j.esAprobada,
-                    'bg-danger-subtle text-danger-emphasis border border-danger-subtle': j.esRechazada,
-                    'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle': j.esCancelada,
-                  }"
+                  :class="CLASES_ESTADO[j.varianteEstado] || CLASES_ESTADO.neutral"
                   style="font-size: 0.7rem"
                 >
                   {{ j.estado }}
@@ -457,9 +453,7 @@ async function onSincronizar() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 1: REGISTRO DE SOLICITUD DE LICENCIA                                -->
-    <!-- ========================================================================= -->
     <BsModal :model-value="modalSolicitudAbierto" @update:model-value="modalSolicitudAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
@@ -573,9 +567,7 @@ async function onSincronizar() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 2: DICTAMEN DE DIRECCIÓN (APROBAR / RECHAZAR)                       -->
-    <!-- ========================================================================= -->
     <BsModal :model-value="modalDictamenAbierto && justificacionSeleccionada" @update:model-value="modalDictamenAbierto = false" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
@@ -644,9 +636,7 @@ async function onSincronizar() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 3: VISOR DE DOCUMENTO DIGITALIZADO PROBATORIO                       -->
-    <!-- ========================================================================= -->
     <BsModal :model-value="modalDocAbierto && justificacionSeleccionada" @update:model-value="modalDocAbierto = false" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <h5 class="modal-title fw-bold text-body">Documento Adjunto de Respaldo</h5>

@@ -22,6 +22,13 @@ const authStore = useAuthStore()
 const modalDetalleAbierto = ref(false)
 const eventoSeleccionado = ref(null)
 
+const CLASES_SEVERIDAD = {
+  danger: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
+  warning: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+  info: 'bg-info-subtle text-info-emphasis border border-info-subtle',
+  neutral: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+}
+
 onMounted(async () => {
   await auditoriaStore.cargarEventos()
 })
@@ -43,9 +50,7 @@ function imprimir() {
 
 <template>
   <div class="d-flex flex-column gap-4 select-none">
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO Y ACCIONES DE SEGURIDAD                                     -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body no-print">
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -98,9 +103,7 @@ function imprimir() {
       </div>
     </header>
 
-    <!-- ========================================================================= -->
     <!-- 1. KPIS DE AUDITORÍA Y SEGURIDAD                                          -->
-    <!-- ========================================================================= -->
     <div class="row g-3 no-print">
       <div class="col-6 col-lg-3">
         <AnimateIcon animate-on-hover complete-on-stop as-child>
@@ -163,9 +166,7 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. FILTROS Y BÚSQUEDA DE BITÁCORA                                         -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body no-print">
       <div class="row g-2 align-items-center">
         <div class="col-12 col-md-4">
@@ -216,9 +217,7 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 3. TABLA DE BITÁCORA FORENSE                                              -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <div class="table-responsive">
         <table class="table table-institucional table-hover align-middle mb-0 font-monospace" style="font-size: 0.8rem">
@@ -276,11 +275,7 @@ function imprimir() {
               <td>
                 <span
                   class="badge text-uppercase"
-                  :class="{
-                    'bg-danger-subtle text-danger-emphasis border border-danger-subtle': e.esCritico,
-                    'bg-warning-subtle text-warning-emphasis border border-warning-subtle': e.esAdvertencia,
-                    'bg-info-subtle text-info-emphasis border border-info-subtle': e.esInformativo,
-                  }"
+                  :class="CLASES_SEVERIDAD[e.varianteSeveridad] || CLASES_SEVERIDAD.neutral"
                   style="font-size: 0.65rem"
                 >
                   {{ e.nivel_severidad }}
@@ -310,9 +305,7 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL DE DETALLE FORENSE DEL EVENTO                                       -->
-    <!-- ========================================================================= -->
     <BsModal :model-value="modalDetalleAbierto && eventoSeleccionado" @update:model-value="modalDetalleAbierto = false" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <h5 class="modal-title fw-bold text-body">Detalle de Evento de Auditoría</h5>
@@ -323,11 +316,7 @@ function imprimir() {
             <div class="d-flex align-items-center gap-2 mb-3">
               <span
                 class="badge text-uppercase"
-                :class="{
-                  'bg-danger-subtle text-danger-emphasis border border-danger-subtle': eventoSeleccionado.esCritico,
-                  'bg-warning-subtle text-warning-emphasis border border-warning-subtle': eventoSeleccionado.esAdvertencia,
-                  'bg-info-subtle text-info-emphasis border border-info-subtle': eventoSeleccionado.esInformativo,
-                }"
+                :class="CLASES_SEVERIDAD[eventoSeleccionado.varianteSeveridad] || CLASES_SEVERIDAD.neutral"
               >
                 {{ eventoSeleccionado.nivel_severidad }}
               </span>

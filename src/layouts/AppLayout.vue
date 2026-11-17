@@ -111,12 +111,13 @@ const fechaActualFormateada = computed(() => {
 })
 
 const userInitials = computed(() => {
+  if (authStore.currentUser?.iniciales) return authStore.currentUser.iniciales
   const name = authStore.userName || 'Usuario'
   const parts = name
     .replace('Lic.', '')
     .replace('Prof.', '')
     .trim()
-    .split(' ')
+    .split(/\s+/)
     .filter(Boolean)
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
@@ -138,9 +139,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       @click="closeMobileMenu"
     ></div>
 
-    <!-- ======================================================================= -->
     <!-- COLUMNA IZQUIERDA: SIDEBAR INSTITUCIONAL ESTÁTICO (100vh - #1E3A8A)      -->
-    <!-- ======================================================================= -->
     <aside
       class="sidebar-institucional vh-100 d-flex flex-column flex-shrink-0 no-print"
       :class="[
@@ -224,9 +223,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             </AnimateIcon>
           </li>
 
-          <!-- =============================================================== -->
           <!-- CASO A: MENÚ EXCLUSIVO PARA EL PERSONAL DOCENTE                 -->
-          <!-- =============================================================== -->
           <template v-if="authStore.isDocente">
             <li v-show="expandido" class="sidebar-section-title">
               Registro y Consultas
@@ -291,9 +288,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             </li>
           </template>
 
-          <!-- =============================================================== -->
           <!-- CASO B: MENÚ PARA ADMINISTRACIÓN, DIRECCIÓN Y SECRETARÍA        -->
-          <!-- =============================================================== -->
           <template v-else>
             <!-- SECCIÓN 1: OPERACIÓN -->
             <li v-show="expandido" class="sidebar-section-title">
@@ -547,9 +542,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       </div>
     </aside>
 
-    <!-- ======================================================================= -->
     <!-- COLUMNA DERECHA: BARRA SUPERIOR FIJA + ÁREA DE CONTENIDO CON SCROLL     -->
-    <!-- ======================================================================= -->
     <div class="d-flex flex-column flex-grow-1 vh-100 overflow-hidden" style="min-width: 0">
       <!-- Barra de Navegación Superior (exclusiva del área derecha, nunca invade el Sidebar) -->
       <header
@@ -729,9 +722,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       </main>
     </div>
 
-    <!-- ======================================================================= -->
     <!-- MODAL 1: VER PERFIL INSTITUCIONAL DEL USUARIO ACTUAL                    -->
-    <!-- ======================================================================= -->
     <BsModal :model-value="modalPerfilAbierto" @update:model-value="modalPerfilAbierto = false" content-class="rounded-4 border-0 shadow-lg">
       <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
         <div class="d-flex align-items-center gap-2">
@@ -802,9 +793,7 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
       </div>
     </BsModal>
 
-    <!-- ======================================================================= -->
     <!-- MODAL 2: MODIFICAR PERFIL / SEGURIDAD                                   -->
-    <!-- ======================================================================= -->
     <BsModal :model-value="modalSeguridadAbierto" @update:model-value="modalSeguridadAbierto = false" content-class="rounded-4 border-0 shadow-lg">
       <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
         <div class="d-flex align-items-center gap-2">

@@ -20,6 +20,13 @@ const asistenciaStore = useAsistenciaStore()
 const detalleSeleccionado = ref(null)
 const modalDetalleAbierto = ref(false)
 
+const CLASES_ASISTENCIA = {
+  success: 'bg-success',
+  warning: 'bg-warning text-dark',
+  danger: 'bg-danger',
+  info: 'bg-info',
+}
+
 onMounted(async () => {
   await asistenciaStore.cargarMarcaciones()
 })
@@ -51,9 +58,7 @@ function verDetalleJornada(j) {
 
 <template>
   <div class="d-flex flex-column gap-4 select-none">
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO INSTITUCIONAL Y FILTROS DE FECHA                            -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body">
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -72,7 +77,7 @@ function verDetalleJornada(j) {
               Supervisión en vivo de marcaciones dactilares del personal de la U.E. José Ignacio de Sanjinés 1.
             </p>
             <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-body-tertiary border small text-secondary">
-              <RadioIcon :size="13" animate loop :loop-delay="1800" class="text-success" />
+              <RadioIcon :size="13" animate-on-view class="text-success" />
               <span class="fw-semibold">{{ descripcionFiltroTexto }}</span>
             </div>
           </div>
@@ -117,9 +122,7 @@ function verDetalleJornada(j) {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 1. KPIS DE LA JORNADA                                                     -->
-    <!-- ========================================================================= -->
     <div class="row g-3">
       <div class="col-6 col-lg-3">
         <AnimateIcon animate-on-hover complete-on-stop as-child>
@@ -182,9 +185,7 @@ function verDetalleJornada(j) {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. TABLA CONSOLIDADA DE ASISTENCIAS DIARIAS                               -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <!-- Filtros Rápidos -->
       <div class="p-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
@@ -294,11 +295,7 @@ function verDetalleJornada(j) {
                   <span class="font-monospace fw-bold small text-body">{{ j.entrada.horaFormateada }}</span>
                   <span
                     class="badge"
-                    :class="{
-                      'bg-success': j.entrada.esPuntual,
-                      'bg-warning text-dark': j.entrada.esTolerancia,
-                      'bg-danger': j.entrada.esAtraso,
-                    }"
+                    :class="CLASES_ASISTENCIA[j.entrada.varianteEstado] || 'bg-secondary'"
                     style="font-size: 0.65rem"
                   >
                     {{ j.entrada.esPuntual ? 'Puntual' : j.entrada.esTolerancia ? 'Tolerancia' : 'Atraso' }}
@@ -361,9 +358,7 @@ function verDetalleJornada(j) {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL DE INSPECCIÓN DETALLADA DE LA JORNADA                               -->
-    <!-- ========================================================================= -->
     <BsModal :model-value="modalDetalleAbierto && detalleSeleccionado" @update:model-value="modalDetalleAbierto = false" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <h5 class="modal-title fw-bold text-body">Auditoría de Marcación de Asistencia</h5>

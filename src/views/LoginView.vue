@@ -100,9 +100,7 @@ async function manejarLogin() {
     </div>
 
     <div class="container-fluid p-0 flex-grow-1 d-flex flex-column flex-lg-row">
-      <!-- ===================================================================== -->
       <!-- COLUMNA IZQUIERDA: PANEL INFORMATIVO INSTITUCIONAL (#1E3A8A)           -->
-      <!-- ===================================================================== -->
       <section
         class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 text-white position-relative overflow-hidden"
         style="background: linear-gradient(155deg, #1e3a8a 0%, #172554 100%)"
@@ -206,7 +204,7 @@ async function manejarLogin() {
                     class="p-2 rounded-3 d-flex align-items-center justify-content-center"
                     style="background-color: rgba(255, 255, 255, 0.12); color: #7dd3fc"
                   >
-                    <FingerprintIcon :size="24" animate :loop-delay="3500" loop />
+                    <FingerprintIcon :size="24" />
                   </div>
                   <div>
                     <span class="d-block fw-bold text-white text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em">
@@ -240,9 +238,7 @@ async function manejarLogin() {
         </div>
       </section>
 
-      <!-- ===================================================================== -->
       <!-- COLUMNA DERECHA: FORMULARIO DE ACCESO INSTITUCIONAL                   -->
-      <!-- ===================================================================== -->
       <section class="col-lg-6 d-flex flex-column justify-content-center align-items-center p-4 p-sm-5 my-auto">
         <div class="w-100" style="max-width: 440px">
           <!-- Encabezado Móvil (< lg) -->
@@ -398,7 +394,7 @@ async function manejarLogin() {
                 >
                   <button
                     type="button"
-                    class="btn btn-sm w-100 rounded-3 py-2 px-1 d-flex flex-column align-items-center justify-content-center gap-1 transition-all"
+                    class="btn btn-sm w-100 rounded-3 py-2 px-1 d-flex flex-column align-items-center justify-content-center gap-1 transition-surface"
                     :class="
                       username === rol.id
                         ? 'btn-primary text-white shadow-xs'

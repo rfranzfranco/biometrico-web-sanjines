@@ -37,9 +37,16 @@ export const usuarioService = {
     await new Promise((resolve) => setTimeout(resolve, 150))
     const datos = cargarDatosPersistidos()
     const personalLista = await personalService.listar()
+    const mapaPersonal = new Map(personalLista.map((p) => [Number(p.id_personal), p]))
 
-    return datos.map((item) => {
-      const personal = personalLista.find((p) => p.id_personal === Number(item.id_personal))
+    // Mantener integridad referencial 1:1 purgando cuentas huérfanas tras bajas en personal
+    const datosVigentes = datos.filter((item) => mapaPersonal.has(Number(item.id_personal)))
+    if (datosVigentes.length !== datos.length) {
+      guardarDatos(datosVigentes)
+    }
+
+    return datosVigentes.map((item) => {
+      const personal = mapaPersonal.get(Number(item.id_personal))
       const rol = mockRolesMap[item.id_rol] || new Rol({ id_rol: item.id_rol, nombre_rol: 'Docente' })
       return new Usuario({
         ...item,
@@ -94,11 +101,13 @@ export const usuarioService = {
     }
 
     const maxId = datos.reduce((max, u) => Math.max(max, u.id_usuario || 0), 0)
+    const claveInicial = String(nuevoUsuario.clave || 'admin123').trim()
     const nuevo = {
       id_usuario: maxId + 1,
       id_personal: idPersonalNum,
       id_rol: Number(nuevoUsuario.id_rol || 4),
       nombre_usuario: usernameNorm,
+      clave: claveInicial,
       estado: String(nuevoUsuario.estado || 'Activo'),
       ultimo_acceso: 'Creado recientemente',
     }
@@ -108,7 +117,13 @@ export const usuarioService = {
 
     const personal = await personalService.obtenerPorId(nuevo.id_personal)
     const rol = mockRolesMap[nuevo.id_rol] || new Rol({ id_rol: nuevo.id_rol, nombre_rol: 'Docente' })
-    return new Usuario({ ...nuevo, personal, rol })
+    return new Usuario({
+      ...nuevo,
+      personal,
+      rol,
+      nombres: personal?.nombres || '',
+      apellidos: personal?.apellidos || '',
+    })
   },
 
   async actualizar(id, datosActualizados) {
@@ -138,7 +153,13 @@ export const usuarioService = {
 
     const personal = await personalService.obtenerPorId(actualizado.id_personal)
     const rol = mockRolesMap[actualizado.id_rol] || new Rol({ id_rol: actualizado.id_rol, nombre_rol: 'Docente' })
-    return new Usuario({ ...actualizado, personal, rol })
+    return new Usuario({
+      ...actualizado,
+      personal,
+      rol,
+      nombres: personal?.nombres || '',
+      apellidos: personal?.apellidos || '',
+    })
   },
 
   async resetearClave(id, nuevaClave) {
@@ -155,7 +176,7 @@ export const usuarioService = {
       throw new Error('La nueva contraseña debe tener al menos 6 caracteres.')
     }
 
-    // En un sistema real se hashearía con salt
+    datos[index].clave = claveLimpia
     datos[index].ultimo_acceso = 'Contraseña restablecida recientemente'
     guardarDatos(datos)
     return true
@@ -168,14 +189,14 @@ export const usuarioService = {
   async eliminar(id, idUsuarioEnSesion) {
     await new Promise((resolve) => setTimeout(resolve, 180))
     if (Number(id) === Number(idUsuarioEnSesion)) {
-      throw new Error('No puede eliminar su propia cuenta de usuario en sesión activa por políticas de seguridad.')
+      throw new Error('No puede dar de baja su propia cuenta de usuario en sesión activa.')
     }
 
     const datos = cargarDatosPersistidos()
-    const index = datos.findIndex((u) => u.id_usuario === Number(id))
+    const index = datos.findIndex((u) => Number(u.id_usuario) === Number(id))
 
     if (index === -1) {
-      throw new Error('No se encontró la cuenta de usuario a eliminar.')
+      throw new Error('No se encontró la cuenta de usuario para dar de baja.')
     }
 
     datos.splice(index, 1)

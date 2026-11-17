@@ -9,7 +9,6 @@ export const useUsuarioStore = defineStore('usuario', {
     filtroTexto: '',
     filtroRol: 'Todos',
     filtroEstado: 'Todos',
-    usuarioSeleccionado: null,
   }),
 
   getters: {
@@ -118,10 +117,10 @@ export const useUsuarioStore = defineStore('usuario', {
       this.errorMessage = null
       try {
         await usuarioService.eliminar(id, idUsuarioEnSesion)
-        this.usuariosList = this.usuariosList.filter((u) => u.id_usuario !== Number(id))
+        this.usuariosList = this.usuariosList.filter((u) => Number(u.id_usuario) !== Number(id))
         return { success: true }
       } catch (err) {
-        this.errorMessage = err.message || 'Error al eliminar la cuenta de usuario.'
+        this.errorMessage = err.message || 'Error al dar de baja la cuenta de usuario.'
         return { success: false, error: this.errorMessage }
       } finally {
         this.isLoading = false

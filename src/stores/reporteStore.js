@@ -187,7 +187,6 @@ export const useReporteStore = defineStore('reportes', () => {
     meses,
     mesActualInfo,
     planillaCompleta,
-    personalNomina,
     planillaBase,
     planillaFiltrada,
     metricas,

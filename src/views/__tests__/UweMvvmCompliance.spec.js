@@ -14,6 +14,10 @@ import AuditoriaView from '../AuditoriaView.vue'
 import { useAuthStore } from '../../stores/authStore.js'
 import { usePersonalStore } from '../../stores/personalStore.js'
 import { useAsistenciaStore } from '../../stores/asistenciaStore.js'
+import { useHorarioStore } from '../../stores/horarioStore.js'
+import { useUsuarioStore } from '../../stores/usuarioStore.js'
+import { personalService } from '../../services/personalService.js'
+import { usuarioService } from '../../services/usuarioService.js'
 import { Asistencia } from '../../models/Asistencia.js'
 import { Auditoria } from '../../models/Auditoria.js'
 import { Justificacion } from '../../models/Justificacion.js'
@@ -114,6 +118,7 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(usuariosWrapper.text()).not.toContain('Nueva Cuenta')
     expect(usuariosWrapper.find('button[title="Restablecer contraseña"]').exists()).toBe(false)
     expect(usuariosWrapper.find('button[title="Editar cuenta"]').exists()).toBe(false)
+    expect(usuariosWrapper.find('button[title="Dar de baja cuenta"]').exists()).toBe(false)
   })
 
   it('authStore.actualizarPerfilSeguridad persiste el celular y asisStore reinicia el escáner en 3000 ms', async () => {
@@ -153,7 +158,7 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(asistenciaStore.estadoEscaner).toBe('espera')
   })
 
-  it('Los modelos de dominio exponen variantes semánticas MVVM y alias de compatibilidad UWE/PRD', () => {
+  it('Los modelos de dominio exponen variantes semánticas MVVM y atributos UWE/PRD', () => {
     const asist = new Asistencia({ estado_asistencia: 'Puntual', tipo_marca: 'Entrada' })
     expect(asist.varianteEstado).toBe('success')
 
@@ -161,19 +166,125 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(planilla.varianteEstado).toBe('warning')
 
     const audit = new Auditoria({ accion: 'Login OK', ip_origen: '127.0.0.1', nivel_severidad: 'Info' })
-    expect(audit.evento).toBe('Login OK')
-    expect(audit.detalle_ip).toBe('127.0.0.1')
+    expect(audit.accion).toBe('Login OK')
+    expect(audit.ip_origen).toBe('127.0.0.1')
     expect(audit.varianteSeveridad).toBe('info')
 
     const just = new Justificacion({ id_tipo_licencia: 2, estado: 'Pendiente' })
-    expect(just.id_tipo_justificacion).toBe(2)
-    expect(just.estado_aprobacion).toBe('Pendiente')
+    expect(just.id_tipo_licencia).toBe(2)
+    expect(just.estado).toBe('Pendiente')
     expect(just.varianteEstado).toBe('warning')
 
     const tipo = TipoLicencia.obtenerPorId(1)
-    expect(tipo.id_tipo_justificacion).toBe(1)
+    expect(tipo.id).toBe(1)
     expect(tipo.nombre_tipo).toBe('Licencia Médica')
-    expect(tipo.requiere_adjunto).toBe(true)
-    expect(tipo.varianteVisual).toBe('danger')
+    expect(tipo.requiereDocumento).toBe(true)
+  })
+
+  it('horarioStore carga los 35 funcionarios desde personalService (5 asignados y 30 pendientes) e incluye altas nuevas', async () => {
+    const horarioStore = useHorarioStore()
+    const cargaInicial = horarioStore.inicializar()
+    await vi.runAllTimersAsync()
+    await cargaInicial
+
+    expect(horarioStore.totalPersonal).toBe(35)
+    expect(horarioStore.totalAsignados).toBe(5)
+    expect(horarioStore.totalPendientes).toBe(30)
+
+    const creacion = personalService.crear({
+      nombres: 'Lucía',
+      apellido_paterno: 'Quispe',
+      apellido_materno: 'Mamani',
+      ci: '9988776',
+      rda: '887766',
+      id_cargo: 2,
+    })
+    await vi.runAllTimersAsync()
+    const nuevoFuncionario = await creacion
+
+    const recarga = horarioStore.inicializar()
+    await vi.runAllTimersAsync()
+    await recarga
+
+    expect(horarioStore.totalPersonal).toBe(36)
+    expect(horarioStore.totalPendientes).toBe(31)
+    const encontrado = horarioStore.personalList.find(
+      (p) => p.id_personal === nuevoFuncionario.id_personal,
+    )
+    expect(encontrado).toBeDefined()
+    expect(encontrado.tieneHorario).toBe(false)
+    expect(encontrado.estadoHorarioTexto).toBe('Pendiente')
+  })
+
+  it('Dar de baja un funcionario elimina su usuario en cascada, UsuariosView permite baja directa y muestra nombre completo al editar', async () => {
+    const authStore = useAuthStore()
+    authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
+    const usuarioStore = useUsuarioStore()
+
+    // 1. Dar de baja a un usuario directamente desde Gestión de Usuarios
+    const cargaU = usuarioStore.cargarUsuarios()
+    await vi.runAllTimersAsync()
+    await cargaU
+
+    expect(usuarioStore.usuariosList.some((u) => u.id_usuario === 4)).toBe(true)
+    const bajaDirecta = usuarioStore.eliminarUsuario(4, authStore.user.id_usuario)
+    await vi.runAllTimersAsync()
+    const resBajaDirecta = await bajaDirecta
+    expect(resBajaDirecta.success).toBe(true)
+    expect(usuarioStore.usuariosList.some((u) => u.id_usuario === 4)).toBe(false)
+
+    // No permitir auto-baja de la sesión activa
+    const autoBaja = usuarioStore.eliminarUsuario(3, authStore.user.id_usuario)
+    await vi.runAllTimersAsync()
+    expect((await autoBaja).success).toBe(false)
+
+    // 2. Dar de baja a un docente en personalService debe eliminar automáticamente su usuario asignado
+    const creacionPers = personalService.crear({
+      nombres: 'Remberto',
+      apellido_paterno: 'Franco',
+      apellido_materno: 'Vega',
+      ci: '8877665',
+      rda: '776655',
+      id_cargo: 2,
+    })
+    await vi.runAllTimersAsync()
+    const remberto = await creacionPers
+
+    const creacionUsr = usuarioStore.guardarUsuario({
+      id_personal: remberto.id_personal,
+      nombre_usuario: 'remberto.franco',
+      id_rol: 4,
+      clave: 'secret123',
+      estado: 'Activo',
+    })
+    await vi.runAllTimersAsync()
+    const usrRemberto = await creacionUsr
+    expect(usrRemberto.success).toBe(true)
+    expect(usrRemberto.usuario.personal.nombreCompleto).toContain('Remberto Franco')
+
+    // Verificar en UsuariosView que Editar muestra el nombre del funcionario (no remberto.franco)
+    const uView = mount(UsuariosView, { global: { plugins: [pinia] } })
+    wrappers.push(uView)
+    await vi.runAllTimersAsync()
+    await flushPromises()
+
+    const filaRemberto = uView
+      .findAll('tbody tr')
+      .find((tr) => tr.text().includes('remberto.franco'))
+    expect(filaRemberto).toBeTruthy()
+    await filaRemberto.find('button[title="Editar cuenta"]').trigger('click')
+    await flushPromises()
+    const textoModalEditar = document.body.querySelector('.modal')?.textContent || ''
+    expect(textoModalEditar).toContain('Remberto Franco Vega')
+
+    // Ejecutar baja del funcionario y comprobar cascada automática en usuarios
+    const bajaPers = personalService.eliminar(remberto.id_personal)
+    await vi.runAllTimersAsync()
+    await bajaPers
+
+    const listaFinal = usuarioService.listar()
+    await vi.runAllTimersAsync()
+    const usuariosRestantes = await listaFinal
+    expect(usuariosRestantes.some((u) => u.nombre_usuario === 'remberto.franco')).toBe(false)
   })
 })

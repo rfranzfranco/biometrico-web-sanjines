@@ -60,13 +60,6 @@ export class Asistencia {
     return `${partes[0].padStart(2, '0')}:${partes[1].padStart(2, '0')}`
   }
 
-  get horaConSegundos() {
-    if (!this.hora_marcada) return '--:--:--'
-    const partes = this.hora_marcada.split(':')
-    const seg = partes[2] ? partes[2].padStart(2, '0') : '00'
-    return `${partes[0].padStart(2, '0')}:${partes[1].padStart(2, '0')}:${seg}`
-  }
-
   get iniciales() {
     if (!this.nombre_funcionario) return 'FS'
     const partes = this.nombre_funcionario.trim().split(/\s+/)
@@ -74,19 +67,6 @@ export class Asistencia {
       return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
     }
     return partes[0].slice(0, 2).toUpperCase()
-  }
-
-  get detalleAtrasoTexto() {
-    if (this.esSalida) {
-      return 'Salida Regular'
-    }
-    if (this.esPuntual) {
-      return 'Puntual'
-    }
-    if (this.esTolerancia) {
-      return `Tolerancia (${this.minutos_atraso}m)`
-    }
-    return `Atraso (${this.minutos_atraso} min)`
   }
 
   get varianteEstado() {

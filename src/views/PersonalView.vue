@@ -1,7 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
 import { useToast } from '../composables/useToast'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { usePersonalStore } from '../stores/personalStore'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -73,17 +73,10 @@ onMounted(async () => {
   if (personalStore.personalList.length > 0) {
     funcionarioSeleccionadoParaHuella.value = personalStore.personalList[0]
   }
-  window.addEventListener('keydown', onKeyDown)
 })
 
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown)
-})
-
-function onKeyDown(e) {
-  if (e.key === 'Escape') {
-    cerrarModales()
-  }
+function imprimirFicha() {
+  window.print()
 }
 
 function cerrarModales() {
@@ -157,13 +150,15 @@ function abrirFichaLaboral(p) {
 
 function confirmarEliminar(p) {
   if (esModoLectura.value) return
+  if (Number(authStore.currentUser?.id_personal) === Number(p.id_personal)) {
+    mostrarToast('No puede dar de baja su propia ficha en sesión activa.', 'error')
+    return
+  }
   funcionarioSeleccionado.value = p
   modalEliminarAbierto.value = true
 }
 
-// -------------------------------------------------------------
 // ENROLAMIENTO BIOMÉTRICO (SDK DIGITALPERSONA)
-// -------------------------------------------------------------
 async function abrirModalEnrolamiento(p) {
   if (esModoLectura.value) return
   funcionarioSeleccionadoParaHuella.value = p
@@ -215,9 +210,7 @@ async function onEliminarHuella(dedoNum) {
   mostrarToast(res.success ? 'Huella dactilar eliminada.' : res.error, res.success ? 'success' : 'error')
 }
 
-// -------------------------------------------------------------
 // GUARDADO Y ELIMINACIÓN DE PERSONAL
-// -------------------------------------------------------------
 async function onGuardarPersonal() {
   if (!formPersonal.value.nombres.trim() || !formPersonal.value.apellido_paterno.trim()) {
     errorValidacion.value = 'El nombre y apellido paterno son campos obligatorios.'
@@ -242,7 +235,7 @@ async function onEliminarPersonalConfirmado() {
   const id = funcionarioSeleccionado.value.id_personal
   const res = await personalStore.eliminarPersonal(id)
   if (res.success) {
-    mostrarToast('Funcionario dado de baja del sistema institucional.')
+    mostrarToast('Funcionario y cuenta vinculada dados de baja del sistema.')
     cerrarModales()
   } else {
     mostrarToast(res.error || 'No se pudo eliminar el registro.', 'error')
@@ -253,9 +246,7 @@ async function onEliminarPersonalConfirmado() {
 <template>
   <div class="d-flex flex-column gap-4 select-none">
 
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO INSTITUCIONAL UNIFICADO Y TARJETAS KPI DE LA NÓMINA         -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -332,9 +323,7 @@ async function onEliminarPersonalConfirmado() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 1. BARRA DE BÚSQUEDA Y FILTROS MULTICRITERIO                              -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body">
       <div class="row g-2 align-items-center">
         <!-- Buscador -->
@@ -385,9 +374,7 @@ async function onEliminarPersonalConfirmado() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. TABLA PRINCIPAL DE NÓMINA INSTITUCIONAL                                -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <div class="table-responsive">
         <table class="table table-institucional table-hover align-middle mb-0">
@@ -423,7 +410,7 @@ async function onEliminarPersonalConfirmado() {
                     :class="p.esDocente() ? 'bg-primary' : 'bg-secondary'"
                     style="width: 36px; height: 36px; font-size: 0.8rem"
                   >
-                    {{ p.nombres.charAt(0) }}{{ p.apellido_paterno.charAt(0) }}
+                    {{ p.iniciales }}
                   </div>
                   <div class="text-truncate">
                     <span class="d-block fw-bold text-body small text-truncate">
@@ -452,7 +439,7 @@ async function onEliminarPersonalConfirmado() {
                   CI: {{ p.ci }}
                 </span>
                 <small class="text-secondary font-monospace" style="font-size: 0.72rem">
-                  RDA: {{ p.rda || '—' }}
+                  RDA: {{ p.rda || 'S/D' }}
                 </small>
               </td>
 
@@ -538,10 +525,8 @@ async function onEliminarPersonalConfirmado() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 1: REGISTRO / EDICIÓN DE FUNCIONARIO                                -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalAbierto" @update:model-value="modalAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
+    <BsModal :model-value="modalAbierto" @update:model-value="cerrarModales()" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
@@ -655,10 +640,8 @@ async function onEliminarPersonalConfirmado() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 2: ENROLAMIENTO BIOMÉTRICO DE 10 DEDOS (SDK DIGITALPERSONA)         -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalEnrolamientoAbierto" @update:model-value="modalEnrolamientoAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
+    <BsModal :model-value="modalEnrolamientoAbierto" @update:model-value="cerrarModales()" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <div class="stat-icon-badge bg-primary bg-opacity-10 text-primary">
@@ -815,15 +798,13 @@ async function onEliminarPersonalConfirmado() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 3: FICHA LABORAL INSTITUCIONAL IMPRIMIBLE                           -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalFichaAbierto && funcionarioSeleccionado" @update:model-value="modalFichaAbierto = false" size="lg" content-class="rounded-4 border-0 shadow-lg">
+    <BsModal :model-value="modalFichaAbierto && funcionarioSeleccionado" @update:model-value="cerrarModales()" size="lg" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4 justify-content-between gap-2 flex-wrap no-print">
             <h5 class="modal-title fw-bold text-body mb-0">Ficha Institucional de Personal</h5>
             <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
               <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
-                <button class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="window.print()">
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-3" @click="imprimirFicha">
                   <PrinterIcon :size="16" class="me-1" />
                   <span>Imprimir Ficha</span>
                 </button>
@@ -856,7 +837,7 @@ async function onEliminarPersonalConfirmado() {
                   class="rounded-4 bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold fs-1 mb-2 shadow-sm"
                   style="width: 120px; height: 120px"
                 >
-                  {{ funcionarioSeleccionado.nombres.charAt(0) }}{{ funcionarioSeleccionado.apellido_paterno.charAt(0) }}
+                  {{ funcionarioSeleccionado.iniciales }}
                 </div>
                 <h5 class="fw-bold mb-0 text-body">{{ funcionarioSeleccionado.nombreCompleto }}</h5>
                 <span class="badge bg-secondary mb-2">{{ funcionarioSeleccionado.nombreCargo }}</span>
@@ -883,7 +864,7 @@ async function onEliminarPersonalConfirmado() {
                   </div>
                   <div class="col-6">
                     <span class="text-secondary d-block">Especialidad:</span>
-                    <strong class="text-body">{{ funcionarioSeleccionado.especialidad || '—' }}</strong>
+                    <strong class="text-body">{{ funcionarioSeleccionado.especialidad || 'S/D' }}</strong>
                   </div>
                   <div class="col-6">
                     <span class="text-secondary d-block">Formación:</span>
@@ -899,7 +880,7 @@ async function onEliminarPersonalConfirmado() {
                   </div>
                   <div class="col-6">
                     <span class="text-secondary d-block">Celular:</span>
-                    <strong class="text-body">{{ funcionarioSeleccionado.celular || '—' }}</strong>
+                    <strong class="text-body">{{ funcionarioSeleccionado.celular || 'S/D' }}</strong>
                   </div>
                   <div class="col-6">
                     <span class="text-secondary d-block">Estatus Biométrico:</span>
@@ -913,10 +894,8 @@ async function onEliminarPersonalConfirmado() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 4: CONFIRMACIÓN DE BAJA / ELIMINACIÓN                               -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalEliminarAbierto && funcionarioSeleccionado" @update:model-value="modalEliminarAbierto = false" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
+    <BsModal :model-value="modalEliminarAbierto && funcionarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
           <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex mx-auto mb-3">
             <Trash2Icon :size="32" animate />
           </div>

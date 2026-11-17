@@ -152,9 +152,7 @@ const modulosInstitucionales = computed(() => {
 
 <template>
   <div class="d-flex flex-column gap-4 select-none">
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO INSTITUCIONAL PRINCIPAL (CARD + CARD-BODY BOOTSTRAP 5)      -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 bg-body">
       <div class="card-body p-4 p-lg-5">
         <div class="d-flex flex-column flex-md-row align-items-center gap-4 text-center text-md-start">
@@ -233,9 +231,7 @@ const modulosInstitucionales = computed(() => {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 1. BARRA DE ESTADO OPERATIVO ESCOLAR (3 CARDS CUADRADAS E IGUALADAS)      -->
-    <!-- ========================================================================= -->
     <div class="row g-3">
       <div class="col-md-4">
         <AnimateIcon animate-on-hover complete-on-stop as-child>
@@ -321,9 +317,7 @@ const modulosInstitucionales = computed(() => {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. VISTA CONDICIONAL: CASO PORTAL DOCENTE                                 -->
-    <!-- ========================================================================= -->
     <template v-if="authStore.isDocente">
       <div class="card border shadow-xs rounded-4 bg-body">
         <div class="card-body p-4 d-flex align-items-start gap-3">
@@ -391,9 +385,7 @@ const modulosInstitucionales = computed(() => {
       </div>
     </template>
 
-    <!-- ========================================================================= -->
     <!-- 3. VISTA CONDICIONAL: MÓDULOS DEL SISTEMA INSTITUCIONAL (CUADRADOS 100%)  -->
-    <!-- ========================================================================= -->
     <template v-else>
       <div>
         <h2 class="h5 fw-extrabold mb-3 d-flex align-items-center gap-2 text-body tracking-tight">

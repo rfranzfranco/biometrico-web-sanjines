@@ -282,10 +282,8 @@ export const useAsistenciaStore = defineStore('asistencia', () => {
     fechaHoyISO,
     personalSimulacion,
     cargarPersonalSimulacion,
-    marcacionesHoy,
     ultimasMarcaciones,
     metricasHoy,
-    jornadasConsolidadas,
     jornadasFiltradas,
   }
 })

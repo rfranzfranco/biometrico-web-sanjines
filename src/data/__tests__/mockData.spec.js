@@ -8,7 +8,6 @@ import {
   mockUsuarios,
   mockUsuariosDemo,
   mockHuellas,
-  mockPersonalPresentacion,
   mockAsignaciones,
   generarMockAsistencias,
   mockTurnos,
@@ -90,10 +89,6 @@ describe('mockData.js - Banco de Datos Simulados Institucionales', () => {
 
     for (const h of mockHuellas) {
       expect(personalIds.has(h.id_personal)).toBe(true)
-    }
-
-    for (const pres of mockPersonalPresentacion) {
-      expect(personalIds.has(pres.id_personal)).toBe(true)
     }
 
     for (const asig of mockAsignaciones) {

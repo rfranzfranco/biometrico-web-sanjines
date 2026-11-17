@@ -10,7 +10,6 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
   const justificaciones = ref([])
   const cargando = ref(false)
   const sincronizando = ref(false)
-  const ultimoSincronizado = ref(0)
 
   // Filtros
   const filtroTexto = ref('')
@@ -148,7 +147,6 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
     sincronizando.value = true
     try {
       const cant = await justificacionService.sincronizarEstadosLaborales()
-      ultimoSincronizado.value = cant
       await cargarJustificaciones()
       return { success: true, modificados: cant }
     } catch (err) {
@@ -172,14 +170,11 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
     justificaciones,
     cargando,
     sincronizando,
-    ultimoSincronizado,
     filtroTexto,
     filtroEstado,
     filtroTipo,
     tiposLicencia,
-    justificacionesBase,
     justificacionesFiltradas,
-    misJustificaciones,
     metricas,
     cargarJustificaciones,
     solicitarLicencia,

@@ -1,7 +1,8 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
 import { useToast } from '../composables/useToast'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { Rol } from '../models/Rol'
 import { useUsuarioStore } from '../stores/usuarioStore'
 import { usePersonalStore } from '../stores/personalStore'
 import { useAuthStore } from '../stores/authStore'
@@ -11,6 +12,7 @@ import {
   PencilIcon,
   SearchIcon,
   ShieldCheckIcon,
+  Trash2Icon,
   UserCogIcon,
   UserIcon,
   UserPlusIcon,
@@ -25,6 +27,7 @@ const modalCrearAbierto = ref(false)
 const modalEditarAbierto = ref(false)
 const modalResetClaveAbierto = ref(false)
 const modalEstadoAbierto = ref(false)
+const modalEliminarAbierto = ref(false)
 
 const usuarioSeleccionado = ref(null)
 const nuevaClaveInput = ref('')
@@ -67,39 +70,37 @@ const claveValida = computed(() => {
 onMounted(async () => {
   await usuarioStore.cargarUsuarios()
   await personalStore.cargarPersonal()
-  window.addEventListener('keydown', onKeyDown)
 })
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown)
-})
-
-function onKeyDown(e) {
-  if (e.key === 'Escape') {
-    cerrarModales()
-  }
-}
 
 function cerrarModales() {
   modalCrearAbierto.value = false
   modalEditarAbierto.value = false
   modalResetClaveAbierto.value = false
   modalEstadoAbierto.value = false
+  modalEliminarAbierto.value = false
   usuarioSeleccionado.value = null
   errorValidacion.value = ''
   nuevaClaveInput.value = ''
   confirmarClaveInput.value = ''
 }
 
+function nombreFuncionarioVinculado(u) {
+  return u?.personal?.nombreCompleto || (u?.nombres ? u.nombreCompleto : 'Funcionario dado de baja')
+}
+
 function abrirCrearUsuario() {
   if (esModoLectura.value) return
   errorValidacion.value = ''
+  const idPersonalInicial = personalDisponible.value[0]?.id_personal || ''
   formCrear.value = {
-    id_personal: personalDisponible.value[0]?.id_personal || '',
+    id_personal: idPersonalInicial,
     nombre_usuario: '',
     id_rol: 4,
     clave: 'admin123',
     estado: 'Activo',
+  }
+  if (idPersonalInicial) {
+    onPersonalSeleccionado(idPersonalInicial)
   }
   modalCrearAbierto.value = true
 }
@@ -110,7 +111,7 @@ function onPersonalSeleccionado(id) {
     const primerNombre = p.nombres.split(' ')[0].toLowerCase()
     const primerApellido = p.apellido_paterno.toLowerCase()
     formCrear.value.nombre_usuario = `${primerNombre}.${primerApellido}`
-    formCrear.value.id_rol = p.id_cargo === 1 ? 1 : p.id_cargo === 7 ? 2 : p.id_cargo === 8 ? 3 : 4
+    formCrear.value.id_rol = Rol.inferirIdRolPorCargo(p.id_cargo)
   }
 }
 
@@ -208,14 +209,36 @@ async function onConfirmarCambioEstado() {
     mostrarToast(res.error || 'Error al modificar estado.', 'error')
   }
 }
+
+function confirmarEliminarUsuario(u) {
+  if (esModoLectura.value) return
+  if (Number(authStore.currentUser?.id_usuario) === Number(u.id_usuario)) {
+    mostrarToast('No puede dar de baja su propia cuenta en sesión.', 'error')
+    return
+  }
+  usuarioSeleccionado.value = u
+  modalEliminarAbierto.value = true
+}
+
+async function onConfirmarEliminarUsuario() {
+  if (!usuarioSeleccionado.value) return
+  const res = await usuarioStore.eliminarUsuario(
+    usuarioSeleccionado.value.id_usuario,
+    authStore.currentUser?.id_usuario,
+  )
+  if (res.success) {
+    mostrarToast('Cuenta de usuario dada de baja del sistema.')
+    cerrarModales()
+  } else {
+    mostrarToast(res.error || 'Error al dar de baja la cuenta.', 'error')
+  }
+}
 </script>
 
 <template>
   <div class="d-flex flex-column gap-4 select-none">
 
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO INSTITUCIONAL UNIFICADO Y KPIS                              -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -278,9 +301,7 @@ async function onConfirmarCambioEstado() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 1. BARRA DE BÚSQUEDA Y FILTROS                                            -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body">
       <div class="row g-2 align-items-center">
         <div class="col-md-6">
@@ -317,9 +338,7 @@ async function onConfirmarCambioEstado() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. TABLA DE CUENTAS DE USUARIO                                            -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <div class="table-responsive">
         <table class="table table-institucional table-hover align-middle mb-0">
@@ -364,10 +383,10 @@ async function onConfirmarCambioEstado() {
               <!-- Funcionario Vinculado -->
               <td>
                 <span class="d-block fw-semibold text-body small">
-                  {{ u.nombreCompleto }}
+                  {{ nombreFuncionarioVinculado(u) }}
                 </span>
                 <small class="text-secondary" style="font-size: 0.72rem">
-                  CI: {{ u.personal?.ci || '—' }} • {{ u.personal?.nombreCargo || 'Personal' }}
+                  CI: {{ u.personal?.ci || 'S/D' }} • {{ u.personal?.nombreCargo || 'Personal' }}
                 </small>
               </td>
 
@@ -428,6 +447,15 @@ async function onConfirmarCambioEstado() {
                       <PencilIcon :size="15" />
                     </button>
                   </AnimateIcon>
+                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+                    <button
+                      class="btn btn-outline-danger"
+                      @click="confirmarEliminarUsuario(u)"
+                      title="Dar de baja cuenta"
+                    >
+                      <Trash2Icon :size="15" />
+                    </button>
+                  </AnimateIcon>
                 </div>
                 <span v-else class="text-secondary small">Solo lectura</span>
               </td>
@@ -437,10 +465,8 @@ async function onConfirmarCambioEstado() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 1: CREAR CUENTA DE USUARIO                                          -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalCrearAbierto" @update:model-value="modalCrearAbierto = false" content-class="rounded-4 border-0 shadow-lg">
+    <BsModal :model-value="modalCrearAbierto" @update:model-value="cerrarModales()" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <h5 class="modal-title fw-bold text-body">Crear Cuenta de Usuario Institucional</h5>
             <button type="button" class="btn-close" @click="cerrarModales"></button>
@@ -521,10 +547,8 @@ async function onConfirmarCambioEstado() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 1.5: EDITAR CUENTA DE USUARIO                                       -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalEditarAbierto && usuarioSeleccionado" @update:model-value="modalEditarAbierto = false" content-class="rounded-4 border-0 shadow-lg">
+    <BsModal :model-value="modalEditarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <h5 class="modal-title fw-bold text-body">Editar Cuenta de Usuario</h5>
             <button type="button" class="btn-close" @click="cerrarModales"></button>
@@ -539,7 +563,7 @@ async function onConfirmarCambioEstado() {
               <div class="row g-3">
                 <div class="col-12">
                   <span class="small text-secondary d-block">Funcionario Vinculado:</span>
-                  <strong class="text-body fs-6">{{ usuarioSeleccionado.nombreCompleto }}</strong>
+                  <strong class="text-body fs-6">{{ nombreFuncionarioVinculado(usuarioSeleccionado) }}</strong>
                 </div>
 
                 <div class="col-md-6">
@@ -575,10 +599,8 @@ async function onConfirmarCambioEstado() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 2: RESTABLECER CONTRASEÑA                                           -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalResetClaveAbierto && usuarioSeleccionado" @update:model-value="modalResetClaveAbierto = false" content-class="rounded-4 border-0 shadow-lg">
+    <BsModal :model-value="modalResetClaveAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" content-class="rounded-4 border-0 shadow-lg">
           <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
             <div class="d-flex align-items-center gap-2">
               <KeyRoundIcon :size="20" animate class="text-warning" />
@@ -593,7 +615,7 @@ async function onConfirmarCambioEstado() {
             </div>
 
             <p class="small text-secondary mb-3">
-              Usuario: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ usuarioSeleccionado.nombreCompleto }})
+              Usuario: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }})
             </p>
 
             <div class="d-flex flex-column gap-3">
@@ -634,10 +656,8 @@ async function onConfirmarCambioEstado() {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 3: CAMBIAR ESTADO ACTIVO / SUSPENDIDO                               -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalEstadoAbierto && usuarioSeleccionado" @update:model-value="modalEstadoAbierto = false" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
+    <BsModal :model-value="modalEstadoAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
           <div
             class="p-3 rounded-circle d-inline-flex mx-auto mb-3"
             :class="usuarioSeleccionado.estaActivo() ? 'bg-danger bg-opacity-10 text-danger' : 'bg-success bg-opacity-10 text-success'"
@@ -660,6 +680,25 @@ async function onConfirmarCambioEstado() {
               @click="onConfirmarCambioEstado"
             >
               Confirmar
+            </button>
+          </div>
+        </BsModal>
+
+    <!-- MODAL 4: CONFIRMACIÓN DE BAJA DE CUENTA DE USUARIO -->
+    <BsModal :model-value="modalEliminarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
+          <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex mx-auto mb-3">
+            <Trash2Icon :size="32" animate />
+          </div>
+          <h5 class="fw-bold mb-1 text-body">¿Dar de baja cuenta de usuario?</h5>
+          <p class="text-secondary small mb-4">
+            Se eliminará el acceso de <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }}). El funcionario permanecerá en nómina.
+          </p>
+          <div class="d-flex gap-2 justify-content-center">
+            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+              Cancelar
+            </button>
+            <button class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" @click="onConfirmarEliminarUsuario">
+              Confirmar Baja
             </button>
           </div>
         </BsModal>

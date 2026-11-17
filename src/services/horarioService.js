@@ -1,8 +1,8 @@
 import { Turno } from '../models/Turno.js'
 import { DiaProgramacion } from '../models/DiaProgramacion.js'
+import { personalService } from './personalService.js'
 import {
   mockTurnos,
-  mockPersonalPresentacion,
   mockAsignaciones,
   mockDiasSemana,
 } from '../data/mockData.js'
@@ -10,7 +10,6 @@ import {
 const STORAGE_KEY_TURNOS = 'biocheck_turnos_data'
 const STORAGE_KEY_ASIGNACIONES = 'biocheck_asignaciones_data'
 
-export const PERSONAL_PRESENTACION = mockPersonalPresentacion
 const DIAS_SEMANA_ORDEN = mockDiasSemana
 
 function cargarTurnosPersistidos() {
@@ -64,13 +63,16 @@ export const horarioService = {
   },
 
   /**
-   * Obtiene la lista de los 5 funcionarios base con su indicador de horario asignado.
+   * Obtiene toda la nómina institucional activa con su estado de programación semanal.
    */
   async listarPersonalPresentacion(gestion = 2026) {
-    await new Promise((resolve) => setTimeout(resolve, 60))
+    const [nomina] = await Promise.all([
+      personalService.listar(),
+      new Promise((resolve) => setTimeout(resolve, 60)),
+    ])
     const asignaciones = cargarAsignacionesPersistidas()
 
-    return PERSONAL_PRESENTACION.map((p) => {
+    const lista = nomina.map((p) => {
       const asignacionesPersona = asignaciones.filter(
         (a) => a.id_personal === p.id_personal && a.vigencia_gestion === gestion && a.estado === 'Activo',
       )
@@ -78,11 +80,26 @@ export const horarioService = {
       const totalDiasLaborales = asignacionesPersona.length
 
       return {
-        ...p,
+        id_personal: p.id_personal,
+        nombreCompleto: p.nombreCompleto,
+        iniciales: p.iniciales,
+        cargo: p.nombreCargo,
+        tipo: p.esAdministrativo() ? 'Administrativo' : 'Docente',
+        ci: p.ci,
+        rda: p.rda,
+        item: p.item,
+        carga_horaria: p.carga_horaria,
+        nivel: p.nivel,
+        especialidad: p.especialidad,
         tieneHorario,
         totalDiasLaborales,
         estadoHorarioTexto: tieneHorario ? 'Asignado' : 'Pendiente',
       }
+    })
+
+    return lista.sort((a, b) => {
+      if (a.tieneHorario !== b.tieneHorario) return a.tieneHorario ? -1 : 1
+      return a.id_personal - b.id_personal
     })
   },
 
@@ -175,14 +192,17 @@ export const horarioService = {
   },
 
   /**
-   * Asignación Masiva: Aplica el esquema de días base a los 5 funcionarios de la presentación.
+   * Asignación Masiva: Aplica el esquema de días base a toda la nómina institucional activa.
    */
   async asignarHorarioMasivo(diasBase, gestion = 2026) {
-    await new Promise((resolve) => setTimeout(resolve, 120))
+    const [nomina] = await Promise.all([
+      personalService.listar(),
+      new Promise((resolve) => setTimeout(resolve, 120)),
+    ])
     let nextId = 1
     const consolidado = []
 
-    for (const funcionario of PERSONAL_PRESENTACION) {
+    for (const funcionario of nomina) {
       for (const dia of diasBase) {
         if (dia.esLaboral) {
           consolidado.push({
@@ -202,7 +222,7 @@ export const horarioService = {
     guardarAsignacionesPersistidas(consolidado)
     return {
       success: true,
-      totalAfectados: PERSONAL_PRESENTACION.length,
+      totalAfectados: nomina.length,
     }
   },
 }

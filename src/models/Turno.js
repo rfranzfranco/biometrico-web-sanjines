@@ -23,8 +23,4 @@ export class Turno {
   esTarde() {
     return this.nombre_turno.toLowerCase() === 'tarde'
   }
-
-  get descripcionCompleta() {
-    return `${this.nombre_turno} (${this.hora_inicio_defecto} a ${this.hora_fin_defecto} • Tol: ${this.tolerancia_minutos}m)`
-  }
 }

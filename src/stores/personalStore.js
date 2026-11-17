@@ -14,7 +14,6 @@ export const usePersonalStore = defineStore('personal', {
     filtroTexto: '',
     filtroEstado: 'Todos',
     filtroTipo: 'Todos',
-    personalSeleccionado: null,
 
     // Estado reactivo del ViewModel para Enrolamiento Biométrico Dactilar
     dedosRegistrados: [],
@@ -143,9 +142,7 @@ export const usePersonalStore = defineStore('personal', {
       }
     },
 
-    // =========================================================================
     // ACCIONES VIEWMODEL DE ENROLAMIENTO BIOMÉTRICO DACTILAR (3 MUESTRAS FMD)
-    // =========================================================================
     reiniciarCaptura() {
       if (capturaTimer) {
         clearInterval(capturaTimer)
@@ -238,22 +235,11 @@ export const usePersonalStore = defineStore('personal', {
       this.filtroTipo = 'Todos'
     },
 
-    seleccionarPersonal(personal) {
-      this.personalSeleccionado = personal
-    },
-
     actualizarHuellasPersonal(idPersonal, totalHuellas) {
       const idx = this.personalList.findIndex((p) => p.id_personal === Number(idPersonal))
       if (idx !== -1) {
         this.personalList[idx].huellas = Number(totalHuellas)
         this.personalList[idx].tiene_huella = Number(totalHuellas) > 0
-      }
-      if (
-        this.personalSeleccionado &&
-        this.personalSeleccionado.id_personal === Number(idPersonal)
-      ) {
-        this.personalSeleccionado.huellas = Number(totalHuellas)
-        this.personalSeleccionado.tiene_huella = Number(totalHuellas) > 0
       }
     },
 

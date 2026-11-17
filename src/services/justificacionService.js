@@ -256,27 +256,4 @@ export const justificacionService = {
 
     return modificados
   },
-
-  /**
-   * Calcula las métricas institucionales de licencias
-   */
-  async obtenerMetricas() {
-    const todas = await this.listarTodas()
-    const hoy = this.getFechaHoyISO()
-
-    const pendientes = todas.filter((j) => j.estado === 'Pendiente').length
-    const activasHoy = todas.filter(
-      (j) => j.estado === 'Aprobada' && j.fecha_inicio <= hoy && hoy <= j.fecha_fin,
-    ).length
-    const aprobadas = todas.filter((j) => j.estado === 'Aprobada').length
-    const rechazadas = todas.filter((j) => j.estado === 'Rechazada').length
-
-    return {
-      total: todas.length,
-      pendientes,
-      activasHoy,
-      aprobadas,
-      rechazadas,
-    }
-  },
 }

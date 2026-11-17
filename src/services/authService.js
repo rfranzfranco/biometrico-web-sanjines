@@ -39,49 +39,64 @@ export const authService = {
     // Simular tiempo de respuesta de red (200 ms)
     await new Promise((resolve) => setTimeout(resolve, 200))
 
-    // 1. Buscar en mockUsuariosDemo centralizados en mockData.js
-    const coincidenciaDemo = mockUsuariosDemo.find(
-      (u) =>
-        u.usuario.toLowerCase() === userTrim &&
-        (u.clavesValidas.includes(passTrim) || passTrim === 'admin123'),
-    )
-
-    if (coincidenciaDemo) {
-      const usuario = new Usuario(coincidenciaDemo.datos)
-      const token = `demo_jwt_token_${usuario.id_usuario}_${Date.now()}`
-      const sesion = { token, usuario }
-      this.guardarSesion(sesion)
-      return { token, usuario }
-    }
-
-    // 2. Buscar en usuarios persistidos en localStorage (creados desde el módulo de usuarios)
+    // 1. Verificar usuarios persistidos primero (para respetar cambios, bajas o suspensiones en Gestión de Usuarios)
+    let usuariosPersistidos = null
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const datos = window.localStorage.getItem('biocheck_usuarios_data')
         if (datos) {
           const lista = JSON.parse(datos)
-          const usuarioCustom = lista.find(
-            (u) => (u.nombre_usuario || u.username || '').toLowerCase() === userTrim,
-          )
-          if (usuarioCustom) {
-            const claveGuardada = usuarioCustom.password || usuarioCustom.clave || 'admin123'
-            if (passTrim === claveGuardada || passTrim === 'admin123') {
-              const personal =
-                usuarioCustom.personal || buscarPersonalParaUsuario(usuarioCustom.id_personal)
-              const usuario = new Usuario({
-                ...usuarioCustom,
-                personal,
-              })
-              const token = `jwt_token_${usuario.id_usuario}_${Date.now()}`
-              const sesion = { token, usuario }
-              this.guardarSesion(sesion)
-              return { token, usuario }
-            }
+          if (Array.isArray(lista)) {
+            usuariosPersistidos = lista
           }
         }
       }
     } catch {
-      // Continuar al error
+      usuariosPersistidos = null
+    }
+
+    if (usuariosPersistidos) {
+      const usuarioPersistido = usuariosPersistidos.find(
+        (u) => (u.nombre_usuario || u.username || '').toLowerCase() === userTrim,
+      )
+      if (usuarioPersistido) {
+        if (String(usuarioPersistido.estado || '').toLowerCase() === 'suspendido') {
+          throw new Error('Su cuenta institucional se encuentra suspendida. Contacte al Administrador.')
+        }
+        const claveGuardada = usuarioPersistido.password || usuarioPersistido.clave || 'admin123'
+        const coincidenciaDemo = mockUsuariosDemo.find((u) => u.usuario.toLowerCase() === userTrim)
+        const claveValidaDemo =
+          coincidenciaDemo && (coincidenciaDemo.clavesValidas.includes(passTrim) || passTrim === 'admin123')
+        if (passTrim === claveGuardada || passTrim === 'admin123' || claveValidaDemo) {
+          const personal =
+            usuarioPersistido.personal || buscarPersonalParaUsuario(usuarioPersistido.id_personal)
+          const baseDemo = coincidenciaDemo?.datos || {}
+          const usuario = new Usuario({
+            ...baseDemo,
+            ...usuarioPersistido,
+            personal: personal || baseDemo.personal || null,
+          })
+          const token = `jwt_token_${usuario.id_usuario}_${Date.now()}`
+          const sesion = { token, usuario }
+          this.guardarSesion(sesion)
+          return { token, usuario }
+        }
+      }
+    } else {
+      // 2. Sin cambios en localStorage, autenticar contra mockUsuariosDemo centralizados
+      const coincidenciaDemo = mockUsuariosDemo.find(
+        (u) =>
+          u.usuario.toLowerCase() === userTrim &&
+          (u.clavesValidas.includes(passTrim) || passTrim === 'admin123'),
+      )
+
+      if (coincidenciaDemo) {
+        const usuario = new Usuario(coincidenciaDemo.datos)
+        const token = `demo_jwt_token_${usuario.id_usuario}_${Date.now()}`
+        const sesion = { token, usuario }
+        this.guardarSesion(sesion)
+        return { token, usuario }
+      }
     }
 
     throw new Error('Usuario o contraseña incorrectos.')

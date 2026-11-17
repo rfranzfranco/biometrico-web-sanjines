@@ -1,9 +1,7 @@
 /**
- * ============================================================================
  * BioCheck Sanjinés - Semillas y Datos Simulados Institucionales (mockData.js)
  * Unidad Educativa José Ignacio de Sanjinés 1 - Oruro, Bolivia
  * Asignatura: INF3911A - Desarrollo de Aplicaciones Web
- * ============================================================================
  * Centraliza la base de datos simulada del sistema web de control de asistencia.
  * Proporciona colecciones mock para inicializar localStorage y alimentar la
  * arquitectura MVVM desacoplada de la interfaz gráfica.
@@ -11,9 +9,7 @@
 
 import { Rol } from '../models/Rol.js'
 
-// ============================================================================
 // 1. ROLES INSTITUCIONALES (t_rol)
-// ============================================================================
 export const mockRoles = [
   { id_rol: 1, nombre_rol: Rol.ROLES.DIRECTORA, descripcion: 'Supervisión, fiscalización general y dictamen de licencias' },
   { id_rol: 2, nombre_rol: Rol.ROLES.SECRETARIA, descripcion: 'Operación diaria, control de asistencia y registro de personal' },
@@ -28,9 +24,7 @@ export const mockRolesMap = {
   4: new Rol(mockRoles[3]),
 }
 
-// ============================================================================
 // 2. CATÁLOGO DE CARGOS ESCOLARES (t_cargo)
-// ============================================================================
 export const mockCargos = [
   {
     "id_cargo": 1,
@@ -88,9 +82,7 @@ export const mockCargos = [
   }
 ]
 
-// ============================================================================
 // 3. NÓMINA DE PERSONAL DOCENTE Y ADMINISTRATIVO (t_personal)
-// ============================================================================
 export const mockPersonal = [
   {
     "id_personal": 1,
@@ -864,9 +856,7 @@ export const mockPersonal = [
   }
 ]
 
-// ============================================================================
 // 4. USUARIOS DEL SISTEMA (t_usuario)
-// ============================================================================
 export const mockUsuarios = [
   {
     id_usuario: 1,
@@ -911,23 +901,6 @@ const nombreCompletoDe = (p) =>
   p ? `${p.nombres} ${p.apellido_paterno} ${p.apellido_materno || ''}`.trim() : ''
 
 const apellidosDe = (p) => (p ? `${p.apellido_paterno} ${p.apellido_materno || ''}`.trim() : '')
-
-const buildPresentacionItem = (idPersonal, tipoOverride = null) => {
-  const p = personalPorId(idPersonal)
-  const cargo = cargoPorId(p?.id_cargo)
-  return {
-    id_personal: p.id_personal,
-    nombreCompleto: nombreCompletoDe(p),
-    cargo: cargo?.nombre_cargo || 'Funcionario',
-    tipo: tipoOverride || cargo?.tipo_personal || 'Docente',
-    ci: p.ci,
-    rda: p.rda,
-    item: p.item,
-    carga_horaria: p.carga_horaria ?? 120,
-    nivel: p.nivel,
-    especialidad: p.especialidad,
-  }
-}
 
 export const mockUsuariosDemo = [
   (() => {
@@ -1008,18 +981,14 @@ export const mockUsuariosDemo = [
   })(),
 ]
 
-// ============================================================================
 // 5. MUESTRAS BIOMÉTRICAS (t_huella_biometrica)
-// ============================================================================
 export const mockHuellas = [
   { id_huella: 1, id_personal: 1, numero_dedo: 2, calidad_muestra: 100, fecha_registro: '2026-10-18T10:00:00Z' },
   { id_huella: 2, id_personal: 2, numero_dedo: 2, calidad_muestra: 100, fecha_registro: '2026-10-18T10:15:00Z' },
   { id_huella: 3, id_personal: 30, numero_dedo: 2, calidad_muestra: 100, fecha_registro: '2026-10-18T11:00:00Z' },
 ]
 
-// ============================================================================
 // 6. TURNOS Y HORARIOS ESCOLARES (t_turno, t_horario, t_asignacion_horario)
-// ============================================================================
 export const mockTurnos = [
   {
     id_turno: 1,
@@ -1038,14 +1007,6 @@ export const mockTurnos = [
 ]
 
 export const mockDiasSemana = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
-
-export const mockPersonalPresentacion = [
-  buildPresentacionItem(1, 'Directivo'),
-  buildPresentacionItem(29),
-  buildPresentacionItem(25),
-  buildPresentacionItem(2),
-  buildPresentacionItem(30),
-]
 
 export const mockAsignaciones = [
   // Funcionario 1 (Directora - Betty Cortez Choque)
@@ -1084,9 +1045,7 @@ export const mockAsignaciones = [
   { id_asignacion: 25, id_personal: 30, dia_semana: 'Viernes', hora_entrada: '07:30', hora_salida: '12:30', id_turno: 1, vigencia_gestion: 2026, estado: 'Activo' },
 ]
 
-// ============================================================================
 // 7. MARCACIONES DE ASISTENCIA (t_asistencia)
-// ============================================================================
 export function generarMockAsistencias(fecha = null) {
   const d = fecha ? new Date(`${fecha}T12:00:00`) : new Date()
   const year = d.getFullYear()
@@ -1200,9 +1159,7 @@ export function generarMockAsistencias(fecha = null) {
   ]
 }
 
-// ============================================================================
 // 8. JUSTIFICACIONES Y LICENCIAS (t_justificacion, t_tipo_justificacion)
-// ============================================================================
 const nombreDirectora = nombreCompletoDe(personalPorId(1))
 const nombreSecretario = nombreCompletoDe(personalPorId(29))
 const nombreAdmin = nombreCompletoDe(personalPorId(25))
@@ -1276,9 +1233,7 @@ export const mockJustificaciones = [
   },
 ]
 
-// ============================================================================
 // 9. EVENTOS DE AUDITORÍA Y SEGURIDAD (t_auditoria)
-// ============================================================================
 export const mockAuditorias = [
   {
     id_auditoria: 1,
@@ -1378,9 +1333,7 @@ export const mockAuditorias = [
   },
 ]
 
-// ============================================================================
 // 10. CALENDARIO ESCOLAR Y MESES (Reportes)
-// ============================================================================
 export const mockMeses = [
   { id: 1, nombre: 'Enero', diasHabiles: 21 },
   { id: 2, nombre: 'Febrero', diasHabiles: 20 },
@@ -1396,10 +1349,8 @@ export const mockMeses = [
   { id: 12, nombre: 'Diciembre', diasHabiles: 10 }, // Cierre de gestión
 ]
 
-// ============================================================================
 // 11. SINCRONIZACIÓN DE VERSIÓN DE SEMILLA EN LOCALSTORAGE
-// ============================================================================
-export const MOCK_DATA_VERSION = '2026-11-sanjines-v2'
+const MOCK_DATA_VERSION = '2026-11-sanjines-v2'
 
 export function sincronizarVersionMockStorage() {
   if (typeof window === 'undefined' || !window.localStorage) return
@@ -1423,26 +1374,4 @@ export function sincronizarVersionMockStorage() {
   } catch (err) {
     console.warn('No se pudo sincronizar la versión de datos demo en localStorage:', err)
   }
-}
-
-// ============================================================================
-// EXPORTACIÓN POR DEFECTO CONSOLIDADORA
-// ============================================================================
-export default {
-  roles: mockRoles,
-  rolesMap: mockRolesMap,
-  cargos: mockCargos,
-  personal: mockPersonal,
-  usuarios: mockUsuarios,
-  usuariosDemo: mockUsuariosDemo,
-  huellas: mockHuellas,
-  turnos: mockTurnos,
-  diasSemana: mockDiasSemana,
-  personalPresentacion: mockPersonalPresentacion,
-  asignaciones: mockAsignaciones,
-  generarAsistencias: generarMockAsistencias,
-  justificaciones: mockJustificaciones,
-  auditorias: mockAuditorias,
-  meses: mockMeses,
-  version: MOCK_DATA_VERSION,
 }

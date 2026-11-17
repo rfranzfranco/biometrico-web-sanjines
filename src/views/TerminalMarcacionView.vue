@@ -117,17 +117,29 @@ const colorSensorClase = computed(() => {
 
 <template>
   <div class="d-flex flex-column gap-4 select-none">
-    <!-- ========================================================================= -->
     <!-- 0. BARRA SUPERIOR DE LA ESTACIÓN (ESTADO DEL SENSOR Y ACCIONES)           -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 bg-body">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <!-- Indicador de Hardware / Sensor Biométrico USB -->
         <div class="d-flex flex-wrap align-items-center gap-2">
-          <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-success bg-opacity-10 border border-success border-opacity-25 text-success small fw-bold">
-            <span class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 8px; height: 8px"></span>
+          <div
+            class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill border small fw-bold"
+            :class="
+              asistenciaStore.sensorConectado
+                ? 'bg-success bg-opacity-10 border-success border-opacity-25 text-success'
+                : 'bg-danger bg-opacity-10 border-danger border-opacity-25 text-danger'
+            "
+          >
+            <span
+              class="spinner-grow spinner-grow-sm"
+              :class="asistenciaStore.sensorConectado ? 'text-success' : 'text-danger'"
+              role="status"
+              style="width: 8px; height: 8px"
+            ></span>
             <FingerprintIcon :size="16" animate-on-hover complete-on-stop />
-            <span>HID DigitalPersona 4500 (Listo)</span>
+            <span>
+              {{ asistenciaStore.sensorConectado ? 'HID DigitalPersona 4500 (Listo)' : 'Sensor Desconectado' }}
+            </span>
           </div>
 
           <div class="d-none d-md-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-body-tertiary border small fw-semibold text-secondary">
@@ -183,9 +195,7 @@ const colorSensorClase = computed(() => {
       </div>
     </header>
 
-    <!-- ========================================================================= -->
     <!-- 1. ÁREA PRINCIPAL: HISTORIAL LATERAL + ESTACIÓN CENTRAL INTERACTIVA       -->
-    <!-- ========================================================================= -->
     <div class="row g-4 align-items-stretch">
       <!-- 1.1. PANEL LATERAL IZQUIERDO: ÚLTIMAS MARCACIONES DEL DÍA -->
       <div class="col-lg-4">
@@ -227,7 +237,7 @@ const colorSensorClase = computed(() => {
               <div
                 v-for="m in asistenciaStore.ultimasMarcaciones"
                 :key="m.id_asistencia"
-                class="p-3 rounded-3 border bg-body-tertiary transition-all"
+                class="p-3 rounded-3 border bg-body-tertiary transition-surface"
               >
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                   <div class="d-flex align-items-center gap-2 small fw-bold text-body font-monospace">
@@ -263,7 +273,7 @@ const colorSensorClase = computed(() => {
                 </div>
                 <div class="d-flex justify-content-between text-secondary" style="font-size: 0.72rem">
                   <span>{{ m.cargo || m.funcionario?.nombreCargo || 'Personal' }}</span>
-                  <span>CI: {{ m.ci || m.funcionario?.ci || '—' }}</span>
+                  <span>CI: {{ m.ci || m.funcionario?.ci || 'S/D' }}</span>
                 </div>
               </div>
             </div>
@@ -298,7 +308,7 @@ const colorSensorClase = computed(() => {
             <div class="py-3">
               <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                 <div
-                  class="p-4 p-md-5 rounded-circle border border-3 d-inline-flex justify-content-center align-items-center mb-3 cursor-pointer transition-all"
+                  class="p-4 p-md-5 rounded-circle border border-3 d-inline-flex justify-content-center align-items-center mb-3 cursor-pointer transition-surface"
                   :class="colorSensorClase"
                   role="button"
                   @click="onSensorClick"
@@ -408,9 +418,7 @@ const colorSensorClase = computed(() => {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. PANEL DE PRUEBAS / SIMULADOR PARA EVALUACIÓN EN TIEMPO REAL            -->
-    <!-- ========================================================================= -->
     <div
       v-if="asistenciaStore.panelSimulacionVisible"
       class="card border border-primary border-opacity-25 shadow-sm rounded-4 p-4 bg-body"

@@ -61,10 +61,6 @@ export class Personal {
     return [this.nombres, this.apellidos].filter(Boolean).join(' ').trim()
   }
 
-  get funcionarioApellidosNombres() {
-    return [this.apellidos, this.nombres].filter(Boolean).join(' ').trim()
-  }
-
   get iniciales() {
     const n = (this.nombres || '').trim().charAt(0).toUpperCase()
     const a = (this.apellido_paterno || '').trim().charAt(0).toUpperCase()
@@ -85,9 +81,5 @@ export class Personal {
 
   estaActivo() {
     return this.estado_laboral.toLowerCase() === 'activo'
-  }
-
-  tieneBiometriaRegistrada() {
-    return this.huellas > 0
   }
 }

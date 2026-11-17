@@ -54,36 +54,10 @@ export class Justificacion {
     return this.estado === 'Rechazada'
   }
 
-  get esCancelada() {
-    return this.estado === 'Cancelada'
-  }
-
   get estaVigenteHoy() {
     if (!this.esAprobada) return false
     const hoy = new Date().toISOString().split('T')[0]
     return this.fecha_inicio <= hoy && hoy <= this.fecha_fin
-  }
-
-  get estaConcluida() {
-    if (!this.esAprobada) return false
-    const hoy = new Date().toISOString().split('T')[0]
-    return hoy > this.fecha_fin
-  }
-
-  get rangoFechasTexto() {
-    if (this.fecha_inicio === this.fecha_fin) {
-      return `${this.fecha_inicio} (1 jornada)`
-    }
-    const d = this.dias_solicitados
-    return `${this.fecha_inicio} al ${this.fecha_fin} (${d} ${d === 1 ? 'día' : 'días'})`
-  }
-
-  get id_tipo_justificacion() {
-    return this.id_tipo_licencia
-  }
-
-  get estado_aprobacion() {
-    return this.estado
   }
 
   get varianteEstado() {

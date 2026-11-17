@@ -1,7 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
 import { useToast } from '../composables/useToast'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useHorarioStore } from '../stores/horarioStore'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -18,7 +18,6 @@ import {
   SaveIcon,
   SearchIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   TriangleAlertIcon,
   XIcon,
 } from '../components/animate-ui/icons'
@@ -36,18 +35,7 @@ const { mostrarToast } = useToast()
 onMounted(async () => {
   const idPersonalForzado = authStore.isDocente ? authStore.user?.id_personal || 4 : null
   await horarioStore.inicializar(idPersonalForzado)
-  window.addEventListener('keydown', onKeyDown)
 })
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeyDown)
-})
-
-function onKeyDown(e) {
-  if (e.key === 'Escape') {
-    cerrarModales()
-  }
-}
 
 function cerrarModales() {
   modalGuardarAbierto.value = false
@@ -110,7 +98,7 @@ async function confirmarAsignacionMasiva() {
   modalMasivoAbierto.value = false
   const res = await horarioStore.asignarMasivo()
   if (res.success) {
-    mostrarToast('Horario asignado masivamente a la nómina de presentación.', 'success')
+    mostrarToast('Horario asignado masivamente a toda la nómina institucional.', 'success')
   } else {
     mostrarToast(res.error || 'No se pudo completar la asignación masiva.', 'error')
   }
@@ -126,28 +114,12 @@ function obtenerColorAvatar(id) {
   ]
   return colores[(Number(id || 1) - 1) % colores.length] || '#1e3a8a'
 }
-
-function obtenerIniciales(nombreCompleto) {
-  if (!nombreCompleto) return 'U'
-  const partes = nombreCompleto
-    .replace('Lic.', '')
-    .replace('Prof.', '')
-    .trim()
-    .split(' ')
-    .filter(Boolean)
-  if (partes.length >= 2) {
-    return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
-  }
-  return partes[0] ? partes[0][0].toUpperCase() : 'U'
-}
 </script>
 
 <template>
   <div class="d-flex flex-column gap-3 select-none">
 
-    <!-- ========================================================================= -->
     <!-- ENCABEZADO INSTITUCIONAL UNIFICADO                                        -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body">
       <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -199,13 +171,9 @@ function obtenerIniciales(nombreCompleto) {
       </div>
     </header>
 
-    <!-- ========================================================================= -->
     <!-- CONTENIDO PRINCIPAL: DIRECTORIO LATERAL (310px) + MATRIZ COMPACTA         -->
-    <!-- ========================================================================= -->
     <div class="d-flex flex-column flex-lg-row gap-3 align-items-start w-100">
-      <!-- --------------------------------------------------------------------- -->
       <!-- PANEL IZQUIERDO: DIRECTORIO INSTITUCIONAL (310px EN DESKTOP)          -->
-      <!-- --------------------------------------------------------------------- -->
       <aside
         v-if="!authStore.isDocente"
         class="card border shadow-xs rounded-4 p-3 bg-body flex-shrink-0 w-100 sidebar-directorio"
@@ -300,7 +268,7 @@ function obtenerIniciales(nombreCompleto) {
             v-for="p in horarioStore.personalFiltrado"
             :key="p.id_personal"
             role="button"
-            class="p-2 rounded-3 d-flex align-items-center justify-content-between gap-2 transition-all"
+            class="p-2 rounded-3 d-flex align-items-center justify-content-between gap-2 transition-surface"
             :class="
               horarioStore.funcionarioSeleccionado?.id_personal === p.id_personal
                 ? 'bg-info bg-opacity-10 border border-info border-opacity-50 shadow-xs'
@@ -318,7 +286,7 @@ function obtenerIniciales(nombreCompleto) {
                   backgroundColor: obtenerColorAvatar(p.id_personal),
                 }"
               >
-                {{ obtenerIniciales(p.nombreCompleto) }}
+                {{ p.iniciales || 'U' }}
               </div>
               <div class="overflow-hidden">
                 <span class="d-block fw-bold text-body text-truncate" style="font-size: 0.76rem">
@@ -330,14 +298,14 @@ function obtenerIniciales(nombreCompleto) {
                 <div class="d-flex align-items-center gap-1 text-secondary tabular-nums" style="font-size: 0.62rem">
                   <span>CI: {{ p.ci }}</span>
                   <span>•</span>
-                  <span>RDA: {{ p.rda }}</span>
+                  <span>RDA: {{ p.rda || 'S/D' }}</span>
                 </div>
               </div>
             </div>
 
             <span
-              class="badge rounded-pill text-white flex-shrink-0"
-              :class="p.tieneHorario ? 'bg-success' : 'bg-warning text-dark'"
+              class="badge rounded-pill flex-shrink-0"
+              :class="p.tieneHorario ? 'bg-success text-white' : 'bg-warning text-dark'"
               style="font-size: 0.6rem"
             >
               {{ p.estadoHorarioTexto || (p.tieneHorario ? 'Asignado' : 'Pendiente') }}
@@ -353,9 +321,7 @@ function obtenerIniciales(nombreCompleto) {
         </div>
       </aside>
 
-      <!-- --------------------------------------------------------------------- -->
       <!-- PANEL DERECHO: MATRIZ SEMANAL PEDAGÓGICA (TABLA COMPACTA CALIBRADA)   -->
-      <!-- --------------------------------------------------------------------- -->
       <main class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body flex-grow-1 w-100" style="min-width: 0">
         <!-- 1. Cabecera del Funcionario Seleccionado y Parámetros de Turno / Recreo -->
         <div class="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3 pb-3 mb-3 border-bottom">
@@ -369,7 +335,7 @@ function obtenerIniciales(nombreCompleto) {
                 backgroundColor: obtenerColorAvatar(horarioStore.funcionarioSeleccionado?.id_personal || 1),
               }"
             >
-              {{ obtenerIniciales(horarioStore.funcionarioSeleccionado?.nombreCompleto) }}
+              {{ horarioStore.funcionarioSeleccionado?.iniciales || 'U' }}
             </div>
             <div class="overflow-hidden">
               <div class="d-flex flex-wrap align-items-center gap-2">
@@ -432,7 +398,7 @@ function obtenerIniciales(nombreCompleto) {
           class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 rounded-3 bg-body-tertiary border mb-3"
         >
           <div class="d-flex align-items-center gap-2 fw-bold text-body" style="font-size: 0.75rem">
-            <SparklesIcon :size="15" animate loop :loop-delay="3500" style="color: var(--sanjines-secondary)" />
+            <ClockCheckIcon :size="15" style="color: var(--sanjines-secondary)" />
             <span>Atajos Semanales:</span>
           </div>
 
@@ -627,10 +593,8 @@ function obtenerIniciales(nombreCompleto) {
       </main>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 1: CONFIRMAR GUARDAR / MODIFICAR HORARIO                            -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalGuardarAbierto" @update:model-value="modalGuardarAbierto = false" content-class="rounded-4 border shadow-lg p-4 bg-body">
+    <BsModal :model-value="modalGuardarAbierto" @update:model-value="cerrarModales()" content-class="rounded-4 border shadow-lg p-4 bg-body">
           <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
             <div class="d-flex align-items-center gap-3">
               <div
@@ -727,10 +691,8 @@ function obtenerIniciales(nombreCompleto) {
           </div>
         </BsModal>
 
-    <!-- ========================================================================= -->
     <!-- MODAL 2: CONFIRMAR ASIGNACIÓN MASIVA                                      -->
-    <!-- ========================================================================= -->
-    <BsModal :model-value="modalMasivoAbierto" @update:model-value="modalMasivoAbierto = false" content-class="rounded-4 border shadow-lg p-4 bg-body">
+    <BsModal :model-value="modalMasivoAbierto" @update:model-value="cerrarModales()" content-class="rounded-4 border shadow-lg p-4 bg-body">
           <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
             <div class="d-flex align-items-center gap-3">
               <div class="p-3 rounded-3 bg-success bg-opacity-10 text-success">
@@ -751,7 +713,7 @@ function obtenerIniciales(nombreCompleto) {
             <div class="small">
               <span class="d-block fw-bold text-warning">Atención: Reemplazará los horarios vigentes</span>
               <span class="text-body">
-                El esquema configurado será asignado de forma homogénea a todos los funcionarios de la presentación institucional ({{ horarioStore.totalPersonal }} personas).
+                El esquema configurado será asignado de forma homogénea a toda la nómina institucional registrada ({{ horarioStore.totalPersonal }} personas).
               </span>
             </div>
           </div>

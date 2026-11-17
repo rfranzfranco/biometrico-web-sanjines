@@ -357,13 +357,4 @@ export const asistenciaService = {
       totalSalidas: salidas.length,
     }
   },
-
-  /**
-   * Restablece las marcaciones al lote semilla predeterminado.
-   */
-  async restablecerDatosSemilla() {
-    const iniciales = generarMockAsistencias()
-    guardarMarcacionesPersistidas(iniciales)
-    return iniciales.map((a) => new Asistencia(a))
-  },
 }

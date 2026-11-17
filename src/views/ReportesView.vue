@@ -23,6 +23,13 @@ const authStore = useAuthStore()
 const modalExtractoAbierto = ref(false)
 const extractoSeleccionado = computed(() => reporteStore.extractoSeleccionado)
 
+const CLASES_CIERRE = {
+  success: 'bg-success',
+  warning: 'bg-warning text-dark',
+  danger: 'bg-danger',
+  neutral: 'bg-secondary',
+}
+
 onMounted(async () => {
   await reporteStore.cargarPlanilla()
 })
@@ -44,9 +51,7 @@ function imprimir() {
 
 <template>
   <div class="d-flex flex-column gap-4 select-none">
-    <!-- ========================================================================= -->
     <!-- 0. ENCABEZADO INSTITUCIONAL Y ACCIONES DE EXPORTACIÓN                     -->
-    <!-- ========================================================================= -->
     <header class="card border shadow-xs rounded-4 p-3 p-sm-4 bg-body no-print">
       <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div class="d-flex align-items-start gap-3">
@@ -136,9 +141,7 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 1. KPIS DE LA PLANILLA                                                    -->
-    <!-- ========================================================================= -->
     <div class="row g-3 no-print">
       <div class="col-6 col-lg-3">
         <AnimateIcon animate-on-hover complete-on-stop as-child>
@@ -201,9 +204,7 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- 2. TABLA CONSOLIDADA MINISTERIAL DDE ORURO                                -->
-    <!-- ========================================================================= -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <!-- Filtros Rápidos (No imprimir) -->
       <div class="p-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 no-print">
@@ -268,14 +269,14 @@ function imprimir() {
               <td class="ps-3">
                 <div class="d-flex align-items-center gap-2">
                   <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small flex-shrink-0" style="width: 32px; height: 32px">
-                    {{ p.funcionario?.nombres?.charAt(0) || 'F' }}
+                    {{ p.funcionario?.iniciales || 'F' }}
                   </div>
                   <div class="text-truncate">
                     <span class="d-block fw-bold text-body small text-truncate">
                       {{ p.funcionario?.nombreCompleto }}
                     </span>
                     <small class="text-secondary" style="font-size: 0.72rem">
-                      CI: {{ p.funcionario?.ci }} • RDA: {{ p.funcionario?.rda || '—' }} • Ítem: {{ p.funcionario?.item || 'S/I' }}
+                      CI: {{ p.funcionario?.ci }} • RDA: {{ p.funcionario?.rda || 'S/D' }} • Ítem: {{ p.funcionario?.item || 'S/I' }}
                     </small>
                   </div>
                 </div>
@@ -325,7 +326,7 @@ function imprimir() {
               <td class="text-center">
                 <span
                   class="badge rounded-pill text-uppercase"
-                  :class="p.esConforme ? 'bg-success' : 'bg-warning text-dark'"
+                  :class="CLASES_CIERRE[p.varianteEstado] || CLASES_CIERRE.neutral"
                   style="font-size: 0.65rem"
                 >
                   {{ p.estado_cierre }}
@@ -337,6 +338,7 @@ function imprimir() {
                 <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
                     class="btn btn-xs btn-outline-primary rounded-pill px-3"
+                    :disabled="reporteStore.cargandoExtracto"
                     @click="abrirExtracto(p)"
                     title="Ver desglose día a día"
                   >
@@ -367,9 +369,7 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- ========================================================================= -->
     <!-- MODAL DE EXTRACTO DETALLADO DÍA A DÍA                                     -->
-    <!-- ========================================================================= -->
     <BsModal
       :model-value="Boolean(modalExtractoAbierto && extractoSeleccionado)"
       @update:model-value="!$event && cerrarExtracto()"
@@ -426,8 +426,8 @@ function imprimir() {
                 <tr v-for="d in extractoSeleccionado.dias" :key="d.fecha">
                   <td>{{ d.fecha }}</td>
                   <td class="fw-semibold">{{ d.diaSemana }}</td>
-                  <td class="text-success fw-bold">{{ d.horaEntrada || '—' }}</td>
-                  <td class="text-primary fw-bold">{{ d.horaSalida || '—' }}</td>
+                  <td class="text-success fw-bold">{{ d.horaEntrada || '-' }}</td>
+                  <td class="text-primary fw-bold">{{ d.horaSalida || '-' }}</td>
                   <td :class="d.minutosAtraso > 0 ? 'text-danger fw-bold' : 'text-secondary'">
                     {{ d.minutosAtraso > 0 ? `${d.minutosAtraso} m` : '0 m' }}
                   </td>
@@ -446,7 +446,7 @@ function imprimir() {
                       {{ d.estado }}
                     </span>
                   </td>
-                  <td class="text-truncate" style="max-width: 140px">{{ d.observacion || '—' }}</td>
+                  <td class="text-truncate" style="max-width: 140px">{{ d.observacion || 'S/D' }}</td>
                 </tr>
               </tbody>
             </table>

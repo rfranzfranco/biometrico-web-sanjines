@@ -173,14 +173,6 @@ export const useHorarioStore = defineStore('horario', {
       }
     },
 
-    aplicarBloque(index, horaEntrada, horaSalida) {
-      if (this.programacionSemanal[index]) {
-        this.programacionSemanal[index].esLaboral = true
-        this.programacionSemanal[index].horaEntrada = horaEntrada
-        this.programacionSemanal[index].horaSalida = horaSalida
-      }
-    },
-
     async guardarHorario() {
       if (!this.funcionarioSeleccionado) return { success: false, error: 'No hay funcionario seleccionado.' }
       if (this.hayIncongruencias) return { success: false, error: 'Existen incongruencias horarias en la matriz.' }

@@ -62,8 +62,11 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   if (typeof document !== 'undefined') {
-    document.body.classList.remove('modal-open')
-    document.body.style.overflow = ''
+    const otrosAbiertos = document.querySelectorAll('.modal.show').length > 1
+    if (!otrosAbiertos) {
+      document.body.classList.remove('modal-open')
+      document.body.style.overflow = ''
+    }
   }
 })
 </script>
