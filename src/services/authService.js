@@ -1,105 +1,56 @@
 import { Usuario } from '../models/Usuario.js'
-import { mockPersonal, mockUsuariosDemo } from '../data/mockData.js'
+import { apiClient } from '../utils/apiClient.js'
 
 const STORAGE_KEY = 'biocheck_auth_session'
 
-function buscarPersonalParaUsuario(idPersonal) {
-  if (!idPersonal) return null
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const guardado = window.localStorage.getItem('biocheck_personal_data')
-      if (guardado) {
-        const lista = JSON.parse(guardado)
-        if (Array.isArray(lista)) {
-          const encontrado = lista.find((p) => Number(p.id_personal) === Number(idPersonal))
-          if (encontrado) return encontrado
-        }
-      }
-    }
-  } catch {
-    // Fallback a mockPersonal
-  }
-  return mockPersonal.find((p) => Number(p.id_personal) === Number(idPersonal)) || null
-}
-
 export const authService = {
   /**
-   * Autenticación de usuario con simulación de latencia de red.
+   * Autenticación real contra POST /api/auth/login (Node.js + Express + MySQL).
    */
   async login(username, password) {
-    const userTrim = String(username || '')
-      .trim()
-      .toLowerCase()
+    const userTrim = String(username || '').trim()
     const passTrim = String(password || '').trim()
 
     if (!userTrim || !passTrim) {
       throw new Error('Ingrese su nombre de usuario y contraseña.')
     }
 
-    // Simular tiempo de respuesta de red (200 ms)
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    const resp = await apiClient.post(
+      '/auth/login',
+      { username: userTrim, password: passTrim },
+      { auth: false },
+    )
 
-    // 1. Verificar usuarios persistidos primero (para respetar cambios, bajas o suspensiones en Gestión de Usuarios)
-    let usuariosPersistidos = null
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const datos = window.localStorage.getItem('biocheck_usuarios_data')
-        if (datos) {
-          const lista = JSON.parse(datos)
-          if (Array.isArray(lista)) {
-            usuariosPersistidos = lista
-          }
-        }
-      }
-    } catch {
-      usuariosPersistidos = null
+    const usuario = new Usuario(resp.usuario)
+    const sesion = { token: resp.token, usuario }
+    this.guardarSesion(sesion)
+    return sesion
+  },
+
+  /**
+   * Valida y refresca el perfil autenticado desde GET /api/auth/me.
+   */
+  async obtenerPerfilActual() {
+    const resp = await apiClient.get('/auth/me')
+    const usuario = new Usuario(resp.usuario)
+    const actual = this.getSesionActual()
+    if (actual?.token) {
+      this.guardarSesion({ token: actual.token, usuario })
     }
+    return usuario
+  },
 
-    if (usuariosPersistidos) {
-      const usuarioPersistido = usuariosPersistidos.find(
-        (u) => (u.nombre_usuario || u.username || '').toLowerCase() === userTrim,
-      )
-      if (usuarioPersistido) {
-        if (String(usuarioPersistido.estado || '').toLowerCase() === 'suspendido') {
-          throw new Error('Su cuenta institucional se encuentra suspendida. Contacte al Administrador.')
-        }
-        const claveGuardada = usuarioPersistido.password || usuarioPersistido.clave || 'admin123'
-        const coincidenciaDemo = mockUsuariosDemo.find((u) => u.usuario.toLowerCase() === userTrim)
-        const claveValidaDemo =
-          coincidenciaDemo && (coincidenciaDemo.clavesValidas.includes(passTrim) || passTrim === 'admin123')
-        if (passTrim === claveGuardada || passTrim === 'admin123' || claveValidaDemo) {
-          const personal =
-            usuarioPersistido.personal || buscarPersonalParaUsuario(usuarioPersistido.id_personal)
-          const baseDemo = coincidenciaDemo?.datos || {}
-          const usuario = new Usuario({
-            ...baseDemo,
-            ...usuarioPersistido,
-            personal: personal || baseDemo.personal || null,
-          })
-          const token = `jwt_token_${usuario.id_usuario}_${Date.now()}`
-          const sesion = { token, usuario }
-          this.guardarSesion(sesion)
-          return { token, usuario }
-        }
-      }
-    } else {
-      // 2. Sin cambios en localStorage, autenticar contra mockUsuariosDemo centralizados
-      const coincidenciaDemo = mockUsuariosDemo.find(
-        (u) =>
-          u.usuario.toLowerCase() === userTrim &&
-          (u.clavesValidas.includes(passTrim) || passTrim === 'admin123'),
-      )
-
-      if (coincidenciaDemo) {
-        const usuario = new Usuario(coincidenciaDemo.datos)
-        const token = `demo_jwt_token_${usuario.id_usuario}_${Date.now()}`
-        const sesion = { token, usuario }
-        this.guardarSesion(sesion)
-        return { token, usuario }
-      }
+  /**
+   * Persiste el celular actualizado en MySQL mediante PATCH /api/auth/perfil.
+   */
+  async actualizarPerfil({ celular = '' } = {}) {
+    const resp = await apiClient.patch('/auth/perfil', { celular: String(celular).trim() })
+    const usuario = new Usuario(resp.usuario)
+    const actual = this.getSesionActual()
+    if (actual?.token) {
+      this.guardarSesion({ token: actual.token, usuario })
     }
-
-    throw new Error('Usuario o contraseña incorrectos.')
+    return usuario
   },
 
   guardarSesion(sesion) {
@@ -131,12 +82,24 @@ export const authService = {
   },
 
   logout() {
+    const sesion = this.getSesionActual()
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(STORAGE_KEY)
       }
     } catch (err) {
       console.error('Error al remover sesión:', err)
+    }
+
+    // Notificar cierre de sesión para auditoría en segundo plano si existe token JWT
+    if (sesion?.token && typeof fetch === 'function') {
+      apiClient
+        .post('/auth/logout', undefined, {
+          auth: false,
+          headers: { Authorization: `Bearer ${sesion.token}` },
+          timeoutMs: 3000,
+        })
+        .catch(() => {})
     }
   },
 }

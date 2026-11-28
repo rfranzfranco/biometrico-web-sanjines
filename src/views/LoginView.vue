@@ -294,6 +294,7 @@ async function manejarLogin() {
                     id="inputUser"
                     v-model="username"
                     type="text"
+                    autocomplete="username"
                     class="form-control border-start-0 rounded-end-3 py-2"
                     placeholder="Ej. docente, secretaria, directora, admin"
                     :disabled="cargando"
@@ -315,6 +316,7 @@ async function manejarLogin() {
                     id="inputPass"
                     v-model="password"
                     :type="passwordVisible ? 'text' : 'password'"
+                    autocomplete="current-password"
                     class="form-control border-start-0 border-end-0 py-2"
                     placeholder="••••••••"
                     :disabled="cargando"
@@ -326,7 +328,7 @@ async function manejarLogin() {
                       class="input-group-text bg-body-tertiary text-secondary border-start-0 rounded-end-3 cursor-pointer"
                       @click="togglePasswordVisibility"
                       :title="passwordVisible ? 'Ocultar contraseña' : 'Ver contraseña'"
-                      tabindex="-1"
+                      :aria-label="passwordVisible ? 'Ocultar contraseña' : 'Ver contraseña'"
                     >
                       <component :is="passwordVisible ? EyeOffIcon : EyeIcon" :size="17" />
                     </button>

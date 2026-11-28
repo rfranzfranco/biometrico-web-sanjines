@@ -131,9 +131,20 @@ export const usePersonalStore = defineStore('personal', {
       this.isLoading = true
       this.errorMessage = null
       try {
-        await personalService.eliminar(id)
+        const res = await personalService.eliminar(id)
+        if (res?.modo === 'baja_logica') {
+          const index = this.personalList.findIndex((p) => p.id_personal === Number(id))
+          if (index !== -1) {
+            if (res.personal) {
+              this.personalList[index] = res.personal
+            } else {
+              this.personalList[index].estado_laboral = 'Baja Lógica'
+            }
+          }
+          return { success: true, modo: 'baja_logica' }
+        }
         this.personalList = this.personalList.filter((p) => p.id_personal !== Number(id))
-        return { success: true }
+        return { success: true, modo: 'eliminado' }
       } catch (err) {
         this.errorMessage = err.message || 'Error al dar de baja al funcionario.'
         return { success: false, error: this.errorMessage }

@@ -220,6 +220,10 @@ async function onGuardarPersonal() {
     errorValidacion.value = 'El número de Cédula de Identidad (CI) es obligatorio.'
     return
   }
+  if (!formPersonal.value.rda.trim()) {
+    errorValidacion.value = 'El código RDA del funcionario es obligatorio.'
+    return
+  }
 
   const res = await personalStore.guardarPersonal(formPersonal.value)
   if (res.success) {
@@ -235,7 +239,11 @@ async function onEliminarPersonalConfirmado() {
   const id = funcionarioSeleccionado.value.id_personal
   const res = await personalStore.eliminarPersonal(id)
   if (res.success) {
-    mostrarToast('Funcionario y cuenta vinculada dados de baja del sistema.')
+    mostrarToast(
+      res.modo === 'baja_logica'
+        ? 'Baja lógica aplicada al funcionario preservando su historial.'
+        : 'Funcionario y cuenta vinculada dados de baja del sistema.',
+    )
     cerrarModales()
   } else {
     mostrarToast(res.error || 'No se pudo eliminar el registro.', 'error')
@@ -363,6 +371,7 @@ async function onEliminarPersonalConfirmado() {
           <select v-model="personalStore.filtroEstado" class="form-select form-select-sm">
             <option value="Todos">Todos los estados</option>
             <option value="Activo">Solo Activos</option>
+            <option value="Licencia">En Licencia</option>
             <option value="Baja Lógica">De Baja</option>
           </select>
         </div>
@@ -390,7 +399,29 @@ async function onEliminarPersonalConfirmado() {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="personalStore.personalFiltrado.length === 0">
+            <tr v-if="personalStore.errorMessage && personalStore.personalList.length === 0">
+              <td colspan="7" class="text-center py-5">
+                <div class="alert alert-danger d-inline-flex flex-column align-items-center gap-2 mb-0 px-4 py-3" role="alert">
+                  <span class="fw-semibold small">{{ personalStore.errorMessage }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    @click="personalStore.cargarPersonal()"
+                  >
+                    Reintentar conexión
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-else-if="personalStore.isLoading && personalStore.personalList.length === 0">
+              <td colspan="7" class="text-center py-5 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="small fw-semibold">Cargando nómina desde MySQL...</span>
+              </td>
+            </tr>
+
+            <tr v-else-if="personalStore.personalFiltrado.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary">
                 <UsersIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron funcionarios con los filtros indicados.</p>
@@ -566,8 +597,8 @@ async function onEliminarPersonalConfirmado() {
                   <input v-model="formPersonal.ci" type="text" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-md-4">
-                  <label class="form-label small fw-bold text-secondary">RDA (Ministerio)</label>
-                  <input v-model="formPersonal.rda" type="text" class="form-control form-control-sm" />
+                  <label class="form-label small fw-bold text-secondary">RDA (Ministerio) *</label>
+                  <input v-model="formPersonal.rda" type="text" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-md-4">
                   <label class="form-label small fw-bold text-secondary">Celular de Contacto</label>
@@ -634,7 +665,13 @@ async function onEliminarPersonalConfirmado() {
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
               Cancelar
             </button>
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" @click="onGuardarPersonal">
+            <button
+              type="button"
+              class="btn btn-sm btn-primary rounded-pill px-4"
+              :disabled="personalStore.isLoading"
+              @click="onGuardarPersonal"
+            >
+              <span v-if="personalStore.isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
               {{ esModoEdicion ? 'Guardar Cambios' : 'Registrar Funcionario' }}
             </button>
           </div>

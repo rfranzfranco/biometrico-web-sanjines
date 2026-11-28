@@ -80,12 +80,25 @@ export const useAuthStore = defineStore('auth', () => {
 
   function actualizarPerfilSeguridad({ celular = '' } = {}) {
     if (!user.value) return false
-    user.value.celular = String(celular).trim()
+    const limpio = String(celular).trim()
+    user.value.celular = limpio
+    if (user.value.personal) {
+      user.value.personal.celular = limpio
+    }
     if (token.value) {
       authService.guardarSesion({
         token: token.value,
         usuario: user.value,
       })
+      // Persistir en MySQL cuando existe un JWT real (3 segmentos separados por punto)
+      if (String(token.value).split('.').length === 3) {
+        authService
+          .actualizarPerfil({ celular: limpio })
+          .then((usuarioActualizado) => {
+            user.value = usuarioActualizado
+          })
+          .catch(() => {})
+      }
     }
     return true
   }

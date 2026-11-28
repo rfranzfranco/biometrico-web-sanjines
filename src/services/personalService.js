@@ -1,6 +1,7 @@
 import { Personal } from '../models/Personal.js'
 import { cargoService } from './cargoService.js'
 import { huellaService } from './huellaService.js'
+import { apiClient } from '../utils/apiClient.js'
 import {
   mockPersonal,
   mockUsuarios,
@@ -8,6 +9,7 @@ import {
   mockAsignaciones,
 } from '../data/mockData.js'
 
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const STORAGE_KEY = 'biocheck_personal_data'
 const STORAGE_KEY_USUARIOS = 'biocheck_usuarios_data'
 const STORAGE_KEY_HUELLAS = 'biocheck_huellas_data'
@@ -30,15 +32,13 @@ function cascadearBajaEnColeccion(storageKey, semillaDefecto, idPersonalNum) {
   }
 }
 
-function cargarDatosPersistidos() {
+function cargarDatosTest() {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const guardado = window.localStorage.getItem(STORAGE_KEY)
       if (guardado) {
         const arr = JSON.parse(guardado)
-        if (Array.isArray(arr) && arr.length > 0) {
-          return arr
-        }
+        if (Array.isArray(arr) && arr.length > 0) return arr
       }
     }
   } catch (e) {
@@ -47,7 +47,7 @@ function cargarDatosPersistidos() {
   return [...mockPersonal]
 }
 
-function guardarDatos(lista) {
+function guardarDatosTest(lista) {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lista))
@@ -58,9 +58,15 @@ function guardarDatos(lista) {
 }
 
 export const personalService = {
-  async listar() {
+  async listar(filtros = null) {
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.get('/personal', { query: filtros })
+      const lista = Array.isArray(resp?.data) ? resp.data : []
+      return lista.map((item) => new Personal(item))
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 150))
-    const datos = cargarDatosPersistidos()
+    const datos = cargarDatosTest()
     return datos.map((item) => {
       const cargo = cargoService.obtenerPorId(item.id_cargo)
       return new Personal({ ...item, cargo })
@@ -68,8 +74,13 @@ export const personalService = {
   },
 
   async obtenerPorId(id) {
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.get(`/personal/${Number(id)}`)
+      return resp?.data ? new Personal(resp.data) : null
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 80))
-    const datos = cargarDatosPersistidos()
+    const datos = cargarDatosTest()
     const encontrado = datos.find((p) => p.id_personal === Number(id))
     if (!encontrado) return null
     const cargo = cargoService.obtenerPorId(encontrado.id_cargo)
@@ -78,16 +89,19 @@ export const personalService = {
   },
 
   async crear(nuevoPersonal) {
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    const datos = cargarDatosPersistidos()
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.post('/personal', nuevoPersonal)
+      return new Personal(resp.data)
+    }
 
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    const datos = cargarDatosTest()
     const ciNorm = String(nuevoPersonal.ci || '').trim()
     const rdaNorm = String(nuevoPersonal.rda || '').trim()
 
     if (datos.some((p) => String(p.ci).trim() === ciNorm)) {
       throw new Error(`La Cédula de Identidad "${ciNorm}" ya se encuentra registrada en el sistema.`)
     }
-
     if (datos.some((p) => String(p.rda).trim() === rdaNorm)) {
       throw new Error(`El código RDA "${rdaNorm}" ya se encuentra registrado para otro funcionario.`)
     }
@@ -97,7 +111,7 @@ export const personalService = {
       ...nuevoPersonal,
       id_personal: maxId + 1,
       id_cargo: Number(nuevoPersonal.id_cargo || 2),
-      servicio: '40112',
+      servicio: nuevoPersonal.servicio || '40112',
       ci: ciNorm,
       rda: rdaNorm,
       nombres: String(nuevoPersonal.nombres || '').trim(),
@@ -118,28 +132,29 @@ export const personalService = {
     }
 
     datos.push(registro)
-    guardarDatos(datos)
-
+    guardarDatosTest(datos)
     const cargo = cargoService.obtenerPorId(registro.id_cargo)
     return new Personal({ ...registro, cargo })
   },
 
   async actualizar(id, datosActualizados) {
-    await new Promise((resolve) => setTimeout(resolve, 180))
-    const datos = cargarDatosPersistidos()
-    const index = datos.findIndex((p) => p.id_personal === Number(id))
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.put(`/personal/${Number(id)}`, datosActualizados)
+      return new Personal(resp.data)
+    }
 
+    await new Promise((resolve) => setTimeout(resolve, 180))
+    const datos = cargarDatosTest()
+    const index = datos.findIndex((p) => p.id_personal === Number(id))
     if (index === -1) {
       throw new Error('No se encontró el funcionario para actualizar.')
     }
 
-    const ciNorm = String(datosActualizados.ci || '').trim()
-    const rdaNorm = String(datosActualizados.rda || '').trim()
-
+    const ciNorm = String(datosActualizados.ci || datos[index].ci || '').trim()
+    const rdaNorm = String(datosActualizados.rda || datos[index].rda || '').trim()
     if (datos.some((p) => p.id_personal !== Number(id) && String(p.ci).trim() === ciNorm)) {
       throw new Error(`La Cédula de Identidad "${ciNorm}" ya pertenece a otro funcionario.`)
     }
-
     if (datos.some((p) => p.id_personal !== Number(id) && String(p.rda).trim() === rdaNorm)) {
       throw new Error(`El código RDA "${rdaNorm}" ya pertenece a otro funcionario.`)
     }
@@ -151,47 +166,59 @@ export const personalService = {
       ci: ciNorm,
       rda: rdaNorm,
     }
-
     datos[index] = actualizado
-    guardarDatos(datos)
-
+    guardarDatosTest(datos)
     const cargo = cargoService.obtenerPorId(actualizado.id_cargo)
     return new Personal({ ...actualizado, cargo })
   },
 
   async actualizarConteoHuellas(id, totalHuellas) {
-    const datos = cargarDatosPersistidos()
+    if (!ES_ENTORNO_TEST) {
+      // En modo API real, el conteo de huellas se calcula directamente desde MySQL
+      return
+    }
+    const datos = cargarDatosTest()
     const index = datos.findIndex((p) => p.id_personal === Number(id))
     if (index !== -1) {
       datos[index].huellas = Number(totalHuellas)
       datos[index].tiene_huella = Number(totalHuellas) > 0
-      guardarDatos(datos)
+      guardarDatosTest(datos)
     }
   },
 
   async cambiarEstado(id, nuevoEstado) {
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.patch(`/personal/${Number(id)}/estado`, {
+        estado_laboral: nuevoEstado,
+      })
+      return new Personal(resp.data)
+    }
     return this.actualizar(id, { estado_laboral: nuevoEstado })
   },
 
   async eliminar(id) {
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.delete(`/personal/${Number(id)}`)
+      return {
+        success: true,
+        modo: resp?.modo || 'baja_logica',
+        personal: resp?.data ? new Personal(resp.data) : null,
+        usuariosEliminados: resp?.usuariosInactivados || 0,
+      }
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 150))
-    const datos = cargarDatosPersistidos()
+    const datos = cargarDatosTest()
     const idNum = Number(id)
     const index = datos.findIndex((p) => Number(p.id_personal) === idNum)
-
     if (index === -1) {
       throw new Error('No se encontró el funcionario a eliminar.')
     }
 
     datos.splice(index, 1)
-    guardarDatos(datos)
+    guardarDatosTest(datos)
 
-    // Integridad referencial en cascada: dar de baja usuario, huellas y horario vinculados
-    const usuariosEliminados = cascadearBajaEnColeccion(
-      STORAGE_KEY_USUARIOS,
-      mockUsuarios,
-      idNum,
-    )
+    const usuariosEliminados = cascadearBajaEnColeccion(STORAGE_KEY_USUARIOS, mockUsuarios, idNum)
     cascadearBajaEnColeccion(STORAGE_KEY_HUELLAS, mockHuellas, idNum)
     cascadearBajaEnColeccion(STORAGE_KEY_ASIGNACIONES, mockAsignaciones, idNum)
 
