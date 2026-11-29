@@ -5,29 +5,34 @@ import { apiClient } from '../utils/apiClient.js'
 import {
   mockPersonal,
   mockUsuarios,
-  mockHuellas,
   mockAsignaciones,
 } from '../data/mockData.js'
 
 const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const STORAGE_KEY = 'biocheck_personal_data'
 const STORAGE_KEY_USUARIOS = 'biocheck_usuarios_data'
-const STORAGE_KEY_HUELLAS = 'biocheck_huellas_data'
 const STORAGE_KEY_ASIGNACIONES = 'biocheck_asignaciones_data'
 
-function cascadearBajaEnColeccion(storageKey, semillaDefecto, idPersonalNum) {
+function inactivarVinculadosEnColeccion(storageKey, semillaDefecto, idPersonalNum) {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return 0
     const raw = window.localStorage.getItem(storageKey)
     const base = raw ? JSON.parse(raw) : [...semillaDefecto]
     if (!Array.isArray(base)) return 0
-    const filtrados = base.filter((item) => Number(item.id_personal) !== idPersonalNum)
-    if (filtrados.length !== base.length || raw) {
-      window.localStorage.setItem(storageKey, JSON.stringify(filtrados))
+    let afectados = 0
+    const actualizados = base.map((item) => {
+      if (Number(item.id_personal) === idPersonalNum && item.estado !== 'Inactivo') {
+        afectados += 1
+        return { ...item, estado: 'Inactivo' }
+      }
+      return item
+    })
+    if (afectados > 0 || raw) {
+      window.localStorage.setItem(storageKey, JSON.stringify(actualizados))
     }
-    return base.length - filtrados.length
+    return afectados
   } catch (e) {
-    console.error(`Error al limpiar registros vinculados en ${storageKey}:`, e)
+    console.error(`Error al inactivar registros vinculados en ${storageKey}:`, e)
     return 0
   }
 }
@@ -55,6 +60,13 @@ function guardarDatosTest(lista) {
   } catch (e) {
     console.error('Error al persistir personal en localStorage:', e)
   }
+}
+
+function resolverCargaHoraria(valor, cargo) {
+  if (cargo?.esAdministrativo()) return null
+  if (valor === null || valor === undefined || valor === '') return null
+  const num = Number(valor)
+  return Number.isFinite(num) ? num : null
 }
 
 export const personalService = {
@@ -106,11 +118,13 @@ export const personalService = {
       throw new Error(`El código RDA "${rdaNorm}" ya se encuentra registrado para otro funcionario.`)
     }
 
+    const idCargo = Number(nuevoPersonal.id_cargo || 2)
+    const cargo = cargoService.obtenerPorId(idCargo)
     const maxId = datos.reduce((max, p) => Math.max(max, p.id_personal || 0), 0)
     const registro = {
       ...nuevoPersonal,
       id_personal: maxId + 1,
-      id_cargo: Number(nuevoPersonal.id_cargo || 2),
+      id_cargo: idCargo,
       servicio: nuevoPersonal.servicio || '40112',
       ci: ciNorm,
       rda: rdaNorm,
@@ -124,8 +138,11 @@ export const personalService = {
       anos_servicio: Number(nuevoPersonal.anos_servicio || 0),
       nivel: String(nuevoPersonal.nivel || 'Primario'),
       asignatura_grado: String(nuevoPersonal.asignatura_grado || '').trim(),
-      item: nuevoPersonal.item ? Number(nuevoPersonal.item) : null,
-      carga_horaria: Number(nuevoPersonal.carga_horaria || 88),
+      item:
+        nuevoPersonal.item !== null && nuevoPersonal.item !== undefined && nuevoPersonal.item !== ''
+          ? Number(nuevoPersonal.item)
+          : null,
+      carga_horaria: resolverCargaHoraria(nuevoPersonal.carga_horaria, cargo),
       estado_laboral: String(nuevoPersonal.estado_laboral || 'Activo'),
       huellas: 0,
       tiene_huella: false,
@@ -133,7 +150,6 @@ export const personalService = {
 
     datos.push(registro)
     guardarDatosTest(datos)
-    const cargo = cargoService.obtenerPorId(registro.id_cargo)
     return new Personal({ ...registro, cargo })
   },
 
@@ -150,8 +166,8 @@ export const personalService = {
       throw new Error('No se encontró el funcionario para actualizar.')
     }
 
-    const ciNorm = String(datosActualizados.ci || datos[index].ci || '').trim()
-    const rdaNorm = String(datosActualizados.rda || datos[index].rda || '').trim()
+    const ciNorm = String(datosActualizados.ci ?? datos[index].ci ?? '').trim()
+    const rdaNorm = String(datosActualizados.rda ?? datos[index].rda ?? '').trim()
     if (datos.some((p) => p.id_personal !== Number(id) && String(p.ci).trim() === ciNorm)) {
       throw new Error(`La Cédula de Identidad "${ciNorm}" ya pertenece a otro funcionario.`)
     }
@@ -159,22 +175,29 @@ export const personalService = {
       throw new Error(`El código RDA "${rdaNorm}" ya pertenece a otro funcionario.`)
     }
 
+    const idCargo = Number(datosActualizados.id_cargo ?? datos[index].id_cargo)
+    const cargo = cargoService.obtenerPorId(idCargo)
+    const cargaInput =
+      datosActualizados.carga_horaria !== undefined
+        ? datosActualizados.carga_horaria
+        : datos[index].carga_horaria
+
     const actualizado = {
       ...datos[index],
       ...datosActualizados,
       id_personal: Number(id),
+      id_cargo: idCargo,
       ci: ciNorm,
       rda: rdaNorm,
+      carga_horaria: resolverCargaHoraria(cargaInput, cargo),
     }
     datos[index] = actualizado
     guardarDatosTest(datos)
-    const cargo = cargoService.obtenerPorId(actualizado.id_cargo)
     return new Personal({ ...actualizado, cargo })
   },
 
   async actualizarConteoHuellas(id, totalHuellas) {
     if (!ES_ENTORNO_TEST) {
-      // En modo API real, el conteo de huellas se calcula directamente desde MySQL
       return
     }
     const datos = cargarDatosTest()
@@ -212,19 +235,33 @@ export const personalService = {
     const idNum = Number(id)
     const index = datos.findIndex((p) => Number(p.id_personal) === idNum)
     if (index === -1) {
-      throw new Error('No se encontró el funcionario a eliminar.')
+      throw new Error('No se encontró el funcionario a dar de baja.')
     }
 
-    datos.splice(index, 1)
+    if (String(datos[index].estado_laboral || '').toLowerCase().includes('baja')) {
+      throw new Error('El funcionario ya se encuentra en estado de Baja Lógica.')
+    }
+
+    // Baja estrictamente lógica (nunca borrado físico)
+    datos[index] = {
+      ...datos[index],
+      estado_laboral: 'Baja Lógica',
+    }
     guardarDatosTest(datos)
 
-    const usuariosEliminados = cascadearBajaEnColeccion(STORAGE_KEY_USUARIOS, mockUsuarios, idNum)
-    cascadearBajaEnColeccion(STORAGE_KEY_HUELLAS, mockHuellas, idNum)
-    cascadearBajaEnColeccion(STORAGE_KEY_ASIGNACIONES, mockAsignaciones, idNum)
+    const usuariosInactivados = inactivarVinculadosEnColeccion(
+      STORAGE_KEY_USUARIOS,
+      mockUsuarios,
+      idNum,
+    )
+    inactivarVinculadosEnColeccion(STORAGE_KEY_ASIGNACIONES, mockAsignaciones, idNum)
 
+    const cargo = cargoService.obtenerPorId(datos[index].id_cargo)
     return {
       success: true,
-      usuariosEliminados,
+      modo: 'baja_logica',
+      personal: new Personal({ ...datos[index], cargo }),
+      usuariosEliminados: usuariosInactivados,
     }
   },
 }

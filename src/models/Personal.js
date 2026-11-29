@@ -22,7 +22,7 @@ export class Personal {
     nivel = 'Primario',
     asignatura_grado = '',
     item = null,
-    carga_horaria = 88,
+    carga_horaria = null,
     estado_laboral = 'Activo',
     tiene_huella = false,
     huellas = 0,
@@ -33,11 +33,11 @@ export class Personal {
       cargo instanceof Cargo
         ? cargo
         : new Cargo(typeof cargo === 'string' ? { nombre_cargo: cargo } : cargo || {})
-    this.servicio = String(servicio)
-    this.ci = String(ci)
-    this.rda = String(rda)
-    this.nombres = String(nombres)
-    this.apellido_paterno = String(apellido_paterno)
+    this.servicio = String(servicio || '40112')
+    this.ci = String(ci || '')
+    this.rda = String(rda || '')
+    this.nombres = String(nombres || '')
+    this.apellido_paterno = String(apellido_paterno || '')
     this.apellido_materno = String(apellido_materno || '')
     this.celular = String(celular || '')
     this.especialidad = String(especialidad || '')
@@ -46,8 +46,24 @@ export class Personal {
     this.anos_servicio = Number(anos_servicio || 0)
     this.nivel = String(nivel || 'Primario')
     this.asignatura_grado = String(asignatura_grado || '')
-    this.item = item !== null ? Number(item) : null
-    this.carga_horaria = Number(carga_horaria || 88)
+    this.item =
+      item !== null && item !== undefined && item !== '' && !Number.isNaN(Number(item))
+        ? Number(item)
+        : null
+
+    const esAdmin = this.cargo?.esAdministrativo() || false
+    if (
+      esAdmin ||
+      carga_horaria === null ||
+      carga_horaria === undefined ||
+      carga_horaria === ''
+    ) {
+      this.carga_horaria = null
+    } else {
+      const parsed = Number(carga_horaria)
+      this.carga_horaria = Number.isFinite(parsed) ? parsed : null
+    }
+
     this.estado_laboral = String(estado_laboral || 'Activo')
     this.huellas = Number(huellas || (tiene_huella ? 1 : 0))
     this.tiene_huella = Boolean(this.huellas > 0)
@@ -71,6 +87,19 @@ export class Personal {
     return this.cargo?.nombre_cargo || 'Personal'
   }
 
+  get textoCargaHoraria() {
+    return this.carga_horaria !== null && this.carga_horaria !== undefined
+      ? `${this.carga_horaria} hrs/mes`
+      : 'No aplica'
+  }
+
+  get varianteEstado() {
+    if (this.estaActivo()) return 'success'
+    if (this.estaEnLicencia()) return 'warning'
+    if (this.esBajaLogica()) return 'danger'
+    return 'secondary'
+  }
+
   esDocente() {
     return this.cargo?.esDocente() || false
   }
@@ -81,5 +110,13 @@ export class Personal {
 
   estaActivo() {
     return this.estado_laboral.toLowerCase() === 'activo'
+  }
+
+  estaEnLicencia() {
+    return this.estado_laboral.toLowerCase() === 'licencia'
+  }
+
+  esBajaLogica() {
+    return this.estado_laboral.toLowerCase().includes('baja')
   }
 }

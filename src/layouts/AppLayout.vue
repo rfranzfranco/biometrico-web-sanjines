@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute, RouterLink, RouterView } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useTheme } from '../composables/useTheme'
+import { biometricoBridgeService } from '../services/biometricoBridgeService'
 import BsModal from '../components/BsModal.vue'
 import {
   AnimateIcon,
@@ -126,6 +127,54 @@ const userInitials = computed(() => {
 })
 
 const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
+
+// Telemetría real del lector USB DigitalPersona U.are.U 4500 vía puente local (puerto 4150)
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
+const bridgeActivo = ref(ES_ENTORNO_TEST)
+const lectorUsbConectado = ref(ES_ENTORNO_TEST)
+let cancelarBridgeLayout = null
+
+const estadoSensorBadge = computed(() => {
+  if (bridgeActivo.value && lectorUsbConectado.value) {
+    return { texto: 'En Línea', bg: '#15803d', dot: '#4ade80', detalle: 'DigitalPersona U.are.U 4500' }
+  }
+  if (bridgeActivo.value) {
+    return { texto: 'Sin Lector', bg: '#b45309', dot: '#fbbf24', detalle: 'Conecte USB U.are.U 4500' }
+  }
+  return { texto: 'En Espera', bg: '#475569', dot: '#94a3b8', detalle: 'Agente USB (puerto 4150)' }
+})
+
+onMounted(async () => {
+  if (ES_ENTORNO_TEST) return
+  cancelarBridgeLayout = biometricoBridgeService.suscribir(({ type, data }) => {
+    if (type === 'bridge_state') {
+      bridgeActivo.value = Boolean(data?.ok)
+      lectorUsbConectado.value = Boolean(data?.lectorConectado)
+    } else if (type === 'reader_status') {
+      bridgeActivo.value = true
+      lectorUsbConectado.value = Boolean(data?.connected)
+    } else if (type === 'bridge_disconnected') {
+      bridgeActivo.value = false
+      lectorUsbConectado.value = false
+    }
+  })
+
+  try {
+    const estado = await biometricoBridgeService.consultarEstado()
+    bridgeActivo.value = Boolean(estado?.ok)
+    lectorUsbConectado.value = Boolean(estado?.lectorConectado)
+  } catch {
+    bridgeActivo.value = false
+    lectorUsbConectado.value = false
+  }
+})
+
+onUnmounted(() => {
+  if (cancelarBridgeLayout) {
+    cancelarBridgeLayout()
+    cancelarBridgeLayout = null
+  }
+})
 </script>
 
 <template>
@@ -476,9 +525,9 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
               <span
                 class="badge rounded-pill text-white fw-semibold"
-                style="background-color: #15803d; font-size: 0.6rem"
+                :style="{ backgroundColor: estadoSensorBadge.bg, fontSize: '0.6rem' }"
               >
-                En Línea
+                {{ estadoSensorBadge.texto }}
               </span>
               <span
                 class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-15 font-monospace"
@@ -491,19 +540,19 @@ const expandido = computed(() => sidebarOpen.value || mobileMenuOpen.value)
           <div class="d-flex align-items-center gap-2 text-white-90" style="font-size: 0.72rem">
             <span
               class="rounded-circle d-inline-block flex-shrink-0"
-              style="width: 7px; height: 7px; background-color: #4ade80"
+              :style="{ width: '7px', height: '7px', backgroundColor: estadoSensorBadge.dot }"
             ></span>
-            <span class="text-truncate fw-medium">Turno Mañana · 07:45 a 12:30</span>
+            <span class="text-truncate fw-medium">{{ estadoSensorBadge.detalle }}</span>
           </div>
         </div>
         <div
           v-else
           class="d-flex flex-column align-items-center gap-1 py-1"
-          title="Sensor Biométrico: En Línea (Turno Mañana) • v1.0"
+          :title="`Sensor Biométrico: ${estadoSensorBadge.texto} (${estadoSensorBadge.detalle}) • v1.0`"
         >
           <span
             class="rounded-circle d-inline-block"
-            style="width: 9px; height: 9px; background-color: #4ade80"
+            :style="{ width: '9px', height: '9px', backgroundColor: estadoSensorBadge.dot }"
           ></span>
           <span class="text-white-75 font-monospace" style="font-size: 0.58rem">v1.0</span>
         </div>

@@ -47,19 +47,19 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     document.body.style.overflow = ''
   })
 
-  it('personalStore y PersonalView completan el enrolamiento en 3 muestras FMD', async () => {
+  it('personalStore y PersonalView completan el enrolamiento en 4 muestras FMD (SDK DigitalPersona)', async () => {
     const authStore = useAuthStore()
     authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
 
     const personalStore = usePersonalStore()
-    const capturaPromesa = personalStore.iniciarCaptura(2)
+    const capturaPromesa = personalStore.iniciarCaptura(3)
     expect(personalStore.pasoCaptura).toBe(1)
 
     await vi.advanceTimersByTimeAsync(1500)
     const res = await capturaPromesa
 
     expect(res.success).toBe(true)
-    expect(personalStore.pasoCaptura).toBe(3)
+    expect(personalStore.pasoCaptura).toBe(4)
     expect(personalStore.capturaCompleta).toBe(true)
 
     const wrapper = mount(PersonalView, { global: { plugins: [pinia] } })
@@ -73,8 +73,113 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     await vi.runAllTimersAsync()
     await flushPromises()
 
-    expect(document.body.textContent).toContain('Iniciar Captura (3 Muestras)')
-  })
+    expect(document.body.textContent).toContain('Iniciar Captura (4 Muestras)')
+    expect(document.body.textContent).toContain('Huellas registradas (')
+
+    // Confirmación inline antes de eliminar una huella registrada
+    const totalAntes = personalStore.totalHuellas
+    expect(totalAntes).toBeGreaterThan(0)
+    const eliminarHuellaBtn = document.body.querySelector('button[title="Eliminar esta huella"]')
+    expect(eliminarHuellaBtn).toBeTruthy()
+    eliminarHuellaBtn.click()
+    await flushPromises()
+
+    // No debe eliminar directamente; debe mostrar el panel de confirmación inline
+    expect(personalStore.totalHuellas).toBe(totalAntes)
+    expect(document.body.textContent).toContain('¿Eliminar la huella de')
+    expect(document.body.textContent).toContain('Sí, eliminar huella')
+
+    // Cancelar conserva la huella intacta
+    const cancelarElimBtn = Array.from(document.body.querySelectorAll('.modal button')).find((b) =>
+      b.textContent?.trim() === 'Cancelar',
+    )
+    expect(cancelarElimBtn).toBeTruthy()
+    cancelarElimBtn.click()
+    await flushPromises()
+    expect(document.body.textContent).not.toContain('Sí, eliminar huella')
+    expect(personalStore.totalHuellas).toBe(totalAntes)
+
+    // Volver a pulsar X y confirmar sí elimina la huella
+    document.body.querySelector('button[title="Eliminar esta huella"]').click()
+    await flushPromises()
+    const confirmarElimBtn = Array.from(document.body.querySelectorAll('.modal button')).find((b) =>
+      b.textContent?.includes('Sí, eliminar huella'),
+    )
+    expect(confirmarElimBtn).toBeTruthy()
+    confirmarElimBtn.click()
+    await vi.runAllTimersAsync()
+    await flushPromises()
+    expect(personalStore.totalHuellas).toBe(totalAntes - 1)
+  }, 15_000)
+
+  it('PersonalView corrige SIE 81230110, carga_horaria null en administrativos, asignatura_grado, catálogos y botón Reactivar en Baja Lógica', async () => {
+    const authStore = useAuthStore()
+    authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
+
+    const wrapper = mount(PersonalView, { global: { plugins: [pinia] } })
+    wrappers.push(wrapper)
+    await vi.runAllTimersAsync()
+    await flushPromises()
+
+    // 1. Verificar Código SIE 81230110 en encabezado y Ficha Laboral de Directora (carga_horaria null -> No aplica)
+    expect(wrapper.text()).toContain('SIE 81230110')
+    const verFichaBtn = wrapper.find('button[title="Ver Ficha Laboral Imprimible"]')
+    await verFichaBtn.trigger('click')
+    await flushPromises()
+    const modalFichaTexto = document.body.querySelector('.modal')?.textContent || ''
+    expect(modalFichaTexto).toContain('Código SIE: 81230110')
+    expect(modalFichaTexto).toContain('Carga Horaria Mensual')
+    expect(modalFichaTexto).toContain('No aplica')
+    expect(modalFichaTexto).toContain('Directora institucionalizada')
+
+    // Cerrar ficha y abrir modal Registrar Funcionario para comprobar selectores cerrados y asignatura_grado
+    const closeBtn = document.body.querySelector('.modal button.btn-close')
+    closeBtn.click()
+    await flushPromises()
+
+    const nuevoBtn = wrapper.findAll('button').find((b) => b.text().includes('Registrar Funcionario'))
+    await nuevoBtn.trigger('click')
+    await flushPromises()
+    const modalCrear = document.body.querySelector('.modal')
+    expect(modalCrear.textContent).toContain('Servicio Educativo / Nivel')
+    expect(modalCrear.textContent).toContain('Asignatura / Grado o Función')
+    expect(modalCrear.querySelector('datalist')).toBeNull()
+    expect(modalCrear.querySelector('optgroup[label="Educación Primaria (MAEP)"]')).toBeTruthy()
+    expect(modalCrear.querySelector('optgroup[label="Funciones Administrativas"]')).toBeTruthy()
+    expect(modalCrear.textContent).toContain('Educación Básica (ED.BASICA)')
+    expect(modalCrear.querySelector('option[value="Licencia"]')).toBeTruthy()
+    modalCrear.querySelector('button.btn-close').click()
+    await flushPromises()
+
+    // 2. Dar de baja lógica al docente #2 y comprobar que el botón del basurero cambia a Reactivar
+    const personalStore = usePersonalStore()
+    const bajaPromesa = personalStore.eliminarPersonal(2)
+    await vi.runAllTimersAsync()
+    const resBaja = await bajaPromesa
+    expect(resBaja.success).toBe(true)
+    await flushPromises()
+
+    const filaDocente2 = wrapper
+      .findAll('tbody tr')
+      .find((tr) => tr.text().includes('Carmen Antonieta'))
+    expect(filaDocente2).toBeTruthy()
+    expect(filaDocente2.text()).toContain('Baja Lógica')
+    expect(filaDocente2.find('button[title="Dar de baja funcionario"]').exists()).toBe(false)
+    const reactivarBtn = filaDocente2.find('button[title="Reactivar funcionario"]')
+    expect(reactivarBtn.exists()).toBe(true)
+
+    // 3. Reactivar desde el botón y verificar retorno a estado Activo
+    await reactivarBtn.trigger('click')
+    await flushPromises()
+    const confirmarReactivarBtn = Array.from(document.body.querySelectorAll('.modal button')).find(
+      (b) => b.textContent?.includes('Confirmar Reactivación'),
+    )
+    expect(confirmarReactivarBtn).toBeTruthy()
+    confirmarReactivarBtn.click()
+    await vi.runAllTimersAsync()
+    await flushPromises()
+    expect(filaDocente2.text()).toContain('Activo')
+  }, 15_000)
 
   it('Directora accede a Auditoría en modo lectura sin exportar CSV y entra en Personal/Usuarios solo lectura', async () => {
     const authStore = useAuthStore()
@@ -277,14 +382,18 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     const textoModalEditar = document.body.querySelector('.modal')?.textContent || ''
     expect(textoModalEditar).toContain('Remberto Franco Vega')
 
-    // Ejecutar baja del funcionario y comprobar cascada automática en usuarios
+    // Ejecutar baja lógica del funcionario y comprobar inactivación automática en usuarios (sin DELETE físico)
     const bajaPers = personalService.eliminar(remberto.id_personal)
     await vi.runAllTimersAsync()
-    await bajaPers
+    const resBajaPers = await bajaPers
+    expect(resBajaPers.modo).toBe('baja_logica')
+    expect(resBajaPers.personal.estado_laboral).toBe('Baja Lógica')
 
     const listaFinal = usuarioService.listar()
     await vi.runAllTimersAsync()
     const usuariosRestantes = await listaFinal
-    expect(usuariosRestantes.some((u) => u.nombre_usuario === 'remberto.franco')).toBe(false)
+    const cuentaRemberto = usuariosRestantes.find((u) => u.nombre_usuario === 'remberto.franco')
+    expect(cuentaRemberto).toBeTruthy()
+    expect(cuentaRemberto.estado).toBe('Inactivo')
   })
 })
