@@ -321,12 +321,12 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(encontrado.estadoHorarioTexto).toBe('Pendiente')
   })
 
-  it('Dar de baja un funcionario elimina su usuario en cascada, UsuariosView permite baja directa y muestra nombre completo al editar', async () => {
+  it('Baja estrictamente lógica en usuarios y personal, botón Reactivar en cuentas inactivas y nombre completo al editar', async () => {
     const authStore = useAuthStore()
     authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
     const usuarioStore = useUsuarioStore()
 
-    // 1. Dar de baja a un usuario directamente desde Gestión de Usuarios
+    // 1. Dar de baja lógica a un usuario directamente desde Gestión de Usuarios
     const cargaU = usuarioStore.cargarUsuarios()
     await vi.runAllTimersAsync()
     await cargaU
@@ -336,14 +336,23 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     await vi.runAllTimersAsync()
     const resBajaDirecta = await bajaDirecta
     expect(resBajaDirecta.success).toBe(true)
-    expect(usuarioStore.usuariosList.some((u) => u.id_usuario === 4)).toBe(false)
+    expect(resBajaDirecta.modo).toBe('baja_logica')
 
-    // No permitir auto-baja de la sesión activa
+    // La cuenta permanece en lista con estado 'Inactivo' (sin DELETE físico)
+    const usr4 = usuarioStore.usuariosList.find((u) => u.id_usuario === 4)
+    expect(usr4).toBeTruthy()
+    expect(usr4.estaInactivo()).toBe(true)
+
+    // No permitir volver a dar de baja una cuenta ya inactiva ni auto-baja de sesión activa
+    const dobleBaja = usuarioStore.eliminarUsuario(4, authStore.user.id_usuario)
+    await vi.runAllTimersAsync()
+    expect((await dobleBaja).success).toBe(false)
+
     const autoBaja = usuarioStore.eliminarUsuario(3, authStore.user.id_usuario)
     await vi.runAllTimersAsync()
     expect((await autoBaja).success).toBe(false)
 
-    // 2. Dar de baja a un docente en personalService debe eliminar automáticamente su usuario asignado
+    // 2. Crear docente + cuenta 1:1 y verificar UI de UsuariosView (Reactivar en inactivo y Editar)
     const creacionPers = personalService.crear({
       nombres: 'Remberto',
       apellido_paterno: 'Franco',
@@ -367,12 +376,32 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(usrRemberto.success).toBe(true)
     expect(usrRemberto.usuario.personal.nombreCompleto).toContain('Remberto Franco')
 
-    // Verificar en UsuariosView que Editar muestra el nombre del funcionario (no remberto.franco)
     const uView = mount(UsuariosView, { global: { plugins: [pinia] } })
     wrappers.push(uView)
     await vi.runAllTimersAsync()
     await flushPromises()
 
+    // Comprobar que la fila inactiva (#4, docente) muestra botón Reactivar en lugar de Dar de baja
+    const filaInactiva = uView.findAll('tbody tr').find((tr) => tr.text().includes('docente'))
+    expect(filaInactiva).toBeTruthy()
+    expect(filaInactiva.text()).toContain('Inactivo')
+    expect(filaInactiva.find('button[title="Dar de baja cuenta"]').exists()).toBe(false)
+    const reactivarCuentaBtn = filaInactiva.find('button[title="Reactivar cuenta"]')
+    expect(reactivarCuentaBtn.exists()).toBe(true)
+
+    // Reactivar cuenta desde la UI
+    await reactivarCuentaBtn.trigger('click')
+    await flushPromises()
+    const confirmarReactivarUsr = Array.from(document.body.querySelectorAll('.modal button')).find(
+      (b) => b.textContent?.includes('Confirmar Reactivación'),
+    )
+    expect(confirmarReactivarUsr).toBeTruthy()
+    confirmarReactivarUsr.click()
+    await vi.runAllTimersAsync()
+    await flushPromises()
+    expect(filaInactiva.text()).toContain('Activo')
+
+    // Verificar en UsuariosView que Editar muestra el nombre completo del funcionario
     const filaRemberto = uView
       .findAll('tbody tr')
       .find((tr) => tr.text().includes('remberto.franco'))
@@ -395,5 +424,5 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     const cuentaRemberto = usuariosRestantes.find((u) => u.nombre_usuario === 'remberto.franco')
     expect(cuentaRemberto).toBeTruthy()
     expect(cuentaRemberto.estado).toBe('Inactivo')
-  })
+  }, 15_000)
 })

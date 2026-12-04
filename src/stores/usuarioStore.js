@@ -1,9 +1,11 @@
 import { defineStore } from 'pinia'
 import { usuarioService } from '../services/usuarioService.js'
+import { rolService } from '../services/rolService.js'
 
 export const useUsuarioStore = defineStore('usuario', {
   state: () => ({
     usuariosList: [],
+    roles: [],
     isLoading: false,
     errorMessage: null,
     filtroTexto: '',
@@ -40,6 +42,7 @@ export const useUsuarioStore = defineStore('usuario', {
     totalUsuarios: (state) => state.usuariosList.length,
     totalActivos: (state) => state.usuariosList.filter((u) => u.estaActivo()).length,
     totalSuspendidos: (state) => state.usuariosList.filter((u) => u.estaSuspendido()).length,
+    totalInactivos: (state) => state.usuariosList.filter((u) => u.estaInactivo()).length,
   },
 
   actions: {
@@ -52,6 +55,14 @@ export const useUsuarioStore = defineStore('usuario', {
         this.errorMessage = err.message || 'Error al obtener la lista de usuarios.'
       } finally {
         this.isLoading = false
+      }
+    },
+
+    async cargarRoles() {
+      try {
+        this.roles = await rolService.listar()
+      } catch (err) {
+        this.errorMessage = err.message || 'Error al cargar el catálogo de roles.'
       }
     },
 
@@ -84,7 +95,6 @@ export const useUsuarioStore = defineStore('usuario', {
       this.errorMessage = null
       try {
         await usuarioService.resetearClave(id, nuevaClave)
-        await this.cargarUsuarios()
         return { success: true }
       } catch (err) {
         this.errorMessage = err.message || 'Error al restablecer la contraseña.'
@@ -103,7 +113,7 @@ export const useUsuarioStore = defineStore('usuario', {
         if (index !== -1) {
           this.usuariosList[index] = actualizado
         }
-        return { success: true }
+        return { success: true, usuario: actualizado }
       } catch (err) {
         this.errorMessage = err.message || 'Error al cambiar estado de la cuenta.'
         return { success: false, error: this.errorMessage }
@@ -112,13 +122,24 @@ export const useUsuarioStore = defineStore('usuario', {
       }
     },
 
+    async reactivarUsuario(id) {
+      return this.cambiarEstado(id, 'Activo')
+    },
+
     async eliminarUsuario(id, idUsuarioEnSesion) {
       this.isLoading = true
       this.errorMessage = null
       try {
-        await usuarioService.eliminar(id, idUsuarioEnSesion)
-        this.usuariosList = this.usuariosList.filter((u) => Number(u.id_usuario) !== Number(id))
-        return { success: true }
+        const res = await usuarioService.eliminar(id, idUsuarioEnSesion)
+        const index = this.usuariosList.findIndex((u) => Number(u.id_usuario) === Number(id))
+        if (index !== -1) {
+          if (res?.usuario) {
+            this.usuariosList[index] = res.usuario
+          } else {
+            this.usuariosList[index].estado = 'Inactivo'
+          }
+        }
+        return { success: true, modo: res?.modo || 'baja_logica', usuario: res?.usuario || null }
       } catch (err) {
         this.errorMessage = err.message || 'Error al dar de baja la cuenta de usuario.'
         return { success: false, error: this.errorMessage }

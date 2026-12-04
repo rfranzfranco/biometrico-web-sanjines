@@ -66,11 +66,22 @@ export class Usuario {
     return this.rol?.nombre_rol || 'Usuario'
   }
 
+  get varianteEstado() {
+    if (this.estaActivo()) return 'success'
+    if (this.estaSuspendido()) return 'warning'
+    if (this.estaInactivo()) return 'danger'
+    return 'secondary'
+  }
+
   estaActivo() {
     return this.estado.toLowerCase() === 'activo'
   }
 
   estaSuspendido() {
     return this.estado.toLowerCase() === 'suspendido'
+  }
+
+  estaInactivo() {
+    return this.estado.toLowerCase() === 'inactivo'
   }
 }

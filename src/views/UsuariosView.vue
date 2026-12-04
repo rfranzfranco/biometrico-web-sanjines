@@ -8,36 +8,43 @@ import { usePersonalStore } from '../stores/personalStore'
 import { useAuthStore } from '../stores/authStore'
 import {
   AnimateIcon,
+  EyeIcon,
+  EyeOffIcon,
   KeyRoundIcon,
   PencilIcon,
+  RefreshCwIcon,
   SearchIcon,
   ShieldCheckIcon,
   Trash2Icon,
   UserCogIcon,
   UserIcon,
   UserPlusIcon,
+  XIcon,
 } from '../components/animate-ui/icons'
 
 const usuarioStore = useUsuarioStore()
 const personalStore = usePersonalStore()
 const authStore = useAuthStore()
 const esModoLectura = computed(() => authStore.isDirectora)
+const rolesDisponibles = computed(() => usuarioStore.roles)
 
 const modalCrearAbierto = ref(false)
 const modalEditarAbierto = ref(false)
 const modalResetClaveAbierto = ref(false)
 const modalEstadoAbierto = ref(false)
 const modalEliminarAbierto = ref(false)
+const modalReactivarAbierto = ref(false)
 
 const usuarioSeleccionado = ref(null)
 const nuevaClaveInput = ref('')
 const confirmarClaveInput = ref('')
+const mostrarClaveCrear = ref(false)
+const mostrarClaveReset = ref(false)
 const errorValidacion = ref('')
-
 
 const { mostrarToast } = useToast()
 
-// Formularios
+// Formularios alineados 1:1 con t_usuario
 const formCrear = ref({
   id_personal: '',
   nombre_usuario: '',
@@ -53,23 +60,57 @@ const formEditar = ref({
   estado: 'Activo',
 })
 
-// Funcionarios sin cuenta asignada (relación 1:1)
+// Funcionarios activos o en licencia sin cuenta asignada (relación estricta 1:1)
 const personalDisponible = computed(() => {
-  const idsConCuenta = new Set(usuarioStore.usuariosList.map((u) => u.id_personal))
-  return personalStore.personalList.filter((p) => !idsConCuenta.has(p.id_personal))
+  const idsConCuenta = new Set(usuarioStore.usuariosList.map((u) => Number(u.id_personal)))
+  return personalStore.personalList.filter(
+    (p) => !idsConCuenta.has(Number(p.id_personal)) && !p.esBajaLogica(),
+  )
 })
 
 const claveValida = computed(() => {
   return (
-    nuevaClaveInput.value.length >= 6 &&
-    confirmarClaveInput.value.length >= 6 &&
-    nuevaClaveInput.value === confirmarClaveInput.value
+    nuevaClaveInput.value.trim().length >= 6 &&
+    confirmarClaveInput.value.trim().length >= 6 &&
+    nuevaClaveInput.value.trim() === confirmarClaveInput.value.trim()
   )
 })
 
+const clavesNoCoinciden = computed(() => {
+  return (
+    confirmarClaveInput.value.length > 0 &&
+    nuevaClaveInput.value !== confirmarClaveInput.value
+  )
+})
+
+function esPropiaCuenta(u) {
+  return Number(authStore.currentUser?.id_usuario) === Number(u?.id_usuario)
+}
+
+function normalizarSegmentoUsuario(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+}
+
+function claseBadgeEstado(u) {
+  if (u.estaActivo()) {
+    return 'bg-success bg-opacity-10 text-success border border-success border-opacity-25'
+  }
+  if (u.estaSuspendido()) {
+    return 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25'
+  }
+  return 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25'
+}
+
 onMounted(async () => {
-  await usuarioStore.cargarUsuarios()
-  await personalStore.cargarPersonal()
+  await Promise.all([
+    usuarioStore.cargarUsuarios(),
+    usuarioStore.cargarRoles(),
+    personalStore.cargarPersonal(),
+  ])
 })
 
 function cerrarModales() {
@@ -78,19 +119,23 @@ function cerrarModales() {
   modalResetClaveAbierto.value = false
   modalEstadoAbierto.value = false
   modalEliminarAbierto.value = false
+  modalReactivarAbierto.value = false
   usuarioSeleccionado.value = null
   errorValidacion.value = ''
   nuevaClaveInput.value = ''
   confirmarClaveInput.value = ''
+  mostrarClaveCrear.value = false
+  mostrarClaveReset.value = false
 }
 
 function nombreFuncionarioVinculado(u) {
-  return u?.personal?.nombreCompleto || (u?.nombres ? u.nombreCompleto : 'Funcionario dado de baja')
+  return u?.personal?.nombreCompleto || (u?.nombres ? u.nombreCompleto : 'Funcionario no disponible')
 }
 
 function abrirCrearUsuario() {
   if (esModoLectura.value) return
   errorValidacion.value = ''
+  mostrarClaveCrear.value = false
   const idPersonalInicial = personalDisponible.value[0]?.id_personal || ''
   formCrear.value = {
     id_personal: idPersonalInicial,
@@ -106,32 +151,40 @@ function abrirCrearUsuario() {
 }
 
 function onPersonalSeleccionado(id) {
-  const p = personalStore.personalList.find((x) => x.id_personal === Number(id))
+  const p = personalStore.personalList.find((x) => Number(x.id_personal) === Number(id))
   if (p) {
-    const primerNombre = p.nombres.split(' ')[0].toLowerCase()
-    const primerApellido = p.apellido_paterno.toLowerCase()
-    formCrear.value.nombre_usuario = `${primerNombre}.${primerApellido}`
+    const primerNombre = normalizarSegmentoUsuario(p.nombres.split(' ')[0])
+    const primerApellido = normalizarSegmentoUsuario(p.apellido_paterno)
+    const sugerido = [primerNombre, primerApellido].filter(Boolean).join('.').slice(0, 30)
+    formCrear.value.nombre_usuario = sugerido
     formCrear.value.id_rol = Rol.inferirIdRolPorCargo(p.id_cargo)
   }
 }
 
 async function onGuardarCrear() {
+  errorValidacion.value = ''
+  const usernameLimpio = formCrear.value.nombre_usuario.trim().toLowerCase()
+
   if (!formCrear.value.id_personal) {
     errorValidacion.value = 'Debe seleccionar un funcionario escolar para vincular la cuenta.'
     return
   }
-  if (!formCrear.value.nombre_usuario.trim() || formCrear.value.nombre_usuario.length < 3) {
-    errorValidacion.value = 'El nombre de usuario debe tener al menos 3 caracteres.'
+  if (usernameLimpio.length < 3 || usernameLimpio.length > 30 || /\s/.test(usernameLimpio)) {
+    errorValidacion.value =
+      'El nombre de usuario debe tener entre 3 y 30 caracteres, sin espacios.'
     return
   }
-  if (!formCrear.value.clave || formCrear.value.clave.length < 6) {
+  if (!formCrear.value.clave || formCrear.value.clave.trim().length < 6) {
     errorValidacion.value = 'La contraseña temporal debe tener al menos 6 caracteres.'
     return
   }
 
-  const res = await usuarioStore.guardarUsuario(formCrear.value)
+  const res = await usuarioStore.guardarUsuario({
+    ...formCrear.value,
+    nombre_usuario: usernameLimpio,
+  })
   if (res.success) {
-    mostrarToast('¡Cuenta de usuario creada exitosamente!')
+    mostrarToast('Cuenta de usuario creada exitosamente.')
     cerrarModales()
   } else {
     errorValidacion.value = res.error || 'Ocurrió un error al crear la cuenta.'
@@ -152,25 +205,38 @@ function abrirEditarUsuario(u) {
 }
 
 async function onGuardarEditar() {
-  const res = await usuarioStore.guardarUsuario(formEditar.value)
+  errorValidacion.value = ''
+  const usernameLimpio = formEditar.value.nombre_usuario.trim().toLowerCase()
+  if (usernameLimpio.length < 3 || usernameLimpio.length > 30 || /\s/.test(usernameLimpio)) {
+    errorValidacion.value =
+      'El nombre de usuario debe tener entre 3 y 30 caracteres, sin espacios.'
+    return
+  }
+
+  const res = await usuarioStore.guardarUsuario({
+    ...formEditar.value,
+    nombre_usuario: usernameLimpio,
+  })
   if (res.success) {
-    mostrarToast('Cuenta de usuario actualizada.')
+    mostrarToast('Cuenta de usuario actualizada correctamente.')
     cerrarModales()
   } else {
-    errorValidacion.value = res.error || 'Error al actualizar.'
+    errorValidacion.value = res.error || 'Error al actualizar la cuenta.'
   }
 }
 
 function abrirResetClave(u) {
-  if (esModoLectura.value) return
+  if (esModoLectura.value || u.estaInactivo()) return
   usuarioSeleccionado.value = u
   nuevaClaveInput.value = ''
   confirmarClaveInput.value = ''
+  mostrarClaveReset.value = false
   errorValidacion.value = ''
   modalResetClaveAbierto.value = true
 }
 
 async function onConfirmarResetClave() {
+  errorValidacion.value = ''
   if (!claveValida.value) {
     errorValidacion.value = 'Las contraseñas deben coincidir y tener al menos 6 caracteres.'
     return
@@ -178,10 +244,10 @@ async function onConfirmarResetClave() {
 
   const res = await usuarioStore.resetearClave(
     usuarioSeleccionado.value.id_usuario,
-    nuevaClaveInput.value,
+    nuevaClaveInput.value.trim(),
   )
   if (res.success) {
-    mostrarToast('Contraseña restablecida satisfactoriamente.')
+    mostrarToast('Contraseña restablecida correctamente.')
     cerrarModales()
   } else {
     errorValidacion.value = res.error || 'Error al restablecer contraseña.'
@@ -189,8 +255,8 @@ async function onConfirmarResetClave() {
 }
 
 function alternarEstadoUsuario(u) {
-  if (esModoLectura.value) return
-  if (authStore.currentUser?.id_usuario === u.id_usuario) {
+  if (esModoLectura.value || u.estaInactivo()) return
+  if (esPropiaCuenta(u)) {
     mostrarToast('No puede suspender su propia cuenta en sesión.', 'error')
     return
   }
@@ -203,16 +269,20 @@ async function onConfirmarCambioEstado() {
   const nuevoEstado = usuarioSeleccionado.value.estaActivo() ? 'Suspendido' : 'Activo'
   const res = await usuarioStore.cambiarEstado(usuarioSeleccionado.value.id_usuario, nuevoEstado)
   if (res.success) {
-    mostrarToast(`La cuenta ahora está: ${nuevoEstado}.`)
+    mostrarToast(`La cuenta ahora se encuentra en estado: ${nuevoEstado}.`)
     cerrarModales()
   } else {
-    mostrarToast(res.error || 'Error al modificar estado.', 'error')
+    mostrarToast(res.error || 'Error al modificar el estado de la cuenta.', 'error')
   }
 }
 
 function confirmarEliminarUsuario(u) {
   if (esModoLectura.value) return
-  if (Number(authStore.currentUser?.id_usuario) === Number(u.id_usuario)) {
+  if (u.estaInactivo()) {
+    mostrarToast('Esta cuenta ya se encuentra en estado Inactivo (baja lógica).', 'info')
+    return
+  }
+  if (esPropiaCuenta(u)) {
     mostrarToast('No puede dar de baja su propia cuenta en sesión.', 'error')
     return
   }
@@ -227,10 +297,27 @@ async function onConfirmarEliminarUsuario() {
     authStore.currentUser?.id_usuario,
   )
   if (res.success) {
-    mostrarToast('Cuenta de usuario dada de baja del sistema.')
+    mostrarToast('Baja lógica aplicada a la cuenta preservando su historial.')
     cerrarModales()
   } else {
     mostrarToast(res.error || 'Error al dar de baja la cuenta.', 'error')
+  }
+}
+
+function confirmarReactivarUsuario(u) {
+  if (esModoLectura.value || !u.estaInactivo()) return
+  usuarioSeleccionado.value = u
+  modalReactivarAbierto.value = true
+}
+
+async function onConfirmarReactivarUsuario() {
+  if (!usuarioSeleccionado.value) return
+  const res = await usuarioStore.reactivarUsuario(usuarioSeleccionado.value.id_usuario)
+  if (res.success) {
+    mostrarToast('Cuenta de usuario reactivada correctamente.')
+    cerrarModales()
+  } else {
+    mostrarToast(res.error || 'No se pudo reactivar la cuenta.', 'error')
   }
 }
 </script>
@@ -247,14 +334,14 @@ async function onConfirmarEliminarUsuario() {
           </div>
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
-              <span class="badge bg-primary text-uppercase fw-bold" style="font-size: 0.68rem">Reportes y Ajustes</span>
-              <span class="badge bg-body-tertiary text-body border fw-semibold" style="font-size: 0.68rem">Seguridad RBAC</span>
+              <span class="badge bg-primary text-uppercase fw-bold" style="font-size: 0.68rem">Seguridad y Acceso</span>
+              <span class="badge bg-body-tertiary text-body border fw-semibold" style="font-size: 0.68rem">U.E. Sanjinés 1</span>
             </div>
             <h1 class="h4 fw-extrabold tracking-tight mb-1 text-body">
               Gestión de Usuarios
             </h1>
             <p class="text-secondary small mb-0">
-              U.E. José Ignacio de Sanjinés 1 • Asignación estricta 1:1, credenciales criptográficas y permisos.
+              Administración de cuentas de acceso al sistema, roles institucionales y permisos (una cuenta por funcionario).
             </p>
           </div>
         </div>
@@ -276,27 +363,34 @@ async function onConfirmarEliminarUsuario() {
       </div>
     </header>
 
-    <!-- KPIs Rápidos -->
+    <!-- KPIs Rápidos (4 estados reales de t_usuario) -->
     <div class="row g-3">
-      <div class="col-md-4">
+      <div class="col-6 col-lg-3">
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Cuentas Registradas</div>
           <div class="fs-4 fw-bold text-primary">{{ usuarioStore.totalUsuarios }}</div>
-          <small class="text-secondary">Con acceso al sistema web</small>
+          <small class="text-secondary">Total en el sistema</small>
         </div>
       </div>
-      <div class="col-md-4">
+      <div class="col-6 col-lg-3">
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
           <div class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Cuentas Activas</div>
           <div class="fs-4 fw-bold text-success">{{ usuarioStore.totalActivos }}</div>
-          <small class="text-secondary">Operación habilitada</small>
+          <small class="text-secondary">Acceso habilitado</small>
         </div>
       </div>
-      <div class="col-md-4">
+      <div class="col-6 col-lg-3">
         <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
-          <div class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Cuentas Suspendidas</div>
-          <div class="fs-4 fw-bold text-danger">{{ usuarioStore.totalSuspendidos }}</div>
-          <small class="text-secondary">Acceso denegado</small>
+          <div class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Suspendidas</div>
+          <div class="fs-4 fw-bold text-warning-emphasis">{{ usuarioStore.totalSuspendidos }}</div>
+          <small class="text-secondary">Bloqueo temporal</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
+          <div class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Inactivas (Baja)</div>
+          <div class="fs-4 fw-bold text-danger">{{ usuarioStore.totalInactivos }}</div>
+          <small class="text-secondary">Baja lógica aplicada</small>
         </div>
       </div>
     </div>
@@ -304,7 +398,7 @@ async function onConfirmarEliminarUsuario() {
     <!-- 1. BARRA DE BÚSQUEDA Y FILTROS                                            -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body">
       <div class="row g-2 align-items-center">
-        <div class="col-md-6">
+        <div class="col-md-5">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
               <SearchIcon :size="14" />
@@ -315,25 +409,38 @@ async function onConfirmarEliminarUsuario() {
               class="form-control"
               placeholder="Buscar por nombre de usuario, funcionario o CI..."
             />
+            <AnimateIcon v-if="usuarioStore.filtroTexto" animate-on-hover animate-on-tap complete-on-stop as-child>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="usuarioStore.filtroTexto = ''"
+              >
+                <XIcon :size="14" />
+              </button>
+            </AnimateIcon>
           </div>
         </div>
 
         <div class="col-sm-6 col-md-3">
           <select v-model="usuarioStore.filtroRol" class="form-select form-select-sm">
             <option value="Todos">Todos los roles</option>
-            <option value="Directora">Directora</option>
-            <option value="Secretaria">Secretaria</option>
-            <option value="Administrador">Administrador</option>
-            <option value="Docente">Docente</option>
+            <option v-for="r in rolesDisponibles" :key="r.id_rol" :value="r.nombre_rol">
+              {{ r.nombre_rol }}
+            </option>
           </select>
         </div>
 
-        <div class="col-sm-6 col-md-3">
+        <div class="col-sm-6 col-md-2">
           <select v-model="usuarioStore.filtroEstado" class="form-select form-select-sm">
             <option value="Todos">Todos los estados</option>
             <option value="Activo">Activos</option>
             <option value="Suspendido">Suspendidos</option>
+            <option value="Inactivo">Inactivos (Baja)</option>
           </select>
+        </div>
+
+        <div class="col-md-2 text-md-end text-secondary small fw-semibold">
+          {{ usuarioStore.usuariosFiltrados.length }} cuentas
         </div>
       </div>
     </div>
@@ -345,14 +452,36 @@ async function onConfirmarEliminarUsuario() {
           <thead>
             <tr>
               <th scope="col" class="ps-3" style="width: 28%">Nombre de Usuario</th>
-              <th scope="col" style="width: 26%">Funcionario Vinculado</th>
-              <th scope="col" style="width: 16%">Rol Institucional</th>
+              <th scope="col" style="width: 28%">Funcionario Vinculado</th>
+              <th scope="col" style="width: 15%">Rol Institucional</th>
               <th scope="col" style="width: 12%">Estado</th>
-              <th scope="col" class="text-end pe-3" style="width: 18%">Acciones</th>
+              <th scope="col" class="text-end pe-3" style="width: 17%">Acciones</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="usuarioStore.usuariosFiltrados.length === 0">
+            <tr v-if="usuarioStore.errorMessage && usuarioStore.usuariosList.length === 0">
+              <td colspan="5" class="text-center py-5">
+                <div class="alert alert-danger d-inline-flex flex-column align-items-center gap-2 mb-0 px-4 py-3" role="alert">
+                  <span class="fw-semibold small">{{ usuarioStore.errorMessage }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    @click="usuarioStore.cargarUsuarios()"
+                  >
+                    Reintentar conexión
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-else-if="usuarioStore.isLoading && usuarioStore.usuariosList.length === 0">
+              <td colspan="5" class="text-center py-5 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="small fw-semibold">Cargando cuentas de usuario...</span>
+              </td>
+            </tr>
+
+            <tr v-else-if="usuarioStore.usuariosFiltrados.length === 0">
               <td colspan="5" class="text-center py-5 text-secondary">
                 <UserCogIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron cuentas con los criterios indicados.</p>
@@ -362,20 +491,40 @@ async function onConfirmarEliminarUsuario() {
             <tr
               v-for="u in usuarioStore.usuariosFiltrados"
               :key="u.id_usuario"
+              :class="u.estaInactivo() ? 'opacity-75' : ''"
             >
               <!-- Usuario -->
               <td class="ps-3">
                 <div class="d-flex align-items-center gap-3">
                   <div
                     class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold small flex-shrink-0"
-                    :class="u.nombreRol === 'Administrador' ? 'bg-danger' : u.nombreRol === 'Directora' ? 'bg-primary' : 'bg-secondary'"
+                    :class="
+                      u.estaInactivo()
+                        ? 'bg-secondary bg-opacity-75'
+                        : u.nombreRol === 'Administrador'
+                          ? 'bg-danger'
+                          : u.nombreRol === 'Directora'
+                            ? 'bg-primary'
+                            : 'bg-secondary'
+                    "
                     style="width: 34px; height: 34px"
                   >
                     <UserIcon :size="16" />
                   </div>
                   <div>
-                    <span class="d-block font-monospace fw-bold small text-body">{{ u.nombre_usuario }}</span>
-                    <small class="text-secondary" style="font-size: 0.72rem">Último acceso: {{ u.ultimo_acceso || 'Hoy' }}</small>
+                    <span class="d-block font-monospace fw-bold small text-body">
+                      {{ u.nombre_usuario }}
+                      <span
+                        v-if="esPropiaCuenta(u)"
+                        class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle ms-1"
+                        style="font-size: 0.62rem"
+                      >
+                        Sesión actual
+                      </span>
+                    </span>
+                    <small class="text-secondary" style="font-size: 0.72rem">
+                      Último acceso: {{ u.ultimo_acceso || 'Sin registro previo' }}
+                    </small>
                   </div>
                 </div>
               </td>
@@ -409,18 +558,26 @@ async function onConfirmarEliminarUsuario() {
               <!-- Estado -->
               <td>
                 <button
-                  v-if="!esModoLectura"
+                  v-if="!esModoLectura && !u.estaInactivo() && !esPropiaCuenta(u)"
                   class="btn btn-xs rounded-pill border"
-                  :class="u.estaActivo() ? 'btn-outline-success' : 'btn-outline-danger'"
+                  :class="u.estaActivo() ? 'btn-outline-success' : 'btn-outline-warning'"
                   @click="alternarEstadoUsuario(u)"
-                  title="Clic para cambiar estado activo / suspendido"
+                  title="Clic para alternar entre Activo y Suspendido"
                 >
                   {{ u.estado }}
                 </button>
                 <span
                   v-else
-                  class="badge rounded-pill border"
-                  :class="u.estaActivo() ? 'bg-success-subtle text-success-emphasis border-success-subtle' : 'bg-danger-subtle text-danger-emphasis border-danger-subtle'"
+                  class="badge rounded-pill"
+                  :class="claseBadgeEstado(u)"
+                  style="font-size: 0.7rem"
+                  :title="
+                    u.estaInactivo()
+                      ? 'Cuenta en baja lógica — use el botón Reactivar para habilitarla'
+                      : esPropiaCuenta(u)
+                        ? 'Cuenta en sesión activa'
+                        : u.estado
+                  "
                 >
                   {{ u.estado }}
                 </span>
@@ -432,8 +589,13 @@ async function onConfirmarEliminarUsuario() {
                   <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                     <button
                       class="btn btn-outline-warning"
+                      :disabled="u.estaInactivo()"
                       @click="abrirResetClave(u)"
-                      title="Restablecer contraseña"
+                      :title="
+                        u.estaInactivo()
+                          ? 'Reactive la cuenta antes de restablecer la contraseña'
+                          : 'Restablecer contraseña'
+                      "
                     >
                       <KeyRoundIcon :size="15" />
                     </button>
@@ -447,11 +609,38 @@ async function onConfirmarEliminarUsuario() {
                       <PencilIcon :size="15" />
                     </button>
                   </AnimateIcon>
-                  <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+                  <!-- Si la cuenta está Inactiva (Baja Lógica): el botón cambia a Reactivar -->
+                  <AnimateIcon
+                    v-if="u.estaInactivo()"
+                    animate-on-hover
+                    animate-on-tap
+                    complete-on-stop
+                    as-child
+                  >
+                    <button
+                      class="btn btn-outline-success"
+                      @click="confirmarReactivarUsuario(u)"
+                      title="Reactivar cuenta"
+                    >
+                      <RefreshCwIcon :size="15" />
+                    </button>
+                  </AnimateIcon>
+                  <AnimateIcon
+                    v-else
+                    animate-on-hover
+                    animate-on-tap
+                    complete-on-stop
+                    as-child
+                  >
                     <button
                       class="btn btn-outline-danger"
+                      :disabled="esPropiaCuenta(u)"
                       @click="confirmarEliminarUsuario(u)"
-                      title="Dar de baja cuenta"
+                      :title="
+                        esPropiaCuenta(u)
+                          ? 'No puede dar de baja su propia cuenta en sesión activa'
+                          : 'Dar de baja cuenta'
+                      "
                     >
                       <Trash2Icon :size="15" />
                     </button>
@@ -467,241 +656,333 @@ async function onConfirmarEliminarUsuario() {
 
     <!-- MODAL 1: CREAR CUENTA DE USUARIO                                          -->
     <BsModal :model-value="modalCrearAbierto" @update:model-value="cerrarModales()" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
-            <h5 class="modal-title fw-bold text-body">Crear Cuenta de Usuario Institucional</h5>
-            <button type="button" class="btn-close" @click="cerrarModales"></button>
-          </div>
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <h5 class="modal-title fw-bold text-body">Crear Cuenta de Usuario</h5>
+        <button type="button" class="btn-close" @click="cerrarModales"></button>
+      </div>
 
-          <div class="modal-body p-4">
-            <div v-if="errorValidacion" class="alert alert-danger py-2 small mb-3">
-              {{ errorValidacion }}
+      <div class="modal-body p-4">
+        <div v-if="errorValidacion" class="alert alert-danger py-2 small mb-3">
+          {{ errorValidacion }}
+        </div>
+
+        <div v-if="personalDisponible.length === 0" class="alert alert-info py-2 small mb-0">
+          Todos los funcionarios activos ya cuentan con una cuenta asignada.
+        </div>
+
+        <form v-else @submit.prevent="onGuardarCrear">
+          <div class="row g-3">
+            <!-- Funcionario disponible -->
+            <div class="col-12">
+              <label class="form-label small fw-bold text-secondary">Funcionario Escolar (Sin cuenta previa) *</label>
+              <select
+                v-model="formCrear.id_personal"
+                class="form-select form-select-sm"
+                @change="onPersonalSeleccionado($event.target.value)"
+                required
+              >
+                <option value="" disabled>Seleccione funcionario...</option>
+                <option
+                  v-for="p in personalDisponible"
+                  :key="p.id_personal"
+                  :value="p.id_personal"
+                >
+                  {{ p.nombreCompleto }} ({{ p.nombreCargo }} • CI: {{ p.ci }})
+                </option>
+              </select>
             </div>
 
-            <form @submit.prevent="onGuardarCrear">
-              <div class="row g-3">
-                <!-- Funcionario disponible -->
-                <div class="col-12">
-                  <label class="form-label small fw-bold text-secondary">Funcionario Escolar (Sin cuenta previa) *</label>
-                  <select
-                    v-model="formCrear.id_personal"
-                    class="form-select form-select-sm"
-                    @change="onPersonalSeleccionado($event.target.value)"
-                    required
-                  >
-                    <option value="" disabled>Seleccione funcionario...</option>
-                    <option
-                      v-for="p in personalDisponible"
-                      :key="p.id_personal"
-                      :value="p.id_personal"
-                    >
-                      {{ p.nombreCompleto }} ({{ p.nombreCargo }})
-                    </option>
-                  </select>
-                </div>
+            <!-- Username -->
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-secondary">Nombre de Usuario *</label>
+              <input
+                v-model="formCrear.nombre_usuario"
+                type="text"
+                maxlength="30"
+                class="form-control form-control-sm font-monospace"
+                placeholder="ej. juan.perez"
+                required
+              />
+            </div>
 
-                <!-- Username -->
-                <div class="col-md-6">
-                  <label class="form-label small fw-bold text-secondary">Nombre de Usuario *</label>
-                  <input
-                    v-model="formCrear.nombre_usuario"
-                    type="text"
-                    class="form-control form-control-sm font-monospace"
-                    placeholder="ej. juan.perez"
-                    required
-                  />
-                </div>
+            <!-- Rol -->
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-secondary">Rol de Seguridad *</label>
+              <select v-model="formCrear.id_rol" class="form-select form-select-sm">
+                <option v-for="r in rolesDisponibles" :key="r.id_rol" :value="r.id_rol">
+                  {{ r.nombre_rol }}
+                </option>
+              </select>
+            </div>
 
-                <!-- Rol -->
-                <div class="col-md-6">
-                  <label class="form-label small fw-bold text-secondary">Rol de Seguridad *</label>
-                  <select v-model="formCrear.id_rol" class="form-select form-select-sm">
-                    <option :value="1">Directora</option>
-                    <option :value="2">Secretaria</option>
-                    <option :value="3">Administrador</option>
-                    <option :value="4">Docente</option>
-                  </select>
-                </div>
-
-                <!-- Clave temporal -->
-                <div class="col-12">
-                  <label class="form-label small fw-bold text-secondary">Contraseña Temporal *</label>
-                  <input
-                    v-model="formCrear.clave"
-                    type="password"
-                    class="form-control form-control-sm font-monospace"
-                    required
-                  />
-                  <small class="text-secondary" style="font-size: 0.72rem">Predeterminada: admin123 (mínimo 6 caracteres)</small>
-                </div>
+            <!-- Clave temporal -->
+            <div class="col-12">
+              <label class="form-label small fw-bold text-secondary">Contraseña Temporal *</label>
+              <div class="input-group input-group-sm">
+                <input
+                  v-model="formCrear.clave"
+                  :type="mostrarClaveCrear ? 'text' : 'password'"
+                  class="form-control font-monospace"
+                  required
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary d-inline-flex align-items-center"
+                  :title="mostrarClaveCrear ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                  @click="mostrarClaveCrear = !mostrarClaveCrear"
+                >
+                  <EyeOffIcon v-if="mostrarClaveCrear" :size="15" />
+                  <EyeIcon v-else :size="15" />
+                </button>
               </div>
-            </form>
+              <small class="text-secondary" style="font-size: 0.72rem">Predeterminada: admin123 (mínimo 6 caracteres)</small>
+            </div>
           </div>
+        </form>
+      </div>
 
-          <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
-              Cancelar
-            </button>
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" @click="onGuardarCrear">
-              Crear Cuenta
-            </button>
-          </div>
-        </BsModal>
+      <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary rounded-pill px-4 fw-bold"
+          :disabled="usuarioStore.isLoading || personalDisponible.length === 0"
+          @click="onGuardarCrear"
+        >
+          <span v-if="usuarioStore.isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
+          Crear Cuenta
+        </button>
+      </div>
+    </BsModal>
 
     <!-- MODAL 1.5: EDITAR CUENTA DE USUARIO                                       -->
     <BsModal :model-value="modalEditarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
-            <h5 class="modal-title fw-bold text-body">Editar Cuenta de Usuario</h5>
-            <button type="button" class="btn-close" @click="cerrarModales"></button>
-          </div>
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <h5 class="modal-title fw-bold text-body">Editar Cuenta de Usuario</h5>
+        <button type="button" class="btn-close" @click="cerrarModales"></button>
+      </div>
 
-          <div class="modal-body p-4">
-            <div v-if="errorValidacion" class="alert alert-danger py-2 small mb-3">
-              {{ errorValidacion }}
+      <div class="modal-body p-4">
+        <div v-if="errorValidacion" class="alert alert-danger py-2 small mb-3">
+          {{ errorValidacion }}
+        </div>
+
+        <form @submit.prevent="onGuardarEditar">
+          <div class="row g-3">
+            <div class="col-12">
+              <span class="small text-secondary d-block">Funcionario Vinculado:</span>
+              <strong class="text-body fs-6">{{ nombreFuncionarioVinculado(usuarioSeleccionado) }}</strong>
             </div>
 
-            <form @submit.prevent="onGuardarEditar">
-              <div class="row g-3">
-                <div class="col-12">
-                  <span class="small text-secondary d-block">Funcionario Vinculado:</span>
-                  <strong class="text-body fs-6">{{ nombreFuncionarioVinculado(usuarioSeleccionado) }}</strong>
-                </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-secondary">Nombre de Usuario *</label>
+              <input
+                v-model="formEditar.nombre_usuario"
+                type="text"
+                maxlength="30"
+                class="form-control form-control-sm font-monospace"
+                required
+              />
+            </div>
 
-                <div class="col-md-6">
-                  <label class="form-label small fw-bold text-secondary">Nombre de Usuario *</label>
-                  <input
-                    v-model="formEditar.nombre_usuario"
-                    type="text"
-                    class="form-control form-control-sm font-monospace"
-                    required
-                  />
-                </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-secondary">Rol de Seguridad *</label>
+              <select
+                v-model="formEditar.id_rol"
+                class="form-select form-select-sm"
+                :disabled="esPropiaCuenta(usuarioSeleccionado)"
+              >
+                <option v-for="r in rolesDisponibles" :key="r.id_rol" :value="r.id_rol">
+                  {{ r.nombre_rol }}
+                </option>
+              </select>
+            </div>
 
-                <div class="col-md-6">
-                  <label class="form-label small fw-bold text-secondary">Rol de Seguridad *</label>
-                  <select v-model="formEditar.id_rol" class="form-select form-select-sm">
-                    <option :value="1">Directora</option>
-                    <option :value="2">Secretaria</option>
-                    <option :value="3">Administrador</option>
-                    <option :value="4">Docente</option>
-                  </select>
-                </div>
-              </div>
-            </form>
+            <div class="col-12">
+              <label class="form-label small fw-bold text-secondary">Estado de la Cuenta</label>
+              <select
+                v-model="formEditar.estado"
+                class="form-select form-select-sm"
+                :disabled="esPropiaCuenta(usuarioSeleccionado)"
+              >
+                <option value="Activo">Activo</option>
+                <option value="Suspendido">Suspendido</option>
+                <option value="Inactivo">Inactivo (Baja Lógica)</option>
+              </select>
+              <small v-if="esPropiaCuenta(usuarioSeleccionado)" class="text-secondary" style="font-size: 0.72rem">
+                No puede cambiar el rol ni desactivar su propia cuenta en sesión activa.
+              </small>
+            </div>
           </div>
+        </form>
+      </div>
 
-          <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
-              Cancelar
-            </button>
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" @click="onGuardarEditar">
-              Guardar Cambios
-            </button>
-          </div>
-        </BsModal>
+      <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary rounded-pill px-4 fw-bold"
+          :disabled="usuarioStore.isLoading"
+          @click="onGuardarEditar"
+        >
+          <span v-if="usuarioStore.isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
+          Guardar Cambios
+        </button>
+      </div>
+    </BsModal>
 
     <!-- MODAL 2: RESTABLECER CONTRASEÑA                                           -->
     <BsModal :model-value="modalResetClaveAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
-            <div class="d-flex align-items-center gap-2">
-              <KeyRoundIcon :size="20" animate class="text-warning" />
-              <h5 class="modal-title fw-bold text-body">Restablecer Contraseña</h5>
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <div class="d-flex align-items-center gap-2">
+          <KeyRoundIcon :size="20" animate class="text-warning" />
+          <h5 class="modal-title fw-bold text-body">Restablecer Contraseña</h5>
+        </div>
+        <button type="button" class="btn-close" @click="cerrarModales"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div v-if="errorValidacion" class="alert alert-danger py-2 small mb-3">
+          {{ errorValidacion }}
+        </div>
+
+        <p class="small text-secondary mb-3">
+          Usuario: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }})
+        </p>
+
+        <div class="d-flex flex-column gap-3">
+          <div>
+            <label class="form-label small fw-bold text-secondary">Nueva Contraseña (mínimo 6 caracteres) *</label>
+            <div class="input-group input-group-sm">
+              <input
+                v-model="nuevaClaveInput"
+                :type="mostrarClaveReset ? 'text' : 'password'"
+                class="form-control font-monospace"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary d-inline-flex align-items-center"
+                :title="mostrarClaveReset ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                @click="mostrarClaveReset = !mostrarClaveReset"
+              >
+                <EyeOffIcon v-if="mostrarClaveReset" :size="15" />
+                <EyeIcon v-else :size="15" />
+              </button>
             </div>
-            <button type="button" class="btn-close" @click="cerrarModales"></button>
           </div>
 
-          <div class="modal-body p-4">
-            <div v-if="errorValidacion" class="alert alert-danger py-2 small mb-3">
-              {{ errorValidacion }}
-            </div>
-
-            <p class="small text-secondary mb-3">
-              Usuario: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }})
-            </p>
-
-            <div class="d-flex flex-column gap-3">
-              <div>
-                <label class="form-label small fw-bold text-secondary">Nueva Contraseña (mínimo 6 caracteres) *</label>
-                <input
-                  v-model="nuevaClaveInput"
-                  type="password"
-                  class="form-control form-control-sm font-monospace"
-                  placeholder="••••••••"
-                />
-              </div>
-
-              <div>
-                <label class="form-label small fw-bold text-secondary">Confirmar Contraseña *</label>
-                <input
-                  v-model="confirmarClaveInput"
-                  type="password"
-                  class="form-control form-control-sm font-monospace"
-                  placeholder="••••••••"
-                />
-              </div>
+          <div>
+            <label class="form-label small fw-bold text-secondary">Confirmar Contraseña *</label>
+            <input
+              v-model="confirmarClaveInput"
+              :type="mostrarClaveReset ? 'text' : 'password'"
+              class="form-control form-control-sm font-monospace"
+              :class="clavesNoCoinciden ? 'is-invalid' : ''"
+              placeholder="••••••••"
+            />
+            <div v-if="clavesNoCoinciden" class="invalid-feedback d-block" style="font-size: 0.74rem">
+              Las contraseñas no coinciden.
             </div>
           </div>
+        </div>
+      </div>
 
-          <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
-              Cancelar
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm btn-warning rounded-pill px-4 fw-bold"
-              :disabled="!claveValida"
-              @click="onConfirmarResetClave"
-            >
-              Restablecer Contraseña
-            </button>
-          </div>
-        </BsModal>
+      <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-warning rounded-pill px-4 fw-bold"
+          :disabled="!claveValida || usuarioStore.isLoading"
+          @click="onConfirmarResetClave"
+        >
+          <span v-if="usuarioStore.isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
+          Restablecer Contraseña
+        </button>
+      </div>
+    </BsModal>
 
     <!-- MODAL 3: CAMBIAR ESTADO ACTIVO / SUSPENDIDO                               -->
     <BsModal :model-value="modalEstadoAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
-          <div
-            class="p-3 rounded-circle d-inline-flex mx-auto mb-3"
-            :class="usuarioSeleccionado.estaActivo() ? 'bg-danger bg-opacity-10 text-danger' : 'bg-success bg-opacity-10 text-success'"
-          >
-            <ShieldCheckIcon :size="32" animate />
-          </div>
-          <h5 class="fw-bold mb-1 text-body">
-            {{ usuarioSeleccionado.estaActivo() ? '¿Suspender Cuenta?' : '¿Activar Cuenta?' }}
-          </h5>
-          <p class="text-secondary small mb-4">
-            La cuenta <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> cambiará de estado operativo.
-          </p>
-          <div class="d-flex gap-2 justify-content-center">
-            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
-              Cancelar
-            </button>
-            <button
-              class="btn btn-sm rounded-pill px-3 fw-bold"
-              :class="usuarioSeleccionado.estaActivo() ? 'btn-danger' : 'btn-success'"
-              @click="onConfirmarCambioEstado"
-            >
-              Confirmar
-            </button>
-          </div>
-        </BsModal>
+      <div
+        class="p-3 rounded-circle d-inline-flex mx-auto mb-3"
+        :class="usuarioSeleccionado.estaActivo() ? 'bg-warning bg-opacity-10 text-warning-emphasis' : 'bg-success bg-opacity-10 text-success'"
+      >
+        <ShieldCheckIcon :size="32" animate />
+      </div>
+      <h5 class="fw-bold mb-1 text-body">
+        {{ usuarioSeleccionado.estaActivo() ? '¿Suspender Cuenta?' : '¿Activar Cuenta?' }}
+      </h5>
+      <p class="text-secondary small mb-4">
+        La cuenta <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> pasará a estado
+        <strong>{{ usuarioSeleccionado.estaActivo() ? 'Suspendido' : 'Activo' }}</strong>.
+      </p>
+      <div class="d-flex gap-2 justify-content-center">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+          Cancelar
+        </button>
+        <button
+          class="btn btn-sm rounded-pill px-3 fw-bold"
+          :class="usuarioSeleccionado.estaActivo() ? 'btn-warning' : 'btn-success'"
+          :disabled="usuarioStore.isLoading"
+          @click="onConfirmarCambioEstado"
+        >
+          Confirmar
+        </button>
+      </div>
+    </BsModal>
 
-    <!-- MODAL 4: CONFIRMACIÓN DE BAJA DE CUENTA DE USUARIO -->
+    <!-- MODAL 4: CONFIRMACIÓN DE BAJA LÓGICA DE CUENTA DE USUARIO                 -->
     <BsModal :model-value="modalEliminarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
-          <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex mx-auto mb-3">
-            <Trash2Icon :size="32" animate />
-          </div>
-          <h5 class="fw-bold mb-1 text-body">¿Dar de baja cuenta de usuario?</h5>
-          <p class="text-secondary small mb-4">
-            Se eliminará el acceso de <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }}). El funcionario permanecerá en nómina.
-          </p>
-          <div class="d-flex gap-2 justify-content-center">
-            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
-              Cancelar
-            </button>
-            <button class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" @click="onConfirmarEliminarUsuario">
-              Confirmar Baja
-            </button>
-          </div>
-        </BsModal>
+      <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex mx-auto mb-3">
+        <Trash2Icon :size="32" animate />
+      </div>
+      <h5 class="fw-bold mb-1 text-body">¿Aplicar baja lógica a la cuenta?</h5>
+      <p class="text-secondary small mb-4">
+        La cuenta <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }}) pasará a estado <strong>Inactivo</strong> y perderá acceso al sistema, preservando su historial. El funcionario permanecerá en nómina.
+      </p>
+      <div class="d-flex gap-2 justify-content-center">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+          Cancelar
+        </button>
+        <button
+          class="btn btn-sm btn-danger rounded-pill px-3 fw-bold"
+          :disabled="usuarioStore.isLoading"
+          @click="onConfirmarEliminarUsuario"
+        >
+          Confirmar Baja
+        </button>
+      </div>
+    </BsModal>
+
+    <!-- MODAL 5: CONFIRMACIÓN DE REACTIVACIÓN DE CUENTA                           -->
+    <BsModal :model-value="modalReactivarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
+      <div class="p-3 rounded-circle bg-success bg-opacity-10 text-success d-inline-flex mx-auto mb-3">
+        <RefreshCwIcon :size="32" animate />
+      </div>
+      <h5 class="fw-bold mb-1 text-body">¿Reactivar cuenta de usuario?</h5>
+      <p class="text-secondary small mb-4">
+        La cuenta <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }}) volverá a estado <strong>Activo</strong> y podrá ingresar nuevamente al sistema.
+      </p>
+      <div class="d-flex gap-2 justify-content-center">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
+          Cancelar
+        </button>
+        <button
+          class="btn btn-sm btn-success rounded-pill px-3 fw-bold"
+          :disabled="usuarioStore.isLoading"
+          @click="onConfirmarReactivarUsuario"
+        >
+          Confirmar Reactivación
+        </button>
+      </div>
+    </BsModal>
   </div>
 </template>
 
