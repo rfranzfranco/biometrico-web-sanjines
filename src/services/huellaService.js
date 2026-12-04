@@ -55,6 +55,16 @@ export const huellaService = {
     return huellas.length
   },
 
+  async obtenerPlantillasParaCotejo({ soloActivos = false } = {}) {
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.get('/personal/huellas/cotejo', {
+        query: soloActivos ? { solo_activos: 'true' } : null,
+      })
+      return Array.isArray(resp?.data) ? resp.data : []
+    }
+    return []
+  },
+
   async guardarHuella(idPersonal, numeroDedo, { calidadMuestra = 100, plantillaFmd = null } = {}) {
     if (!ES_ENTORNO_TEST) {
       const payload = {

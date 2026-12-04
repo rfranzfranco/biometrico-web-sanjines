@@ -5,7 +5,7 @@ export class HuellaBiometrica {
   constructor({
     id_huella = 0,
     id_personal = 0,
-    numero_dedo = 2,
+    numero_dedo = 3,
     calidad_muestra = 100,
     fecha_registro = new Date().toISOString(),
   } = {}) {
