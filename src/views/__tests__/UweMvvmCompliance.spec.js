@@ -11,6 +11,8 @@ import AppLayout from '../../layouts/AppLayout.vue'
 import PersonalView from '../PersonalView.vue'
 import UsuariosView from '../UsuariosView.vue'
 import AuditoriaView from '../AuditoriaView.vue'
+import HorariosView from '../HorariosView.vue'
+import { Turno } from '../../models/Turno.js'
 import { useAuthStore } from '../../stores/authStore.js'
 import { usePersonalStore } from '../../stores/personalStore.js'
 import { useAsistenciaStore } from '../../stores/asistenciaStore.js'
@@ -320,6 +322,60 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(encontrado.tieneHorario).toBe(false)
     expect(encontrado.estadoHorarioTexto).toBe('Pendiente')
   })
+
+  it('HorariosView infiere horarios de Turno Tarde, muestra No aplica en Administrativos, permite configurar tolerancia solo al Admin y modo soloPropio para Docente', async () => {
+    const turnoTardeApi = new Turno({ id_turno: 2, nombre_turno: 'Tarde', tolerancia_minutos: 5 })
+    expect(turnoTardeApi.hora_inicio_defecto).toBe('13:30')
+    expect(turnoTardeApi.hora_fin_defecto).toBe('18:00')
+
+    const authStore = useAuthStore()
+    authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
+
+    const hAdmin = mount(HorariosView, { global: { plugins: [pinia] } })
+    wrappers.push(hAdmin)
+    await vi.runAllTimersAsync()
+    await flushPromises()
+
+    // Directora (id_personal = 1, Administrativo) muestra "No aplica (Administrativo)" y nunca "88 hrs/mes"
+    expect(hAdmin.text()).toContain('No aplica (Administrativo)')
+    expect(hAdmin.text()).toContain('Tolerancia (5 min)')
+    // Turno Tarde oculto en la interfaz (U.E. Sanjinés 1 solo opera en Turno Mañana)
+    expect(hAdmin.text()).not.toContain('Tarde (13:30 - 18:00)')
+
+    // Abrir modal de tolerancia y verificar que solo muestra Turno Mañana
+    const btnTol = hAdmin.findAll('button').find((b) => b.text().includes('Tolerancia ('))
+    await btnTol.trigger('click')
+    await flushPromises()
+    const modalTolTexto = document.body.querySelector('.modal')?.textContent || ''
+    expect(modalTolTexto).toContain('Turno Mañana')
+    expect(modalTolTexto).not.toContain('Turno Tarde')
+    document.body.querySelector('.modal button.btn-close').click()
+    await flushPromises()
+
+    // Actualizar tolerancia desde el store refleja el nuevo valor en pantalla
+    const horarioStore = useHorarioStore()
+    const actTol = horarioStore.actualizarTurno(1, { tolerancia_minutos: 10 })
+    await vi.runAllTimersAsync()
+    const resTol = await actTol
+    expect(resTol.success).toBe(true)
+    await flushPromises()
+    expect(hAdmin.text()).toContain('Tolerancia (10 min)')
+    expect(hAdmin.text()).toContain('tolerancia oficial 10 min')
+
+    // Como Docente: solo ve su propio horario, sin directorio lateral ni botón de Tolerancia
+    authStore.user = { id_usuario: 4, id_personal: 2, id_rol: 4, rol: 'Docente' }
+    const hDoc = mount(HorariosView, { global: { plugins: [pinia] } })
+    wrappers.push(hDoc)
+    await vi.runAllTimersAsync()
+    await flushPromises()
+
+    expect(hDoc.text()).toContain('Consulta de Horarios y Turnos')
+    expect(hDoc.find('aside.sidebar-directorio').exists()).toBe(false)
+    expect(hDoc.text()).not.toContain('Tolerancia (')
+    expect(hDoc.text()).not.toContain('Guardar Horario')
+    expect(horarioStore.personalList).toHaveLength(1)
+    expect(horarioStore.funcionarioSeleccionado?.id_personal).toBe(2)
+  }, 15_000)
 
   it('Baja estrictamente lógica en usuarios y personal, botón Reactivar en cuentas inactivas y nombre completo al editar', async () => {
     const authStore = useAuthStore()
