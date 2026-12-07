@@ -125,7 +125,20 @@ export const usuarioService = {
     }
 
     const maxId = datos.reduce((max, u) => Math.max(max, u.id_usuario || 0), 0)
-    const claveInicial = String(nuevoUsuario.clave || 'admin123').trim()
+    const primerNombre = String(personal?.nombres || '')
+      .trim()
+      .split(/\s+/)[0]
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+    const ciLimpio = String(personal?.ci || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+    const claveSugerida = `${primerNombre}${ciLimpio}`
+    const claveInicial = String(nuevoUsuario.clave || claveSugerida).trim()
     const nuevo = {
       id_usuario: maxId + 1,
       id_personal: idPersonalNum,

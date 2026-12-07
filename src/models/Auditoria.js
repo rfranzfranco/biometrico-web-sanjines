@@ -12,7 +12,7 @@ export class Auditoria {
     modulo = 'Autenticación',
     accion = 'Inicio de Sesión',
     descripcion = '',
-    ip_origen = '192.168.1.15 (Terminal Secretaría)',
+    ip_origen = '127.0.0.1',
     nivel_severidad = 'Info',
     id_usuario = null,
   } = {}) {

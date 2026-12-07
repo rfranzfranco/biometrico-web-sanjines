@@ -28,15 +28,24 @@ const CLASES_ASISTENCIA = {
 }
 
 onMounted(async () => {
-  await asistenciaStore.cargarMarcaciones()
+  await Promise.all([
+    asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro || null),
+    asistenciaStore.cargarToleranciaOficial(),
+  ])
 })
 
-function setFechaHoy() {
-  asistenciaStore.fechaFiltro = asistenciaStore.fechaHoyISO()
+async function recargarPorFecha() {
+  await asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro || null)
 }
 
-function setVerTodo() {
+async function setFechaHoy() {
+  asistenciaStore.fechaFiltro = asistenciaStore.fechaHoyISO()
+  await recargarPorFecha()
+}
+
+async function setVerTodo() {
   asistenciaStore.fechaFiltro = ''
+  await recargarPorFecha()
 }
 
 const descripcionFiltroTexto = computed(() => {
@@ -54,6 +63,11 @@ function verDetalleJornada(j) {
   detalleSeleccionado.value = j
   modalDetalleAbierto.value = true
 }
+
+function cerrarDetalle() {
+  modalDetalleAbierto.value = false
+  detalleSeleccionado.value = null
+}
 </script>
 
 <template>
@@ -68,7 +82,7 @@ function verDetalleJornada(j) {
           <div>
             <div class="d-flex align-items-center gap-2 mb-1">
               <span class="badge bg-primary text-uppercase fw-bold" style="font-size: 0.68rem">Operación</span>
-              <span class="badge bg-body-tertiary text-body border fw-semibold" style="font-size: 0.68rem">Turno Activo</span>
+              <span class="badge bg-body-tertiary text-body border fw-semibold" style="font-size: 0.68rem">Turno Mañana</span>
             </div>
             <h1 class="h4 fw-extrabold tracking-tight mb-1 text-body">
               Monitoreo de Asistencia
@@ -90,10 +104,12 @@ function verDetalleJornada(j) {
             type="date"
             class="form-control form-control-sm font-monospace fw-semibold"
             style="width: 150px"
-            title="Seleccionar fecha a auditar"
+            title="Seleccionar fecha a consultar"
+            @change="recargarPorFecha"
           />
 
           <button
+            type="button"
             class="btn btn-sm rounded-pill px-3 fw-bold"
             :class="asistenciaStore.fechaFiltro === asistenciaStore.fechaHoyISO() ? 'btn-primary' : 'btn-outline-secondary'"
             @click="setFechaHoy"
@@ -102,6 +118,7 @@ function verDetalleJornada(j) {
           </button>
 
           <button
+            type="button"
             class="btn btn-sm rounded-pill px-3 fw-bold"
             :class="!asistenciaStore.fechaFiltro ? 'btn-primary' : 'btn-outline-secondary'"
             @click="setVerTodo"
@@ -111,8 +128,10 @@ function verDetalleJornada(j) {
 
           <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
+              type="button"
               class="btn btn-icon-sm btn-outline-secondary rounded-circle"
-              @click="asistenciaStore.cargarMarcaciones(asistenciaStore.fechaFiltro)"
+              :disabled="asistenciaStore.isLoading"
+              @click="recargarPorFecha"
               title="Actualizar registros"
             >
               <RefreshCwIcon :size="15" animation="rotate" />
@@ -133,8 +152,8 @@ function verDetalleJornada(j) {
                 <CalendarCheckIcon :size="18" />
               </div>
             </div>
-            <div class="fs-4 fw-bold text-body font-monospace">{{ asistenciaStore.metricasHoy.totalJornadas }}</div>
-            <small class="text-secondary">Ingresos registrados hoy</small>
+            <div class="fs-4 fw-bold text-body font-monospace">{{ asistenciaStore.metricasVista.totalJornadas }}</div>
+            <small class="text-secondary">Ingresos registrados en la vista</small>
           </div>
         </AnimateIcon>
       </div>
@@ -148,8 +167,8 @@ function verDetalleJornada(j) {
                 <CircleCheckIcon :size="18" />
               </div>
             </div>
-            <div class="fs-4 fw-bold text-success font-monospace">{{ asistenciaStore.metricasHoy.totalPuntuales }}</div>
-            <small class="text-secondary">En horario o tolerancia</small>
+            <div class="fs-4 fw-bold text-success font-monospace">{{ asistenciaStore.metricasVista.totalPuntuales }}</div>
+            <small class="text-secondary">En horario o dentro de tolerancia</small>
           </div>
         </AnimateIcon>
       </div>
@@ -158,12 +177,12 @@ function verDetalleJornada(j) {
         <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Tolerancia & Atrasos</span>
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Con Atraso</span>
               <div class="stat-icon-badge bg-warning bg-opacity-10 text-warning">
                 <ClockIcon :size="18" />
               </div>
             </div>
-            <div class="fs-4 fw-bold text-warning font-monospace">{{ asistenciaStore.metricasHoy.totalAtrasos }}</div>
+            <div class="fs-4 fw-bold text-warning font-monospace">{{ asistenciaStore.metricasVista.totalAtrasos }}</div>
             <small class="text-secondary">Con minutos computados</small>
           </div>
         </AnimateIcon>
@@ -178,7 +197,7 @@ function verDetalleJornada(j) {
                 <LogOutIcon :size="18" />
               </div>
             </div>
-            <div class="fs-4 fw-bold text-secondary font-monospace">{{ asistenciaStore.metricasHoy.totalSalidas }}</div>
+            <div class="fs-4 fw-bold text-secondary font-monospace">{{ asistenciaStore.metricasVista.totalSalidas }}</div>
             <small class="text-secondary">Jornadas finalizadas</small>
           </div>
         </AnimateIcon>
@@ -203,6 +222,7 @@ function verDetalleJornada(j) {
 
         <div class="btn-group btn-group-sm">
           <button
+            type="button"
             class="btn btn-outline-secondary"
             :class="{ active: asistenciaStore.filtroEstado === 'Todos' }"
             @click="asistenciaStore.filtroEstado = 'Todos'"
@@ -210,6 +230,7 @@ function verDetalleJornada(j) {
             Todos
           </button>
           <button
+            type="button"
             class="btn btn-outline-success"
             :class="{ active: asistenciaStore.filtroEstado === 'Puntual' }"
             @click="asistenciaStore.filtroEstado = 'Puntual'"
@@ -217,13 +238,7 @@ function verDetalleJornada(j) {
             Puntuales
           </button>
           <button
-            class="btn btn-outline-warning"
-            :class="{ active: asistenciaStore.filtroEstado === 'Tolerancia' }"
-            @click="asistenciaStore.filtroEstado = 'Tolerancia'"
-          >
-            Tolerancia
-          </button>
-          <button
+            type="button"
             class="btn btn-outline-danger"
             :class="{ active: asistenciaStore.filtroEstado === 'Atraso' }"
             @click="asistenciaStore.filtroEstado = 'Atraso'"
@@ -231,6 +246,7 @@ function verDetalleJornada(j) {
             Con Atraso
           </button>
           <button
+            type="button"
             class="btn btn-outline-secondary"
             :class="{ active: asistenciaStore.filtroEstado === 'Salida' }"
             @click="asistenciaStore.filtroEstado = 'Salida'"
@@ -255,7 +271,29 @@ function verDetalleJornada(j) {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="asistenciaStore.jornadasFiltradas.length === 0">
+            <tr v-if="asistenciaStore.errorMessage && asistenciaStore.jornadasFiltradas.length === 0">
+              <td colspan="7" class="text-center py-5">
+                <div class="alert alert-danger d-inline-flex flex-column align-items-center gap-2 mb-0 px-4 py-3" role="alert">
+                  <span class="fw-semibold small">{{ asistenciaStore.errorMessage }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    @click="recargarPorFecha"
+                  >
+                    Reintentar conexión
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-else-if="asistenciaStore.isLoading && asistenciaStore.jornadasFiltradas.length === 0">
+              <td colspan="7" class="text-center py-5 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="small fw-semibold">Cargando registros de asistencia...</span>
+              </td>
+            </tr>
+
+            <tr v-else-if="asistenciaStore.jornadasFiltradas.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary">
                 <ClockIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron marcaciones para el filtro indicado.</p>
@@ -327,14 +365,17 @@ function verDetalleJornada(j) {
               <!-- Estado -->
               <td>
                 <span
-                  class="badge rounded-pill text-uppercase"
-                  :class="{
-                    'bg-success': j.entrada?.esPuntual,
-                    'bg-warning text-dark': j.entrada?.esTolerancia,
-                    'bg-danger': j.entrada?.esAtraso,
-                    'bg-secondary': !j.entrada,
-                  }"
-                  style="font-size: 0.65rem"
+                  class="badge rounded-pill"
+                  :class="
+                    j.entrada?.esPuntual
+                      ? 'bg-success bg-opacity-10 text-success border border-success border-opacity-25'
+                      : j.entrada?.esTolerancia
+                        ? 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25'
+                        : j.entrada?.esAtraso
+                          ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25'
+                          : 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25'
+                  "
+                  style="font-size: 0.7rem"
                 >
                   {{ j.entrada ? j.entrada.estado_asistencia : 'Ausente' }}
                 </span>
@@ -344,9 +385,10 @@ function verDetalleJornada(j) {
               <td class="text-end pe-3">
                 <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
+                    type="button"
                     class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                     @click="verDetalleJornada(j)"
-                    title="Ver detalle de auditoría"
+                    title="Ver detalle de asistencia"
                   >
                     <EyeIcon :size="14" />
                   </button>
@@ -359,71 +401,70 @@ function verDetalleJornada(j) {
     </div>
 
     <!-- MODAL DE INSPECCIÓN DETALLADA DE LA JORNADA                               -->
-    <BsModal :model-value="modalDetalleAbierto && detalleSeleccionado" @update:model-value="modalDetalleAbierto = false" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
-            <h5 class="modal-title fw-bold text-body">Auditoría de Marcación de Asistencia</h5>
-            <button type="button" class="btn-close" @click="modalDetalleAbierto = false"></button>
+    <BsModal :model-value="modalDetalleAbierto && detalleSeleccionado" @update:model-value="cerrarDetalle()" content-class="rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <h5 class="modal-title fw-bold text-body">Detalle de Marcación de Asistencia</h5>
+        <button type="button" class="btn-close" @click="cerrarDetalle"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+          <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 48px; height: 48px">
+            {{ detalleSeleccionado.iniciales || 'U' }}
           </div>
+          <div>
+            <h6 class="fw-bold mb-0 text-body">{{ detalleSeleccionado.nombre_funcionario }}</h6>
+            <small class="text-secondary">{{ detalleSeleccionado.cargo }} • CI: {{ detalleSeleccionado.ci }}</small>
+          </div>
+        </div>
 
-          <div class="modal-body p-4">
-            <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
-              <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 48px; height: 48px">
-                {{ detalleSeleccionado.iniciales || 'U' }}
-              </div>
-              <div>
-                <h6 class="fw-bold mb-0 text-body">{{ detalleSeleccionado.nombre_funcionario }}</h6>
-                <small class="text-secondary">{{ detalleSeleccionado.cargo }} • CI: {{ detalleSeleccionado.ci }}</small>
-              </div>
-            </div>
-
-            <div class="row g-3 small">
-              <div class="col-6">
-                <span class="text-secondary d-block">Fecha:</span>
-                <strong class="font-monospace text-body">{{ detalleSeleccionado.fecha }}</strong>
-              </div>
-              <div class="col-6">
-                <span class="text-secondary d-block">Ítem Presupuestario:</span>
-                <strong class="text-body">{{ detalleSeleccionado.item || 'S/I' }}</strong>
-              </div>
-              <div class="col-6">
-                <span class="text-secondary d-block">Hora Entrada Registrada:</span>
-                <strong class="font-monospace text-success">{{ detalleSeleccionado.entrada?.horaFormateada || 'Sin marca' }}</strong>
-              </div>
-              <div class="col-6">
-                <span class="text-secondary d-block">Hora Salida Registrada:</span>
-                <strong class="font-monospace text-primary">{{ detalleSeleccionado.salida?.horaFormateada || 'Sin marca' }}</strong>
-              </div>
-              <div class="col-6">
-                <span class="text-secondary d-block">Minutos de Retraso:</span>
-                <strong :class="detalleSeleccionado.entrada?.minutos_atraso ? 'text-danger' : 'text-success'">
-                  {{ detalleSeleccionado.entrada?.minutos_atraso || 0 }} minutos
-                </strong>
-              </div>
-              <div class="col-6">
-                <span class="text-secondary d-block">Tolerancia Normativa:</span>
-                <strong>5 minutos reglamentarios</strong>
-              </div>
-              <div class="col-12">
-                <span class="text-secondary d-block">Observaciones de Auditoría:</span>
-                <div class="p-3 rounded-3 bg-body-tertiary border mt-1">
-                  {{ detalleSeleccionado.entrada?.observaciones || 'Marcación biométrica procesada por el lector USB HID 4500 en portería/secretaría.' }}
-                </div>
-              </div>
+        <div class="row g-3 small">
+          <div class="col-6">
+            <span class="text-secondary d-block">Fecha:</span>
+            <strong class="font-monospace text-body">{{ detalleSeleccionado.fecha }}</strong>
+          </div>
+          <div class="col-6">
+            <span class="text-secondary d-block">Ítem Presupuestario:</span>
+            <strong class="text-body">{{ detalleSeleccionado.item || 'S/I' }}</strong>
+          </div>
+          <div class="col-6">
+            <span class="text-secondary d-block">Hora Entrada Registrada:</span>
+            <strong class="font-monospace text-success">{{ detalleSeleccionado.entrada?.horaFormateada || 'Sin marca' }}</strong>
+          </div>
+          <div class="col-6">
+            <span class="text-secondary d-block">Hora Salida Registrada:</span>
+            <strong class="font-monospace text-primary">{{ detalleSeleccionado.salida?.horaFormateada || 'Sin marca' }}</strong>
+          </div>
+          <div class="col-6">
+            <span class="text-secondary d-block">Minutos de Atraso:</span>
+            <strong :class="detalleSeleccionado.entrada?.minutos_atraso ? 'text-danger' : 'text-success'">
+              {{ detalleSeleccionado.entrada?.minutos_atraso || 0 }} minutos
+            </strong>
+          </div>
+          <div class="col-6">
+            <span class="text-secondary d-block">Tolerancia Normativa:</span>
+            <strong>{{ asistenciaStore.toleranciaOficial }} minutos reglamentarios</strong>
+          </div>
+          <div class="col-12">
+            <span class="text-secondary d-block">Observaciones de Entrada:</span>
+            <div class="p-3 rounded-3 bg-body-tertiary border mt-1">
+              {{ detalleSeleccionado.entrada?.observaciones || 'Marcación registrada mediante lector DigitalPersona U.are.U 4500.' }}
             </div>
           </div>
-
-          <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" @click="modalDetalleAbierto = false">
-              Cerrar Detalle
-            </button>
+          <div v-if="detalleSeleccionado.salida?.observaciones" class="col-12">
+            <span class="text-secondary d-block">Observaciones de Salida:</span>
+            <div class="p-3 rounded-3 bg-body-tertiary border mt-1">
+              {{ detalleSeleccionado.salida.observaciones }}
+            </div>
           </div>
-        </BsModal>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+        <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" @click="cerrarDetalle">
+          Cerrar Detalle
+        </button>
+      </div>
+    </BsModal>
   </div>
 </template>
-
-<style scoped>
-.btn-xs {
-  font-size: 0.72rem;
-  padding: 0.2rem 0.5rem;
-}
-</style>

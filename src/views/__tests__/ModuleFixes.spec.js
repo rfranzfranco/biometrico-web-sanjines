@@ -166,6 +166,25 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
     expect(html).toContain('Aprobada')
     expect(html).toContain('Pendiente')
     expect(html).toContain('Rechazada')
+    // Solo Directora ve el botón Dictaminar
+    expect(html).toContain('Dictaminar')
+
+    // Abrir Nueva Solicitud y verificar input file real sin "undefined días"
+    const btnNueva = wrapper.findAll('button').find((b) => b.text().includes('Nueva Solicitud'))
+    expect(btnNueva).toBeTruthy()
+    await btnNueva.trigger('click')
+    await flushPromises()
+    const modalNueva = document.body.querySelector('.modal')
+    expect(modalNueva).toBeTruthy()
+    expect(modalNueva.querySelector('input[type="file"]')).toBeTruthy()
+    expect(modalNueva.textContent).not.toContain('undefined')
+    modalNueva.querySelector('button.btn-close').click()
+    await flushPromises()
+
+    // Administrador no puede dictaminar (exclusivo Directora)
+    authStore.user = { id_personal: 25, id_rol: 3, rol: 'Administrador' }
+    await flushPromises()
+    expect(wrapper.html()).not.toContain('Dictaminar')
   })
 
   it('PersonalView alinea a la derecha Imprimir Ficha y el botón de cierre en el modal de Ficha Institucional', async () => {
@@ -221,5 +240,15 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
     const infoBadges = wrapper.findAll('td span.badge.bg-info-subtle.text-info-emphasis')
     expect(infoBadges.length).toBeGreaterThan(0)
     expect(infoBadges[0].text()).toBe('Info')
+
+    // Verificar modal de detalle con etiqueta natural "Fecha y Hora" (sin "Timestamp UTC")
+    const btnVerDetalle = wrapper.find('button[title="Ver detalle completo del evento"]')
+    expect(btnVerDetalle.exists()).toBe(true)
+    await btnVerDetalle.trigger('click')
+    await flushPromises()
+    const modalDetalleTexto = document.body.querySelector('.modal')?.textContent || ''
+    expect(modalDetalleTexto).toContain('Fecha y Hora:')
+    expect(modalDetalleTexto).not.toContain('Timestamp UTC')
+    expect(modalDetalleTexto).toContain('Rol Institucional:')
   })
 })

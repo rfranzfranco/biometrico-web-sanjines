@@ -14,7 +14,6 @@ import {
   PencilIcon,
   RefreshCwIcon,
   SearchIcon,
-  ShieldCheckIcon,
   Trash2Icon,
   UserCogIcon,
   UserIcon,
@@ -31,7 +30,6 @@ const rolesDisponibles = computed(() => usuarioStore.roles)
 const modalCrearAbierto = ref(false)
 const modalEditarAbierto = ref(false)
 const modalResetClaveAbierto = ref(false)
-const modalEstadoAbierto = ref(false)
 const modalEliminarAbierto = ref(false)
 const modalReactivarAbierto = ref(false)
 
@@ -49,7 +47,7 @@ const formCrear = ref({
   id_personal: '',
   nombre_usuario: '',
   id_rol: 4,
-  clave: 'admin123',
+  clave: '',
   estado: 'Activo',
 })
 
@@ -95,6 +93,13 @@ function normalizarSegmentoUsuario(texto) {
     .replace(/[^a-z0-9]/g, '')
 }
 
+function generarClaveTemporal(p) {
+  if (!p) return ''
+  const primerNombre = normalizarSegmentoUsuario(String(p.nombres || '').trim().split(/\s+/)[0])
+  const ciLimpio = normalizarSegmentoUsuario(p.ci)
+  return `${primerNombre}${ciLimpio}`
+}
+
 function claseBadgeEstado(u) {
   if (u.estaActivo()) {
     return 'bg-success bg-opacity-10 text-success border border-success border-opacity-25'
@@ -117,7 +122,6 @@ function cerrarModales() {
   modalCrearAbierto.value = false
   modalEditarAbierto.value = false
   modalResetClaveAbierto.value = false
-  modalEstadoAbierto.value = false
   modalEliminarAbierto.value = false
   modalReactivarAbierto.value = false
   usuarioSeleccionado.value = null
@@ -141,7 +145,7 @@ function abrirCrearUsuario() {
     id_personal: idPersonalInicial,
     nombre_usuario: '',
     id_rol: 4,
-    clave: 'admin123',
+    clave: '',
     estado: 'Activo',
   }
   if (idPersonalInicial) {
@@ -153,11 +157,12 @@ function abrirCrearUsuario() {
 function onPersonalSeleccionado(id) {
   const p = personalStore.personalList.find((x) => Number(x.id_personal) === Number(id))
   if (p) {
-    const primerNombre = normalizarSegmentoUsuario(p.nombres.split(' ')[0])
+    const primerNombre = normalizarSegmentoUsuario(String(p.nombres || '').trim().split(/\s+/)[0])
     const primerApellido = normalizarSegmentoUsuario(p.apellido_paterno)
     const sugerido = [primerNombre, primerApellido].filter(Boolean).join('.').slice(0, 30)
     formCrear.value.nombre_usuario = sugerido
     formCrear.value.id_rol = Rol.inferirIdRolPorCargo(p.id_cargo)
+    formCrear.value.clave = generarClaveTemporal(p)
   }
 }
 
@@ -251,28 +256,6 @@ async function onConfirmarResetClave() {
     cerrarModales()
   } else {
     errorValidacion.value = res.error || 'Error al restablecer contraseña.'
-  }
-}
-
-function alternarEstadoUsuario(u) {
-  if (esModoLectura.value || u.estaInactivo()) return
-  if (esPropiaCuenta(u)) {
-    mostrarToast('No puede suspender su propia cuenta en sesión.', 'error')
-    return
-  }
-  usuarioSeleccionado.value = u
-  modalEstadoAbierto.value = true
-}
-
-async function onConfirmarCambioEstado() {
-  if (!usuarioSeleccionado.value) return
-  const nuevoEstado = usuarioSeleccionado.value.estaActivo() ? 'Suspendido' : 'Activo'
-  const res = await usuarioStore.cambiarEstado(usuarioSeleccionado.value.id_usuario, nuevoEstado)
-  if (res.success) {
-    mostrarToast(`La cuenta ahora se encuentra en estado: ${nuevoEstado}.`)
-    cerrarModales()
-  } else {
-    mostrarToast(res.error || 'Error al modificar el estado de la cuenta.', 'error')
   }
 }
 
@@ -557,27 +540,10 @@ async function onConfirmarReactivarUsuario() {
 
               <!-- Estado -->
               <td>
-                <button
-                  v-if="!esModoLectura && !u.estaInactivo() && !esPropiaCuenta(u)"
-                  class="btn btn-xs rounded-pill border"
-                  :class="u.estaActivo() ? 'btn-outline-success' : 'btn-outline-warning'"
-                  @click="alternarEstadoUsuario(u)"
-                  title="Clic para alternar entre Activo y Suspendido"
-                >
-                  {{ u.estado }}
-                </button>
                 <span
-                  v-else
                   class="badge rounded-pill"
                   :class="claseBadgeEstado(u)"
                   style="font-size: 0.7rem"
-                  :title="
-                    u.estaInactivo()
-                      ? 'Cuenta en baja lógica — use el botón Reactivar para habilitarla'
-                      : esPropiaCuenta(u)
-                        ? 'Cuenta en sesión activa'
-                        : u.estado
-                  "
                 >
                   {{ u.estado }}
                 </span>
@@ -735,7 +701,9 @@ async function onConfirmarReactivarUsuario() {
                   <EyeIcon v-else :size="15" />
                 </button>
               </div>
-              <small class="text-secondary" style="font-size: 0.72rem">Predeterminada: admin123 (mínimo 6 caracteres)</small>
+              <small class="text-secondary" style="font-size: 0.72rem">
+                Generada automáticamente: primer nombre seguido del CI (mínimo 6 caracteres).
+              </small>
             </div>
           </div>
         </form>
@@ -908,37 +876,7 @@ async function onConfirmarReactivarUsuario() {
       </div>
     </BsModal>
 
-    <!-- MODAL 3: CAMBIAR ESTADO ACTIVO / SUSPENDIDO                               -->
-    <BsModal :model-value="modalEstadoAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
-      <div
-        class="p-3 rounded-circle d-inline-flex mx-auto mb-3"
-        :class="usuarioSeleccionado.estaActivo() ? 'bg-warning bg-opacity-10 text-warning-emphasis' : 'bg-success bg-opacity-10 text-success'"
-      >
-        <ShieldCheckIcon :size="32" animate />
-      </div>
-      <h5 class="fw-bold mb-1 text-body">
-        {{ usuarioSeleccionado.estaActivo() ? '¿Suspender Cuenta?' : '¿Activar Cuenta?' }}
-      </h5>
-      <p class="text-secondary small mb-4">
-        La cuenta <strong class="font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> pasará a estado
-        <strong>{{ usuarioSeleccionado.estaActivo() ? 'Suspendido' : 'Activo' }}</strong>.
-      </p>
-      <div class="d-flex gap-2 justify-content-center">
-        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" @click="cerrarModales">
-          Cancelar
-        </button>
-        <button
-          class="btn btn-sm rounded-pill px-3 fw-bold"
-          :class="usuarioSeleccionado.estaActivo() ? 'btn-warning' : 'btn-success'"
-          :disabled="usuarioStore.isLoading"
-          @click="onConfirmarCambioEstado"
-        >
-          Confirmar
-        </button>
-      </div>
-    </BsModal>
-
-    <!-- MODAL 4: CONFIRMACIÓN DE BAJA LÓGICA DE CUENTA DE USUARIO                 -->
+    <!-- MODAL 3: CONFIRMACIÓN DE BAJA LÓGICA DE CUENTA DE USUARIO                 -->
     <BsModal :model-value="modalEliminarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
       <div class="p-3 rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex mx-auto mb-3">
         <Trash2Icon :size="32" animate />
@@ -961,7 +899,7 @@ async function onConfirmarReactivarUsuario() {
       </div>
     </BsModal>
 
-    <!-- MODAL 5: CONFIRMACIÓN DE REACTIVACIÓN DE CUENTA                           -->
+    <!-- MODAL 4: CONFIRMACIÓN DE REACTIVACIÓN DE CUENTA                           -->
     <BsModal :model-value="modalReactivarAbierto && usuarioSeleccionado" @update:model-value="cerrarModales()" size="sm" content-class="rounded-4 border-0 shadow-lg text-center p-4">
       <div class="p-3 rounded-circle bg-success bg-opacity-10 text-success d-inline-flex mx-auto mb-3">
         <RefreshCwIcon :size="32" animate />
@@ -985,10 +923,3 @@ async function onConfirmarReactivarUsuario() {
     </BsModal>
   </div>
 </template>
-
-<style scoped>
-.btn-xs {
-  font-size: 0.72rem;
-  padding: 0.2rem 0.5rem;
-}
-</style>

@@ -11,6 +11,8 @@ import AppLayout from '../../layouts/AppLayout.vue'
 import PersonalView from '../PersonalView.vue'
 import UsuariosView from '../UsuariosView.vue'
 import AuditoriaView from '../AuditoriaView.vue'
+import HorariosView from '../HorariosView.vue'
+import { Turno } from '../../models/Turno.js'
 import { useAuthStore } from '../../stores/authStore.js'
 import { usePersonalStore } from '../../stores/personalStore.js'
 import { useAsistenciaStore } from '../../stores/asistenciaStore.js'
@@ -254,6 +256,8 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     }
     const res = await promesa
     expect(res.success).toBe(true)
+    expect(res.asistencia.estado_asistencia).toBe('Puntual')
+    expect(res.asistencia.minutos_atraso).toBe(0)
     expect(asistenciaStore.estadoEscaner).toBe('exito')
 
     await vi.advanceTimersByTimeAsync(2500)
@@ -261,6 +265,45 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
 
     await vi.advanceTimersByTimeAsync(550)
     expect(asistenciaStore.estadoEscaner).toBe('espera')
+
+    // Regla normativa de tolerancia: 08:04 (<= 5 min) es Puntual con 0 min; 08:15 (> 5 min) cuenta 10 min de atraso
+    let rTolDone = false
+    const pTol = asistenciaStore
+      .procesarMarcacion({
+        idPersonal: 2,
+        fechaISO: '2026-11-17',
+        horaStr: '08:04:00',
+      })
+      .then((r) => {
+        rTolDone = true
+        return r
+      })
+    while (!rTolDone) {
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    const resTol = await pTol
+    expect(resTol.success).toBe(true)
+    expect(resTol.asistencia.estado_asistencia).toBe('Puntual')
+    expect(resTol.asistencia.minutos_atraso).toBe(0)
+
+    let rAtrDone = false
+    const pAtr = asistenciaStore
+      .procesarMarcacion({
+        idPersonal: 1,
+        fechaISO: '2026-11-18',
+        horaStr: '08:15:00',
+      })
+      .then((r) => {
+        rAtrDone = true
+        return r
+      })
+    while (!rAtrDone) {
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    const resAtr = await pAtr
+    expect(resAtr.success).toBe(true)
+    expect(resAtr.asistencia.estado_asistencia).toBe('Atraso')
+    expect(resAtr.asistencia.minutos_atraso).toBe(10)
   })
 
   it('Los modelos de dominio exponen variantes semánticas MVVM y atributos UWE/PRD', () => {
@@ -321,6 +364,60 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     expect(encontrado.estadoHorarioTexto).toBe('Pendiente')
   })
 
+  it('HorariosView infiere horarios de Turno Tarde, muestra No aplica en Administrativos, permite configurar tolerancia solo al Admin y modo soloPropio para Docente', async () => {
+    const turnoTardeApi = new Turno({ id_turno: 2, nombre_turno: 'Tarde', tolerancia_minutos: 5 })
+    expect(turnoTardeApi.hora_inicio_defecto).toBe('13:30')
+    expect(turnoTardeApi.hora_fin_defecto).toBe('18:00')
+
+    const authStore = useAuthStore()
+    authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
+
+    const hAdmin = mount(HorariosView, { global: { plugins: [pinia] } })
+    wrappers.push(hAdmin)
+    await vi.runAllTimersAsync()
+    await flushPromises()
+
+    // Directora (id_personal = 1, Administrativo) muestra "No aplica (Administrativo)" y nunca "88 hrs/mes"
+    expect(hAdmin.text()).toContain('No aplica (Administrativo)')
+    expect(hAdmin.text()).toContain('Tolerancia (5 min)')
+    // Turno Tarde oculto en la interfaz (U.E. Sanjinés 1 solo opera en Turno Mañana)
+    expect(hAdmin.text()).not.toContain('Tarde (13:30 - 18:00)')
+
+    // Abrir modal de tolerancia y verificar que solo muestra Turno Mañana
+    const btnTol = hAdmin.findAll('button').find((b) => b.text().includes('Tolerancia ('))
+    await btnTol.trigger('click')
+    await flushPromises()
+    const modalTolTexto = document.body.querySelector('.modal')?.textContent || ''
+    expect(modalTolTexto).toContain('Turno Mañana')
+    expect(modalTolTexto).not.toContain('Turno Tarde')
+    document.body.querySelector('.modal button.btn-close').click()
+    await flushPromises()
+
+    // Actualizar tolerancia desde el store refleja el nuevo valor en pantalla
+    const horarioStore = useHorarioStore()
+    const actTol = horarioStore.actualizarTurno(1, { tolerancia_minutos: 10 })
+    await vi.runAllTimersAsync()
+    const resTol = await actTol
+    expect(resTol.success).toBe(true)
+    await flushPromises()
+    expect(hAdmin.text()).toContain('Tolerancia (10 min)')
+    expect(hAdmin.text()).toContain('tolerancia oficial 10 min')
+
+    // Como Docente: solo ve su propio horario, sin directorio lateral ni botón de Tolerancia
+    authStore.user = { id_usuario: 4, id_personal: 2, id_rol: 4, rol: 'Docente' }
+    const hDoc = mount(HorariosView, { global: { plugins: [pinia] } })
+    wrappers.push(hDoc)
+    await vi.runAllTimersAsync()
+    await flushPromises()
+
+    expect(hDoc.text()).toContain('Consulta de Horarios y Turnos')
+    expect(hDoc.find('aside.sidebar-directorio').exists()).toBe(false)
+    expect(hDoc.text()).not.toContain('Tolerancia (')
+    expect(hDoc.text()).not.toContain('Guardar Horario')
+    expect(horarioStore.personalList).toHaveLength(1)
+    expect(horarioStore.funcionarioSeleccionado?.id_personal).toBe(2)
+  }, 15_000)
+
   it('Baja estrictamente lógica en usuarios y personal, botón Reactivar en cuentas inactivas y nombre completo al editar', async () => {
     const authStore = useAuthStore()
     authStore.user = { id_usuario: 3, id_personal: 25, id_rol: 3, rol: 'Administrador' }
@@ -379,6 +476,41 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     const uView = mount(UsuariosView, { global: { plugins: [pinia] } })
     wrappers.push(uView)
     await vi.runAllTimersAsync()
+    await flushPromises()
+
+    // Comprobar que la columna Estado usa badges estáticos (sin botón clicable) igual que Docentes y Personal
+    const celdasEstado = uView.findAll('tbody tr').map((tr) => tr.findAll('td')[3])
+    expect(celdasEstado.length).toBeGreaterThan(0)
+    for (const tdEstado of celdasEstado) {
+      expect(tdEstado.find('button').exists()).toBe(false)
+      expect(tdEstado.find('span.badge.rounded-pill').exists()).toBe(true)
+    }
+
+    // Comprobar que Nueva Cuenta genera contraseña temporal = primer nombre + CI
+    const btnNuevaCuenta = uView.findAll('button').find((b) => b.text().includes('Nueva Cuenta'))
+    expect(btnNuevaCuenta).toBeTruthy()
+    await btnNuevaCuenta.trigger('click')
+    await flushPromises()
+    const modalCrear = document.body.querySelector('.modal')
+    expect(modalCrear).toBeTruthy()
+    const selectFunc = modalCrear.querySelector('select')
+    const inputClave = modalCrear.querySelector('input[type="password"]')
+    const personalStore = usePersonalStore()
+    const funcInicial = personalStore.personalList.find(
+      (p) => String(p.id_personal) === String(selectFunc.value),
+    )
+    expect(funcInicial).toBeTruthy()
+    const primerNombreEsperado = funcInicial.nombres
+      .trim()
+      .split(/\s+/)[0]
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+    const ciEsperado = String(funcInicial.ci).toLowerCase().replace(/[^a-z0-9]/g, '')
+    expect(inputClave.value).toBe(`${primerNombreEsperado}${ciEsperado}`)
+    expect(inputClave.value).not.toBe('admin123')
+    modalCrear.querySelector('button.btn-close').click()
     await flushPromises()
 
     // Comprobar que la fila inactiva (#4, docente) muestra botón Reactivar en lugar de Dar de baja
