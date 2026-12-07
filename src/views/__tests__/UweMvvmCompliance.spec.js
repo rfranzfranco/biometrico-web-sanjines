@@ -256,6 +256,8 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     }
     const res = await promesa
     expect(res.success).toBe(true)
+    expect(res.asistencia.estado_asistencia).toBe('Puntual')
+    expect(res.asistencia.minutos_atraso).toBe(0)
     expect(asistenciaStore.estadoEscaner).toBe('exito')
 
     await vi.advanceTimersByTimeAsync(2500)
@@ -263,6 +265,45 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
 
     await vi.advanceTimersByTimeAsync(550)
     expect(asistenciaStore.estadoEscaner).toBe('espera')
+
+    // Regla normativa de tolerancia: 08:04 (<= 5 min) es Puntual con 0 min; 08:15 (> 5 min) cuenta 10 min de atraso
+    let rTolDone = false
+    const pTol = asistenciaStore
+      .procesarMarcacion({
+        idPersonal: 2,
+        fechaISO: '2026-11-17',
+        horaStr: '08:04:00',
+      })
+      .then((r) => {
+        rTolDone = true
+        return r
+      })
+    while (!rTolDone) {
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    const resTol = await pTol
+    expect(resTol.success).toBe(true)
+    expect(resTol.asistencia.estado_asistencia).toBe('Puntual')
+    expect(resTol.asistencia.minutos_atraso).toBe(0)
+
+    let rAtrDone = false
+    const pAtr = asistenciaStore
+      .procesarMarcacion({
+        idPersonal: 1,
+        fechaISO: '2026-11-18',
+        horaStr: '08:15:00',
+      })
+      .then((r) => {
+        rAtrDone = true
+        return r
+      })
+    while (!rAtrDone) {
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    const resAtr = await pAtr
+    expect(resAtr.success).toBe(true)
+    expect(resAtr.asistencia.estado_asistencia).toBe('Atraso')
+    expect(resAtr.asistencia.minutos_atraso).toBe(10)
   })
 
   it('Los modelos de dominio exponen variantes semánticas MVVM y atributos UWE/PRD', () => {

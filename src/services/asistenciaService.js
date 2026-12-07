@@ -1,8 +1,10 @@
 import { Asistencia } from '../models/Asistencia.js'
 import { horarioService } from './horarioService.js'
 import { personalService } from './personalService.js'
+import { apiClient, ApiError } from '../utils/apiClient.js'
 import { generarMockAsistencias } from '../data/mockData.js'
 
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const STORAGE_KEY_ASISTENCIA = 'biocheck_asistencia_data'
 
 /**
@@ -45,7 +47,20 @@ function getNombreDiaSemana(fechaISO) {
   return dias[d.getDay()]
 }
 
-function cargarMarcacionesPersistidas() {
+function normalizarFuncionario(f) {
+  if (!f) return null
+  const nombreCompleto =
+    f.nombreCompleto ||
+    [f.nombres, f.apellido_paterno, f.apellido_materno].filter(Boolean).join(' ').trim()
+  const nombreCargo = f.nombreCargo || f.nombre_cargo || f.cargo || 'Personal'
+  return {
+    ...f,
+    nombreCompleto,
+    nombreCargo,
+  }
+}
+
+function cargarMarcacionesTest() {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const datos = window.localStorage.getItem(STORAGE_KEY_ASISTENCIA)
@@ -57,20 +72,20 @@ function cargarMarcacionesPersistidas() {
       }
     }
   } catch (err) {
-    console.error('Error al leer asistencias de localStorage:', err)
+    console.error('Error al leer asistencias en entorno de prueba:', err)
   }
   const iniciales = generarMockAsistencias()
-  guardarMarcacionesPersistidas(iniciales)
+  guardarMarcacionesTest(iniciales)
   return iniciales
 }
 
-function guardarMarcacionesPersistidas(lista) {
+function guardarMarcacionesTest(lista) {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(STORAGE_KEY_ASISTENCIA, JSON.stringify(lista))
     }
   } catch (err) {
-    console.error('Error al guardar asistencias en localStorage:', err)
+    console.error('Error al guardar asistencias en entorno de prueba:', err)
   }
 }
 
@@ -79,11 +94,25 @@ export const asistenciaService = {
   getNombreDiaSemana,
 
   /**
-   * Obtiene la lista completa de asistencias, opcionalmente filtrada por fecha.
+   * Obtiene la lista de asistencias (GET /api/asistencias), opcionalmente filtrada por fecha.
    */
-  async listarMarcaciones(fechaOpcional = null) {
+  async listarMarcaciones(fechaOpcional = null, filtros = {}) {
+    if (!ES_ENTORNO_TEST) {
+      const query = { limit: Number(filtros.limit) || 500 }
+      if (fechaOpcional) query.fecha = fechaOpcional
+      if (filtros.desde) query.desde = filtros.desde
+      if (filtros.hasta) query.hasta = filtros.hasta
+      if (filtros.id_personal) query.id_personal = Number(filtros.id_personal)
+      if (filtros.estado && filtros.estado !== 'Todos') query.estado = filtros.estado
+      if (filtros.tipo_marca && filtros.tipo_marca !== 'Todos') query.tipo_marca = filtros.tipo_marca
+
+      const resp = await apiClient.get('/asistencias', { query })
+      const lista = Array.isArray(resp?.data) ? resp.data : []
+      return lista.map((item) => new Asistencia(item))
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 40))
-    const raw = cargarMarcacionesPersistidas()
+    const raw = cargarMarcacionesTest()
     let personalMap = null
     if (raw.some((a) => !a.nombre_funcionario || !a.cargo || !a.ci)) {
       const personal = await personalService.listar()
@@ -110,7 +139,7 @@ export const asistenciaService = {
   },
 
   /**
-   * Evalúa las reglas estrictas de horario y tolerancia antes del registro institucional.
+   * Evalúa las reglas de horario y tolerancia (usado en entorno de pruebas unitarias).
    */
   async validarVentanaHorario(idPersonal, fechaISO, horaStr) {
     const diaSemana = getNombreDiaSemana(fechaISO)
@@ -133,7 +162,6 @@ export const asistenciaService = {
     const entradaExistente = marcacionesPersona.find((a) => a.esEntrada)
     const salidaExistente = marcacionesPersona.find((a) => a.esSalida)
 
-    // Regla 1: Jornada completamente finalizada
     if (entradaExistente && salidaExistente) {
       return {
         esValido: false,
@@ -148,12 +176,9 @@ export const asistenciaService = {
 
     const ventanaEntradaInicio = minEntradaOficial - 30
     const ventanaEntradaFin = minEntradaOficial + 60
-
     const ventanaSalidaInicio = minSalidaOficial - 20
 
-    // Regla 2: Ya tiene entrada registrada
     if (entradaExistente) {
-      // Intenta marcar de nuevo durante la ventana de ingreso
       if (minActual <= ventanaEntradaFin) {
         return {
           esValido: false,
@@ -162,7 +187,6 @@ export const asistenciaService = {
         }
       }
 
-      // Intenta marcar durante horario de clases o recreo escolar
       if (minActual < ventanaSalidaInicio) {
         return {
           esValido: false,
@@ -171,7 +195,6 @@ export const asistenciaService = {
         }
       }
 
-      // Cumple con la ventana de salida
       return {
         esValido: true,
         motivoRechazo: null,
@@ -180,7 +203,6 @@ export const asistenciaService = {
       }
     }
 
-    // Regla 3: No tiene entrada registrada
     if (minActual < ventanaEntradaInicio) {
       return {
         esValido: false,
@@ -189,7 +211,6 @@ export const asistenciaService = {
       }
     }
 
-    // Es una entrada válida
     return {
       esValido: true,
       motivoRechazo: null,
@@ -199,16 +220,46 @@ export const asistenciaService = {
   },
 
   /**
-   * Ejecuta el registro completo de asistencia aplicando las reglas normativas institucionales.
+   * Registra una marcación de asistencia (POST /api/asistencias/marcar).
+   * En modo real, omitir fechaISO/horaStr usa la fecha y hora oficial de Bolivia del servidor.
    */
   async registrarAsistencia({
     idPersonal,
-    fechaISO = getFechaHoyISO(),
+    fechaISO = null,
     horaStr = null,
+    observaciones = '',
   }) {
-    await new Promise((resolve) => setTimeout(resolve, 60))
+    if (!ES_ENTORNO_TEST) {
+      const payload = { id_personal: Number(idPersonal) }
+      if (fechaISO) payload.fecha = fechaISO
+      if (horaStr) payload.hora = horaStr
+      if (observaciones) payload.observaciones = observaciones
 
-    // Resolver hora actual si no fue especificada (modo terminal en tiempo real)
+      try {
+        const resp = await apiClient.post('/asistencias/marcar', payload)
+        return {
+          success: true,
+          esRechazado: false,
+          asistencia: new Asistencia(resp?.asistencia || resp?.data || {}),
+          funcionario: normalizarFuncionario(resp?.funcionario),
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.data?.esRechazado) {
+          return {
+            success: false,
+            esRechazado: true,
+            tipoMarca: err.data.tipoMarca || 'Rechazado',
+            motivoRechazo: err.data.motivoRechazo || err.message,
+            funcionario: normalizarFuncionario(err.data.funcionario),
+          }
+        }
+        throw err
+      }
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    const fechaEval = fechaISO || getFechaHoyISO()
+
     let horaMarcada = horaStr
     if (!horaMarcada) {
       const now = new Date()
@@ -220,15 +271,13 @@ export const asistenciaService = {
       horaMarcada = `${horaMarcada}:00`
     }
 
-    // Obtener datos del funcionario de la nómina
     const funcionarios = await personalService.listar()
     const funcionario = funcionarios.find((p) => p.id_personal === Number(idPersonal))
     if (!funcionario) {
       throw new Error('El funcionario seleccionado no existe en la nómina escolar.')
     }
 
-    // Validar ventanas de horario
-    const validacion = await this.validarVentanaHorario(idPersonal, fechaISO, horaMarcada)
+    const validacion = await this.validarVentanaHorario(idPersonal, fechaEval, horaMarcada)
     if (!validacion.esValido) {
       return {
         success: false,
@@ -243,52 +292,52 @@ export const asistenciaService = {
     const minMarcado = horaAMinutos(horaMarcada)
     let estadoAsistencia
     let minutosAtraso
-    let observaciones
+    let obsTexto
 
     if (tipoMarca === 'Entrada') {
       const minEntradaOficial = horaAMinutos(diaHorario.horaEntrada)
-      const tolerancia = diaHorario.toleranciaMinutos || 5
+      const tolerancia = Number(diaHorario.toleranciaMinutos ?? 5)
       const limiteTolerancia = minEntradaOficial + tolerancia
 
       if (minMarcado <= minEntradaOficial) {
         estadoAsistencia = 'Puntual'
         minutosAtraso = 0
-        observaciones = `Ingreso puntual reglamentario (${diaHorario.horaEntrada})`
+        obsTexto = `Ingreso puntual reglamentario (${diaHorario.horaEntrada})`
       } else if (minMarcado <= limiteTolerancia) {
-        estadoAsistencia = 'Tolerancia'
-        minutosAtraso = minMarcado - minEntradaOficial
-        observaciones = `Ingreso con tolerancia de ${minutosAtraso} min (Límite: ${tolerancia} min)`
+        const diffMin = minMarcado - minEntradaOficial
+        estadoAsistencia = 'Puntual'
+        minutosAtraso = 0
+        obsTexto = `Ingreso puntual dentro de tolerancia (+${diffMin} min, límite: ${tolerancia} min)`
       } else {
         estadoAsistencia = 'Atraso'
         minutosAtraso = minMarcado - limiteTolerancia
-        observaciones = `Atraso de ${minutosAtraso} min excediendo margen de tolerancia reglamentaria`
+        obsTexto = `Atraso de ${minutosAtraso} min (contado tras ${tolerancia} min de tolerancia reglamentaria)`
       }
     } else {
-      // Salida
       estadoAsistencia = 'Puntual'
       minutosAtraso = 0
       const minSalidaOficial = horaAMinutos(diaHorario.horaSalida)
       if (minMarcado < minSalidaOficial) {
         const minAntes = minSalidaOficial - minMarcado
-        observaciones = `Salida antes de hora oficial (${diaHorario.horaSalida}, ${minAntes} min antes)`
+        obsTexto = `Salida antes de hora oficial (${diaHorario.horaSalida}, ${minAntes} min antes)`
       } else {
-        observaciones = `Salida regular de jornada escolar (${diaHorario.horaSalida})`
+        obsTexto = `Salida regular de jornada escolar (${diaHorario.horaSalida})`
       }
     }
 
-    const lista = cargarMarcacionesPersistidas()
+    const lista = cargarMarcacionesTest()
     const nextId = lista.reduce((max, a) => Math.max(max, a.id_asistencia || 0), 0) + 1
 
     const nuevoRegistroRaw = {
       id_asistencia: nextId,
       id_personal: funcionario.id_personal,
       id_horario: diaHorario ? diaHorario.idHorario : null,
-      fecha: fechaISO,
+      fecha: fechaEval,
       hora_marcada: horaMarcada,
       tipo_marca: tipoMarca,
       minutos_atraso: minutosAtraso,
       estado_asistencia: estadoAsistencia,
-      observaciones,
+      observaciones: obsTexto,
       nombre_funcionario: funcionario.nombreCompleto,
       ci: funcionario.ci,
       cargo: funcionario.nombreCargo,
@@ -297,7 +346,7 @@ export const asistenciaService = {
     }
 
     lista.unshift(nuevoRegistroRaw)
-    guardarMarcacionesPersistidas(lista)
+    guardarMarcacionesTest(lista)
 
     return {
       success: true,
@@ -308,9 +357,22 @@ export const asistenciaService = {
   },
 
   /**
-   * Consolida las marcaciones de un día en una sola fila por funcionario (Entrada y Salida).
+   * Consolida las marcaciones de un día en una fila por funcionario (GET /api/asistencias/consolidadas).
    */
-  async obtenerJornadasConsolidadas(fechaISO = getFechaHoyISO()) {
+  async obtenerJornadasConsolidadas(fechaISO = getFechaHoyISO(), filtros = {}) {
+    if (!ES_ENTORNO_TEST) {
+      const query = { fecha: fechaISO || getFechaHoyISO() }
+      if (filtros.q) query.q = filtros.q
+      if (filtros.estado && filtros.estado !== 'Todos') query.estado = filtros.estado
+      const resp = await apiClient.get('/asistencias/consolidadas', { query })
+      const lista = Array.isArray(resp?.data) ? resp.data : []
+      return lista.map((j) => ({
+        ...j,
+        entrada: j.entrada ? new Asistencia(j.entrada) : null,
+        salida: j.salida ? new Asistencia(j.salida) : null,
+      }))
+    }
+
     const marcaciones = await this.listarMarcaciones(fechaISO)
     const mapa = new Map()
 
@@ -340,9 +402,27 @@ export const asistenciaService = {
   },
 
   /**
-   * Obtiene métricas estadísticas de la jornada especificada.
+   * Obtiene métricas estadísticas de la jornada especificada (GET /api/asistencias/metricas).
    */
   async obtenerMetricasJornada(fechaISO = getFechaHoyISO()) {
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.get('/asistencias/metricas', {
+        query: { fecha: fechaISO || getFechaHoyISO() },
+      })
+      return (
+        resp?.data || {
+          totalJornadas: 0,
+          totalPuntuales: 0,
+          totalTolerancia: 0,
+          totalAtrasos: 0,
+          totalAtrasosYTolerancia: 0,
+          totalSalidas: 0,
+          totalPersonalProgramado: 0,
+          porcentajePuntualidad: 0,
+        }
+      )
+    }
+
     const marcaciones = await this.listarMarcaciones(fechaISO)
     const entradas = marcaciones.filter((m) => m.esEntrada)
     const salidas = marcaciones.filter((m) => m.esSalida)

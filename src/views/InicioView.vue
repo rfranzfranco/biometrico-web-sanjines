@@ -1,9 +1,10 @@
 <script setup>
-import { computed, markRaw, onMounted } from 'vue'
+import { ref, computed, markRaw, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useAsistenciaStore } from '../stores/asistenciaStore'
 import { usePersonalStore } from '../stores/personalStore'
+import { biometricoBridgeService } from '../services/biometricoBridgeService'
 import {
   AnimateIcon,
   SunIcon,
@@ -26,9 +27,30 @@ const authStore = useAuthStore()
 const asistenciaStore = useAsistenciaStore()
 const personalStore = usePersonalStore()
 
+const sensorLectorActivo = ref(false)
+const sensorVerificado = ref(false)
+
 onMounted(async () => {
-  await personalStore.cargarPersonal()
-  await asistenciaStore.cargarMarcaciones()
+  const tareas = [
+    asistenciaStore.cargarToleranciaOficial(),
+    asistenciaStore.cargarMarcaciones(asistenciaStore.fechaHoyISO()),
+  ]
+  if (!authStore.isDocente) {
+    tareas.push(personalStore.cargarPersonal())
+    tareas.push(
+      biometricoBridgeService
+        .consultarEstado()
+        .then((estado) => {
+          sensorLectorActivo.value = Boolean(estado?.lectorConectado)
+          sensorVerificado.value = true
+        })
+        .catch(() => {
+          sensorLectorActivo.value = false
+          sensorVerificado.value = true
+        }),
+    )
+  }
+  await Promise.all(tareas)
 })
 
 const fechaLarga = computed(() => {
@@ -78,7 +100,7 @@ const modulosInstitucionales = computed(() => {
       ruta: '/kiosco',
       categoria: 'Operación',
       titulo: 'Terminal de Marcación',
-      descripcion: 'Estación interactiva dactilar con lector óptico USB HID 4500 y guía auditiva.',
+      descripcion: 'Estación interactiva dactilar con lector óptico USB DigitalPersona U.are.U 4500 y guía auditiva.',
       accion: 'Abrir módulo',
       icono: markRaw(FingerprintIcon),
     },
@@ -102,7 +124,7 @@ const modulosInstitucionales = computed(() => {
       ruta: '/horarios',
       categoria: 'Gestión Escolar',
       titulo: 'Asignación de Horarios',
-      descripcion: 'Matriz semanal de períodos pedagógicos y margen reglamentario de 5 minutos.',
+      descripcion: `Matriz semanal de períodos pedagógicos y margen reglamentario de ${asistenciaStore.toleranciaOficial} minutos.`,
       accion: 'Abrir módulo',
       icono: markRaw(ClockIcon),
     },
@@ -140,7 +162,7 @@ const modulosInstitucionales = computed(() => {
       ruta: '/auditoria',
       categoria: 'Seguridad',
       titulo: 'Auditoría del Sistema',
-      descripcion: 'Bitácora forense inalterable de transacciones, altas, bajas y accesos al sistema.',
+      descripcion: 'Registro inalterable de transacciones, altas, bajas y accesos al sistema.',
       accion: 'Abrir módulo',
       icono: markRaw(ShieldAlertIcon),
     })
@@ -177,7 +199,7 @@ const modulosInstitucionales = computed(() => {
                 U.E. Sanjinés 1
               </span>
               <span class="badge bg-secondary text-uppercase" style="font-size: 0.72rem">
-                Distrito Oruro
+                Distrito Oruro • SIE 81230110
               </span>
               <span
                 v-if="authStore.isDocente"
@@ -251,7 +273,7 @@ const modulosInstitucionales = computed(() => {
                   Turno Activo
                 </span>
                 <span class="d-block fs-5 fw-extrabold text-primary mb-1">Mañana</span>
-                <small class="d-block text-secondary">07:45 a 12:30 (Jornada Escolar)</small>
+                <small class="d-block text-secondary">08:00 a 12:30 (Jornada Escolar)</small>
               </div>
             </div>
           </div>
@@ -275,7 +297,9 @@ const modulosInstitucionales = computed(() => {
                 >
                   Tolerancia Normativa
                 </span>
-                <span class="d-block fs-5 fw-extrabold text-warning mb-1">5 Minutos</span>
+                <span class="d-block fs-5 fw-extrabold text-warning mb-1">
+                  {{ asistenciaStore.toleranciaOficial }} Minutos
+                </span>
                 <small class="d-block text-secondary">Margen reglamentario sin atraso</small>
               </div>
             </div>
@@ -288,7 +312,12 @@ const modulosInstitucionales = computed(() => {
           <div class="card h-100 border shadow-xs rounded-4 bg-body">
             <div class="card-body p-3 px-4 d-flex align-items-center gap-3">
               <div
-                class="rounded-3 bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                class="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                :class="
+                  authStore.isDocente || sensorLectorActivo
+                    ? 'bg-success bg-opacity-10 text-success'
+                    : 'bg-warning bg-opacity-10 text-warning-emphasis'
+                "
                 style="width: 50px; height: 50px"
               >
                 <component :is="authStore.isDocente ? Building2Icon : ShieldCheckIcon" :size="25" />
@@ -300,14 +329,27 @@ const modulosInstitucionales = computed(() => {
                 >
                   {{ authStore.isDocente ? 'Punto de Registro' : 'Sensor Dactilar' }}
                 </span>
-                <span class="d-block fs-5 fw-extrabold text-success mb-1">
-                  {{ authStore.isDocente ? 'Secretaría / Portería' : 'HID 4500 Listo' }}
+                <span
+                  class="d-block fs-5 fw-extrabold mb-1"
+                  :class="authStore.isDocente || sensorLectorActivo ? 'text-success' : 'text-warning-emphasis'"
+                >
+                  {{
+                    authStore.isDocente
+                      ? 'Secretaría / Portería'
+                      : sensorLectorActivo
+                        ? 'U.are.U 4500 Listo'
+                        : sensorVerificado
+                          ? 'Sin Lector USB'
+                          : 'Verificando lector...'
+                  }}
                 </span>
                 <small class="d-block text-secondary">
                   {{
                     authStore.isDocente
                       ? 'Marcación presencial en lector USB'
-                      : 'Lector óptico conectado y operativo'
+                      : sensorLectorActivo
+                        ? 'Lector óptico conectado y operativo'
+                        : 'Conecte el lector o inicie el servicio local'
                   }}
                 </small>
               </div>
@@ -329,7 +371,7 @@ const modulosInstitucionales = computed(() => {
               <span class="badge bg-secondary text-uppercase" style="font-size: 0.68rem">
                 Docencia Activa
               </span>
-              <span class="badge bg-success" style="font-size: 0.68rem">Turno Regular</span>
+              <span class="badge bg-success" style="font-size: 0.68rem">Turno Mañana</span>
             </div>
             <h2 class="h5 fw-extrabold text-body mb-1">
               Fiscalización y Seguimiento de Asistencia Personal
