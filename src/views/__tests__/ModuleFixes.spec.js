@@ -166,6 +166,25 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
     expect(html).toContain('Aprobada')
     expect(html).toContain('Pendiente')
     expect(html).toContain('Rechazada')
+    // Solo Directora ve el botón Dictaminar
+    expect(html).toContain('Dictaminar')
+
+    // Abrir Nueva Solicitud y verificar input file real sin "undefined días"
+    const btnNueva = wrapper.findAll('button').find((b) => b.text().includes('Nueva Solicitud'))
+    expect(btnNueva).toBeTruthy()
+    await btnNueva.trigger('click')
+    await flushPromises()
+    const modalNueva = document.body.querySelector('.modal')
+    expect(modalNueva).toBeTruthy()
+    expect(modalNueva.querySelector('input[type="file"]')).toBeTruthy()
+    expect(modalNueva.textContent).not.toContain('undefined')
+    modalNueva.querySelector('button.btn-close').click()
+    await flushPromises()
+
+    // Administrador no puede dictaminar (exclusivo Directora)
+    authStore.user = { id_personal: 25, id_rol: 3, rol: 'Administrador' }
+    await flushPromises()
+    expect(wrapper.html()).not.toContain('Dictaminar')
   })
 
   it('PersonalView alinea a la derecha Imprimir Ficha y el botón de cierre en el modal de Ficha Institucional', async () => {

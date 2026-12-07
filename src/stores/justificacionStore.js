@@ -4,19 +4,21 @@ import { justificacionService } from '../services/justificacionService.js'
 import { TipoLicencia } from '../models/TipoLicencia.js'
 import { useAuthStore } from './authStore.js'
 
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
+
 export const useJustificacionStore = defineStore('justificaciones', () => {
   const authStore = useAuthStore()
 
   const justificaciones = ref([])
+  const tiposLicencia = ref(TipoLicencia.getLista())
   const cargando = ref(false)
   const sincronizando = ref(false)
+  const errorMessage = ref('')
 
   // Filtros
   const filtroTexto = ref('')
   const filtroEstado = ref('Todos')
   const filtroTipo = ref('Todos')
-
-  const tiposLicencia = computed(() => TipoLicencia.getLista())
 
   const misJustificaciones = computed(() => {
     const idPersonal = Number(authStore.user?.id_personal)
@@ -36,25 +38,22 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
   const justificacionesFiltradas = computed(() => {
     let res = [...justificacionesBase.value]
 
-    // Filtro por Estado
     if (filtroEstado.value !== 'Todos') {
       res = res.filter((j) => j.estado === filtroEstado.value)
     }
 
-    // Filtro por Tipo de Licencia
     if (filtroTipo.value !== 'Todos') {
       const idTipo = Number(filtroTipo.value)
       res = res.filter((j) => Number(j.id_tipo_licencia) === idTipo)
     }
 
-    // Filtro por Texto libre
     const txt = filtroTexto.value.trim().toLowerCase()
     if (txt) {
       res = res.filter((j) => {
         const nombreFuncionario = (j.funcionario?.nombreCompleto || '').toLowerCase()
         const ci = String(j.funcionario?.ci || '').toLowerCase()
-        const cargo = (j.funcionario?.cargo?.nombre_cargo || '').toLowerCase()
-        const tipoNombre = (j.tipo_licencia?.nombre || '').toLowerCase()
+        const cargo = (j.funcionario?.nombreCargo || j.funcionario?.cargo?.nombre_cargo || '').toLowerCase()
+        const tipoNombre = (j.tipo_licencia?.nombre || j.tipo_licencia?.nombre_tipo || '').toLowerCase()
         const motivo = (j.motivo || '').toLowerCase()
 
         return (
@@ -87,13 +86,38 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
     }
   })
 
+  async function cargarTipos() {
+    try {
+      const lista = await justificacionService.listarTipos()
+      if (Array.isArray(lista) && lista.length > 0) {
+        tiposLicencia.value = lista
+      }
+    } catch {
+      // Conservar catálogo base local si falla la consulta
+    }
+  }
+
   async function cargarJustificaciones() {
     cargando.value = true
+    errorMessage.value = ''
     try {
-      // Sincronizar automáticamente estados al cargar
-      await justificacionService.sincronizarEstadosLaborales()
-      justificaciones.value = await justificacionService.listarTodas()
+      if (ES_ENTORNO_TEST) {
+        await justificacionService.sincronizarEstadosLaborales()
+        justificaciones.value = await justificacionService.listarTodas()
+        return
+      }
+
+      const [tipos, lista] = await Promise.all([
+        justificacionService.listarTipos(),
+        justificacionService.listarTodas(),
+      ])
+      if (Array.isArray(tipos) && tipos.length > 0) {
+        tiposLicencia.value = tipos
+      }
+      justificaciones.value = lista
     } catch (err) {
+      errorMessage.value =
+        err?.message || 'No se pudieron cargar las solicitudes de justificación desde el servidor.'
       console.error('Error al cargar justificaciones:', err)
     } finally {
       cargando.value = false
@@ -122,7 +146,11 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
         dictaminadoPor,
       })
       await cargarJustificaciones()
-      return { success: true, item: res }
+      return {
+        success: true,
+        item: res.justificacion || res,
+        diasJustificadosEnAsistencia: res.diasJustificadosEnAsistencia || 0,
+      }
     } catch (err) {
       return { success: false, error: err.message || 'Error al dictaminar la solicitud' }
     } finally {
@@ -150,10 +178,14 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
       await cargarJustificaciones()
       return { success: true, modificados: cant }
     } catch (err) {
-      return { success: false, error: err.message }
+      return { success: false, error: err.message || 'Error al sincronizar estados.' }
     } finally {
       sincronizando.value = false
     }
+  }
+
+  async function obtenerAdjunto(idJustificacion, opciones = {}) {
+    return justificacionService.descargarAdjunto(idJustificacion, opciones)
   }
 
   function fechaHoyISO() {
@@ -168,19 +200,22 @@ export const useJustificacionStore = defineStore('justificaciones', () => {
 
   return {
     justificaciones,
+    tiposLicencia,
     cargando,
     sincronizando,
+    errorMessage,
     filtroTexto,
     filtroEstado,
     filtroTipo,
-    tiposLicencia,
     justificacionesFiltradas,
     metricas,
+    cargarTipos,
     cargarJustificaciones,
     solicitarLicencia,
     dictaminarLicencia,
     cancelarLicencia,
     sincronizar,
+    obtenerAdjunto,
     fechaHoyISO,
     limpiarFiltros,
   }

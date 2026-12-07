@@ -143,9 +143,86 @@ async function request(
   return data
 }
 
+function extraerNombreArchivo(contentDisposition) {
+  if (!contentDisposition) return ''
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(contentDisposition)
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim())
+    } catch {
+      return utf8Match[1].trim()
+    }
+  }
+  const simpleMatch = /filename="?([^";]+)"?/i.exec(contentDisposition)
+  return simpleMatch?.[1]?.trim() || ''
+}
+
+async function getBlob(
+  path,
+  {
+    query = null,
+    headers = {},
+    auth = true,
+    timeoutMs = 20_000,
+    signal = undefined,
+  } = {},
+) {
+  const url = buildUrl(path, query)
+  const requestHeaders = { ...headers }
+
+  if (auth) {
+    const token = getStoredToken()
+    if (token) {
+      requestHeaders.Authorization = `Bearer ${token}`
+    }
+  }
+
+  const combinedSignal = createDeadlineSignal(signal, timeoutMs)
+
+  let response
+  try {
+    response = await fetch(url, {
+      method: 'GET',
+      headers: requestHeaders,
+      signal: combinedSignal,
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'TimeoutError') {
+      throw new ApiError(
+        'El servidor tardó demasiado en responder al descargar el documento.',
+        { status: 0, code: 'TIMEOUT', cause: err },
+      )
+    }
+    throw new ApiError(
+      'No se pudo conectar con el servidor para descargar el archivo.',
+      { status: 0, code: 'NETWORK_ERROR', cause: err },
+    )
+  }
+
+  if (!response.ok) {
+    const data = await parseResponseBody(response)
+    if (response.status === 401 && auth && typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY)
+    }
+    const msg =
+      data?.error || data?.message || `Error al descargar el archivo (HTTP ${response.status}).`
+    throw new ApiError(msg, {
+      status: response.status,
+      code: data?.code || null,
+      data,
+    })
+  }
+
+  const blob = await response.blob()
+  const contentType = response.headers.get('content-type') || blob.type || 'application/octet-stream'
+  const filename = extraerNombreArchivo(response.headers.get('content-disposition'))
+  return { blob, contentType, filename }
+}
+
 export const apiClient = {
   baseUrl: API_BASE_URL,
   request,
+  getBlob,
   get: (path, options = {}) => request(path, { ...options, method: 'GET' }),
   post: (path, body, options = {}) => request(path, { ...options, method: 'POST', body }),
   put: (path, body, options = {}) => request(path, { ...options, method: 'PUT', body }),
