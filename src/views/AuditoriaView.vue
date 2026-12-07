@@ -1,5 +1,6 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import { useToast } from '../composables/useToast'
 import { ref, onMounted } from 'vue'
 import { useAuditoriaStore } from '../stores/auditoriaStore'
 import { useAuthStore } from '../stores/authStore'
@@ -10,14 +11,17 @@ import {
   LayersIcon,
   LockIcon,
   PrinterIcon,
+  RefreshCwIcon,
   SearchIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   TriangleAlertIcon,
+  XIcon,
 } from '../components/animate-ui/icons'
 
 const auditoriaStore = useAuditoriaStore()
 const authStore = useAuthStore()
+const { mostrarToast } = useToast()
 
 const modalDetalleAbierto = ref(false)
 const eventoSeleccionado = ref(null)
@@ -41,6 +45,34 @@ function abrirDetalle(e) {
 function cerrarDetalle() {
   modalDetalleAbierto.value = false
   eventoSeleccionado.value = null
+}
+
+async function onActualizarBitacora() {
+  await auditoriaStore.cargarEventos()
+  if (!auditoriaStore.errorMessage) {
+    mostrarToast('Bitácora de auditoría actualizada.')
+  }
+}
+
+async function onCambioRangoFecha() {
+  if (
+    auditoriaStore.filtroDesde &&
+    auditoriaStore.filtroHasta &&
+    auditoriaStore.filtroDesde > auditoriaStore.filtroHasta
+  ) {
+    mostrarToast('La fecha inicial no puede ser posterior a la fecha final.', 'error')
+    return
+  }
+  await auditoriaStore.cargarEventos()
+}
+
+function onExportarCSV() {
+  const ok = auditoriaStore.exportarCSV()
+  if (ok) {
+    mostrarToast('Bitácora exportada en formato CSV.')
+  } else {
+    mostrarToast('No hay eventos visibles para exportar.', 'info')
+  }
 }
 
 function imprimir() {
@@ -71,7 +103,20 @@ function imprimir() {
           </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
+              :disabled="auditoriaStore.cargando"
+              @click="onActualizarBitacora"
+              title="Recargar registros recientes de la bitácora"
+            >
+              <RefreshCwIcon :size="15" />
+              <span class="d-none d-sm-inline">Actualizar</span>
+            </button>
+          </AnimateIcon>
+
           <AnimateIcon
             v-if="!authStore.isDirectora"
             animate-on-hover
@@ -80,9 +125,11 @@ function imprimir() {
             as-child
           >
             <button
+              type="button"
               class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
-              @click="auditoriaStore.exportarCSV"
-              title="Exportar archivo CSV de bitácora forense"
+              :disabled="auditoriaStore.cargando || auditoriaStore.eventosFiltrados.length === 0"
+              @click="onExportarCSV"
+              title="Exportar archivo CSV de bitácora"
             >
               <DownloadIcon :size="15" />
               <span class="d-none d-sm-inline">Exportar Bitácora</span>
@@ -91,6 +138,7 @@ function imprimir() {
 
           <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
+              type="button"
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
               @click="imprimir"
               title="Imprimir acta oficial de auditoría"
@@ -160,7 +208,7 @@ function imprimir() {
               </div>
             </div>
             <div class="fs-4 fw-bold text-success font-monospace">{{ auditoriaStore.metricas.accesos }}</div>
-            <small class="text-secondary">Inicios de sesión validados</small>
+            <small class="text-secondary">Eventos de inicio y cierre de sesión</small>
           </div>
         </AnimateIcon>
       </div>
@@ -169,7 +217,7 @@ function imprimir() {
     <!-- 2. FILTROS Y BÚSQUEDA DE BITÁCORA                                         -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body no-print">
       <div class="row g-2 align-items-center">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-lg-4">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body-tertiary text-secondary">
               <SearchIcon :size="14" />
@@ -180,10 +228,20 @@ function imprimir() {
               class="form-control"
               placeholder="Buscar por usuario, responsable, IP o descripción..."
             />
+            <AnimateIcon v-if="auditoriaStore.filtroTexto" animate-on-hover animate-on-tap complete-on-stop as-child>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                @click="auditoriaStore.filtroTexto = ''"
+                title="Limpiar texto de búsqueda"
+              >
+                <XIcon :size="14" />
+              </button>
+            </AnimateIcon>
           </div>
         </div>
 
-        <div class="col-sm-6 col-md-3">
+        <div class="col-sm-6 col-lg-2">
           <select v-model="auditoriaStore.filtroModulo" class="form-select form-select-sm">
             <option value="Todos">Todos los módulos</option>
             <option
@@ -196,7 +254,7 @@ function imprimir() {
           </select>
         </div>
 
-        <div class="col-sm-6 col-md-3">
+        <div class="col-sm-6 col-lg-2">
           <select v-model="auditoriaStore.filtroSeveridad" class="form-select form-select-sm">
             <option value="Todos">Todas las severidades</option>
             <option value="Info">Info</option>
@@ -205,35 +263,85 @@ function imprimir() {
           </select>
         </div>
 
-        <div class="col-12 col-md-2 text-md-end">
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-secondary rounded-pill w-100 fw-semibold"
-            @click="auditoriaStore.limpiarFiltros"
-          >
-            Limpiar filtros
-          </button>
+        <div class="col-6 col-md-4 col-lg-2">
+          <input
+            v-model="auditoriaStore.filtroDesde"
+            type="date"
+            class="form-control form-control-sm"
+            title="Filtrar desde fecha"
+            aria-label="Desde fecha"
+            @change="onCambioRangoFecha"
+          />
         </div>
+
+        <div class="col-6 col-md-4 col-lg-2">
+          <input
+            v-model="auditoriaStore.filtroHasta"
+            type="date"
+            class="form-control form-control-sm"
+            title="Filtrar hasta fecha"
+            aria-label="Hasta fecha"
+            @change="onCambioRangoFecha"
+          />
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top small text-secondary">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <span>Mostrando <strong>{{ auditoriaStore.eventosFiltrados.length }}</strong> de {{ auditoriaStore.eventos.length }} registros cargados</span>
+          <span v-if="auditoriaStore.filtroDesde || auditoriaStore.filtroHasta">
+            Rango: {{ auditoriaStore.filtroDesde || 'Inicio' }} — {{ auditoriaStore.filtroHasta || 'Hoy' }}
+          </span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+          @click="auditoriaStore.limpiarFiltros"
+        >
+          Limpiar filtros
+        </button>
       </div>
     </div>
 
-    <!-- 3. TABLA DE BITÁCORA FORENSE                                              -->
+    <!-- 3. TABLA DE BITÁCORA DE AUDITORÍA                                         -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <div class="table-responsive">
         <table class="table table-institucional table-hover align-middle mb-0 font-monospace" style="font-size: 0.8rem">
           <thead>
             <tr>
-              <th scope="col" class="ps-3" style="width: 18%">Fecha y Hora</th>
-              <th scope="col" style="width: 14%">Módulo</th>
+              <th scope="col" class="ps-3" style="width: 17%">Fecha y Hora</th>
+              <th scope="col" style="width: 15%">Módulo</th>
               <th scope="col" style="width: 12%">Acción</th>
-              <th scope="col" style="width: 18%">Responsable / IP</th>
+              <th scope="col" style="width: 19%">Responsable / IP</th>
               <th scope="col" style="width: 10%">Severidad</th>
-              <th scope="col" style="width: 22%">Descripción Transaccional</th>
+              <th scope="col" style="width: 21%">Descripción</th>
               <th scope="col" class="text-end pe-3 no-print" style="width: 6%">Ver</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="auditoriaStore.eventosFiltrados.length === 0">
+            <tr v-if="auditoriaStore.errorMessage && auditoriaStore.eventos.length === 0">
+              <td colspan="7" class="text-center py-5 font-sans">
+                <div class="alert alert-danger d-inline-flex flex-column align-items-center gap-2 mb-0 px-4 py-3" role="alert">
+                  <span class="fw-semibold small">{{ auditoriaStore.errorMessage }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    @click="auditoriaStore.cargarEventos()"
+                  >
+                    Reintentar conexión
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-else-if="auditoriaStore.cargando && auditoriaStore.eventos.length === 0">
+              <td colspan="7" class="text-center py-5 text-secondary font-sans">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="small fw-semibold">Cargando bitácora de auditoría...</span>
+              </td>
+            </tr>
+
+            <tr v-else-if="auditoriaStore.eventosFiltrados.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary font-sans">
                 <ShieldCheckIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron eventos con los filtros seleccionados.</p>
@@ -245,7 +353,7 @@ function imprimir() {
               :key="e.id_auditoria"
             >
               <!-- Fecha y Hora -->
-              <td class="ps-3 text-body font-monospace">
+              <td class="ps-3 text-body font-monospace text-nowrap">
                 {{ e.fecha_hora }}
               </td>
 
@@ -263,11 +371,11 @@ function imprimir() {
 
               <!-- Responsable / IP -->
               <td class="font-sans">
-                <span class="d-block fw-semibold text-body small text-truncate">
+                <span class="d-block fw-semibold text-body small text-truncate" style="max-width: 210px">
                   {{ e.nombre_responsable || e.usuario }}
                 </span>
                 <small class="text-secondary font-monospace" style="font-size: 0.7rem">
-                  IP: {{ e.ip_origen || '127.0.0.1' }}
+                  {{ e.usuario }} • IP: {{ e.ip_origen || '127.0.0.1' }}
                 </small>
               </td>
 
@@ -291,9 +399,10 @@ function imprimir() {
               <td class="text-end pe-3 no-print">
                 <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
+                    type="button"
                     class="btn btn-icon-xs btn-outline-secondary rounded-circle"
                     @click="abrirDetalle(e)"
-                    title="Ver detalle forense del evento"
+                    title="Ver detalle completo del evento"
                   >
                     <EyeIcon :size="13" />
                   </button>
@@ -305,66 +414,67 @@ function imprimir() {
       </div>
     </div>
 
-    <!-- MODAL DE DETALLE FORENSE DEL EVENTO                                       -->
-    <BsModal :model-value="modalDetalleAbierto && eventoSeleccionado" @update:model-value="modalDetalleAbierto = false" content-class="rounded-4 border-0 shadow-lg">
-          <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
-            <h5 class="modal-title fw-bold text-body">Detalle de Evento de Auditoría</h5>
-            <button type="button" class="btn-close" @click="cerrarDetalle"></button>
-          </div>
+    <!-- MODAL DE DETALLE DEL EVENTO                                               -->
+    <BsModal :model-value="modalDetalleAbierto && eventoSeleccionado" @update:model-value="cerrarDetalle()" content-class="rounded-4 border-0 shadow-lg">
+      <div class="modal-header border-bottom px-4 py-3 bg-body-tertiary rounded-top-4">
+        <h5 class="modal-title fw-bold text-body">Detalle de Evento de Auditoría</h5>
+        <button type="button" class="btn-close" @click="cerrarDetalle"></button>
+      </div>
 
-          <div class="modal-body p-4">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <span
-                class="badge text-uppercase"
-                :class="CLASES_SEVERIDAD[eventoSeleccionado.varianteSeveridad] || CLASES_SEVERIDAD.neutral"
-              >
-                {{ eventoSeleccionado.nivel_severidad }}
-              </span>
-              <span class="badge bg-body-tertiary text-body border">{{ eventoSeleccionado.modulo }}</span>
-              <span class="badge bg-primary">{{ eventoSeleccionado.accion }}</span>
+      <div class="modal-body p-4">
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+          <span
+            class="badge text-uppercase"
+            :class="CLASES_SEVERIDAD[eventoSeleccionado.varianteSeveridad] || CLASES_SEVERIDAD.neutral"
+          >
+            {{ eventoSeleccionado.nivel_severidad }}
+          </span>
+          <span class="badge bg-body-tertiary text-body border">{{ eventoSeleccionado.modulo }}</span>
+          <span class="badge bg-primary">{{ eventoSeleccionado.accion }}</span>
+        </div>
+
+        <div class="p-3 rounded-3 bg-body-tertiary border mb-3 small">
+          <div class="row g-2">
+            <div class="col-6">
+              <span class="text-secondary d-block">ID de Registro:</span>
+              <strong class="font-monospace">#{{ eventoSeleccionado.id_auditoria }}</strong>
             </div>
-
-            <div class="p-3 rounded-3 bg-body-tertiary border mb-3 small font-monospace">
-              <div class="row g-2">
-                <div class="col-6">
-                  <span class="text-secondary d-block">ID de Registro:</span>
-                  <strong>#{{ eventoSeleccionado.id_auditoria }}</strong>
-                </div>
-                <div class="col-6">
-                  <span class="text-secondary d-block">Timestamp UTC:</span>
-                  <strong>{{ eventoSeleccionado.fecha_hora }}</strong>
-                </div>
-                <div class="col-6">
-                  <span class="text-secondary d-block">Usuario en Sesión:</span>
-                  <strong>{{ eventoSeleccionado.usuario }}</strong>
-                </div>
-                <div class="col-6">
-                  <span class="text-secondary d-block">IP de Conexión:</span>
-                  <strong>{{ eventoSeleccionado.ip_origen || '127.0.0.1' }}</strong>
-                </div>
-              </div>
+            <div class="col-6">
+              <span class="text-secondary d-block">Fecha y Hora:</span>
+              <strong class="font-monospace">{{ eventoSeleccionado.fecha_hora }}</strong>
             </div>
-
-            <div class="mb-3">
-              <label class="form-label small fw-bold text-secondary">Descripción de la Operación:</label>
-              <div class="p-3 rounded-3 bg-body border small text-body">
-                {{ eventoSeleccionado.descripcion }}
-              </div>
+            <div class="col-6">
+              <span class="text-secondary d-block">Responsable:</span>
+              <strong>{{ eventoSeleccionado.nombre_responsable || eventoSeleccionado.usuario }}</strong>
+            </div>
+            <div class="col-6">
+              <span class="text-secondary d-block">Rol Institucional:</span>
+              <strong>{{ eventoSeleccionado.rol }}</strong>
+            </div>
+            <div class="col-6">
+              <span class="text-secondary d-block">Usuario en Sesión:</span>
+              <strong class="font-monospace">{{ eventoSeleccionado.usuario }}</strong>
+            </div>
+            <div class="col-6">
+              <span class="text-secondary d-block">IP de Conexión:</span>
+              <strong class="font-monospace">{{ eventoSeleccionado.ip_origen || '127.0.0.1' }}</strong>
             </div>
           </div>
+        </div>
 
-          <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" @click="cerrarDetalle">
-              Cerrar Detalle
-            </button>
+        <div class="mb-2">
+          <label class="form-label small fw-bold text-secondary">Descripción de la Operación:</label>
+          <div class="p-3 rounded-3 bg-body border small text-body">
+            {{ eventoSeleccionado.descripcion }}
           </div>
-        </BsModal>
+        </div>
+      </div>
+
+      <div class="modal-footer border-top px-4 py-3 bg-body-tertiary rounded-bottom-4">
+        <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" @click="cerrarDetalle">
+          Cerrar Detalle
+        </button>
+      </div>
+    </BsModal>
   </div>
 </template>
-
-<style scoped>
-.btn-xs {
-  font-size: 0.72rem;
-  padding: 0.2rem 0.5rem;
-}
-</style>

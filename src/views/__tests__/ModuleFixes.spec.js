@@ -221,5 +221,15 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
     const infoBadges = wrapper.findAll('td span.badge.bg-info-subtle.text-info-emphasis')
     expect(infoBadges.length).toBeGreaterThan(0)
     expect(infoBadges[0].text()).toBe('Info')
+
+    // Verificar modal de detalle con etiqueta natural "Fecha y Hora" (sin "Timestamp UTC")
+    const btnVerDetalle = wrapper.find('button[title="Ver detalle completo del evento"]')
+    expect(btnVerDetalle.exists()).toBe(true)
+    await btnVerDetalle.trigger('click')
+    await flushPromises()
+    const modalDetalleTexto = document.body.querySelector('.modal')?.textContent || ''
+    expect(modalDetalleTexto).toContain('Fecha y Hora:')
+    expect(modalDetalleTexto).not.toContain('Timestamp UTC')
+    expect(modalDetalleTexto).toContain('Rol Institucional:')
   })
 })
