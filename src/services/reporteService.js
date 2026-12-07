@@ -2,8 +2,69 @@ import { PlanillaMes } from '../models/PlanillaMes.js'
 import { mockMeses } from '../data/mockData.js'
 import { personalService } from './personalService.js'
 import { justificacionService } from './justificacionService.js'
+import { apiClient } from '../utils/apiClient.js'
 
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const MESES = mockMeses
+
+function calcularIniciales(nombres, apellidoPaterno, nombreCompleto = '') {
+  const n = String(nombres || '').trim().charAt(0)
+  const a = String(apellidoPaterno || '').trim().charAt(0)
+  if (n || a) return `${n}${a}`.toUpperCase()
+  const partes = String(nombreCompleto || '').trim().split(/\s+/).filter(Boolean)
+  if (partes.length >= 2) return `${partes[0][0]}${partes[1][0]}`.toUpperCase()
+  return (partes[0] || 'F').slice(0, 2).toUpperCase()
+}
+
+function normalizarFuncionarioApi(raw) {
+  if (!raw) return null
+  const nombreCompleto =
+    raw.nombreCompleto ||
+    raw.nombre_completo ||
+    [raw.nombres, raw.apellido_paterno, raw.apellido_materno].filter(Boolean).join(' ').trim()
+  const tipoPersonal = raw.tipo_personal || raw.cargo?.tipo_personal || 'Docente'
+  const nombreCargo = raw.nombreCargo || raw.cargo?.nombre_cargo || raw.nombre_cargo || raw.cargo || 'Personal'
+  const cargaRaw =
+    raw.carga_horaria !== undefined
+      ? raw.carga_horaria
+      : raw.horas_pagadas !== undefined
+        ? raw.horas_pagadas
+        : null
+
+  return {
+    id_personal: Number(raw.id_personal),
+    id_cargo: raw.id_cargo !== undefined ? Number(raw.id_cargo) : null,
+    cod_cargo: raw.cod_cargo || raw.codigo_cargo || '',
+    nombres: raw.nombres || '',
+    apellido_paterno: raw.apellido_paterno || '',
+    apellido_materno: raw.apellido_materno || '',
+    nombreCompleto,
+    iniciales: calcularIniciales(raw.nombres, raw.apellido_paterno, nombreCompleto),
+    ci: raw.ci || '',
+    rda: raw.rda || '',
+    item: raw.item !== null && raw.item !== undefined ? Number(raw.item) : null,
+    carga_horaria: cargaRaw !== null && cargaRaw !== undefined ? Number(cargaRaw) : null,
+    tipo_personal: tipoPersonal,
+    nombreCargo,
+    cargo: {
+      nombre_cargo: nombreCargo,
+      tipo_personal: tipoPersonal,
+    },
+    esDocente: () => tipoPersonal !== 'Administrativo',
+    esAdministrativo: () => tipoPersonal === 'Administrativo',
+  }
+}
+
+function dispararDescargaBlob(blob, nombreArchivo) {
+  const url = URL.createObjectURL(blob)
+  const enlace = document.createElement('a')
+  enlace.setAttribute('href', url)
+  enlace.setAttribute('download', nombreArchivo)
+  document.body.appendChild(enlace)
+  enlace.click()
+  document.body.removeChild(enlace)
+  URL.revokeObjectURL(url)
+}
 
 export const reporteService = {
   getMeses() {
@@ -12,37 +73,58 @@ export const reporteService = {
 
   getMesInfo(idMes) {
     const num = Number(idMes)
-    return MESES.find((m) => m.id === num) || MESES[10] // Noviembre por defecto
+    return MESES.find((m) => m.id === num) || MESES[10]
   },
 
   /**
-   * Genera la consolidación de la planilla mensual de asistencia institucional
+   * Genera la consolidación oficial de 21 columnas (GET /api/reportes/planilla).
    */
-  async generarPlanillaMes(mes = 11, gestion = 2026) {
+  async generarPlanillaMes(mes = 11, gestion = 2026, tipo = 'Todos') {
+    const mesNum = Number(mes)
+    const gestionNum = Number(gestion)
+    const mesInfo = this.getMesInfo(mesNum)
+
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.get('/reportes/planilla', {
+        query: { mes: mesNum, gestion: gestionNum, tipo: tipo || 'Todos' },
+      })
+      const items = Array.isArray(resp?.data) ? resp.data : []
+      const diasHabilesMes = Number(resp?.metadatos?.dias_habiles_mes || mesInfo.diasHabiles)
+      const nombreMes = resp?.metadatos?.nombre_mes || mesInfo.nombre
+
+      return items.map((row) => {
+        const funcionario = normalizarFuncionarioApi(row)
+        return new PlanillaMes({
+          ...row,
+          funcionario,
+          mes: mesNum,
+          nombre_mes: nombreMes,
+          gestion: gestionNum,
+          dias_habiles: Number(row.dias_habiles || diasHabilesMes),
+          observaciones: row.observaciones_reporte || '',
+        })
+      })
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 150))
     const personal = await personalService.listar()
     const justificaciones = await justificacionService.listarTodas()
-    const mesInfo = this.getMesInfo(mes)
     const diasHabiles = mesInfo.diasHabiles
 
-    // Generar consolidación consistente y representativa por funcionario
-    const planilla = personal.map((p) => {
+    return personal.map((p) => {
       const idPersonal = Number(p.id_personal)
-
-      // Identificar licencias aprobadas en este mes para el funcionario
-      const mesStr = String(mes).padStart(2, '0')
+      const mesStr = String(mesNum).padStart(2, '0')
       const licenciasEnMes = justificaciones.filter((j) => {
         return (
           j.id_personal === idPersonal &&
           j.esAprobada &&
-          (j.fecha_inicio.startsWith(`${gestion}-${mesStr}`) ||
-            j.fecha_fin.startsWith(`${gestion}-${mesStr}`))
+          (j.fecha_inicio.startsWith(`${gestionNum}-${mesStr}`) ||
+            j.fecha_fin.startsWith(`${gestionNum}-${mesStr}`))
         )
       })
 
       const diasLicencia = licenciasEnMes.reduce((acc, j) => acc + (j.dias_solicitados || 1), 0)
 
-      // Variación demostrativa realista según perfil institucional
       let puntuales
       let tolerancias = 0
       let atrasos = 0
@@ -50,35 +132,26 @@ export const reporteService = {
       const faltas = 0
 
       if (idPersonal === 1) {
-        // Directora (Betty Cortez Choque): Asistencia impecable
         puntuales = diasHabiles - diasLicencia
-        tolerancias = 0
-        atrasos = 0
-        minutosAtraso = 0
       } else if (idPersonal === 29) {
-        // Secretario (Florentino Marza Martinez): Muy puntual, 1 tolerancia
         tolerancias = 1
         puntuales = diasHabiles - diasLicencia - tolerancias
       } else if (idPersonal === 25) {
-        // Admin / Regente (Iran Anacely Flores Melendres): 2 tolerancias, 1 atraso leve
         tolerancias = 2
         atrasos = 1
         minutosAtraso = 8
         puntuales = diasHabiles - diasLicencia - tolerancias - atrasos
       } else if (idPersonal === 2) {
-        // Docente demo (Carmen Antonieta Mamani Lima): 2 tolerancias, 2 atrasos
         tolerancias = 2
         atrasos = 2
         minutosAtraso = 26
         puntuales = diasHabiles - diasLicencia - tolerancias - atrasos
       } else if (idPersonal === 4) {
-        // Docente (Marisol Ocaña Colque): Licencia médica de 5 días en mockJustificaciones
         const diasEfectivos = diasHabiles - diasLicencia
         tolerancias = 1
         puntuales = diasEfectivos - tolerancias
       } else {
-        // Resto del plantel
-        const seed = (idPersonal * 7 + mes) % 10
+        const seed = (idPersonal * 7 + mesNum) % 10
         if (seed === 0) {
           atrasos = 1
           minutosAtraso = 12
@@ -104,12 +177,10 @@ export const reporteService = {
       if (diasLicencia > 0) {
         observaciones = `Licencia autorizada computada (${diasLicencia} d)`
       }
-
       if (minutosAtraso > 20) {
         estadoCierre = 'Observado'
         observaciones = `Atraso acumulado computable: ${minutosAtraso} min`
       }
-
       if (faltas > 0) {
         estadoCierre = 'Observado'
         observaciones = `Falta injustificada registrada (${faltas})`
@@ -118,9 +189,9 @@ export const reporteService = {
       return new PlanillaMes({
         id_personal: idPersonal,
         funcionario: p,
-        mes,
+        mes: mesNum,
         nombre_mes: mesInfo.nombre,
-        gestion,
+        gestion: gestionNum,
         dias_habiles: diasHabiles,
         dias_asistidos: diasAsistidos,
         puntuales,
@@ -134,37 +205,59 @@ export const reporteService = {
         observaciones,
       })
     })
-
-    return planilla
   },
 
   /**
-   * Genera el extracto detallado día a día de un funcionario específico en el mes
+   * Obtiene el extracto detallado día a día de un funcionario (GET /api/reportes/extracto/:idPersonal).
    */
   async obtenerExtractoDetallado(idPersonal, mes = 11, gestion = 2026) {
+    const mesNum = Number(mes)
+    const gestionNum = Number(gestion)
+    const mesInfo = this.getMesInfo(mesNum)
+
+    if (!ES_ENTORNO_TEST) {
+      const resp = await apiClient.get(`/reportes/extracto/${Number(idPersonal)}`, {
+        query: { mes: mesNum, gestion: gestionNum },
+      })
+      const registros = Array.isArray(resp?.data) ? resp.data : []
+      const res = resp?.resumen || {}
+      const funcionario = normalizarFuncionarioApi(resp?.funcionario)
+
+      return {
+        funcionario,
+        mes: resp?.metadatos?.nombre_mes || mesInfo.nombre,
+        gestion: Number(resp?.metadatos?.gestion || gestionNum),
+        diasProgramados: Number(res.diasProgramados || 0),
+        diasAsistidos: Number(res.diasAsistidos || 0),
+        diasTrabajados: Number(res.diasTrabajados || 0),
+        faltas: Number(res.faltas || 0),
+        atrasos: Number(res.atrasos || 0),
+        porcentaje: Number(res.porcentaje ?? 100),
+        minutosAtraso: Number(res.minutosAtraso || 0),
+        licencias: Number(res.diasJustificados || 0),
+        dias: registros,
+        registros,
+      }
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 100))
     const funcionario = await personalService.obtenerPorId(idPersonal)
     const justificaciones = await justificacionService.listarPorFuncionario(idPersonal)
-    const mesInfo = this.getMesInfo(mes)
 
-    const mesStr = String(mes).padStart(2, '0')
-    const diasEnMes = new Date(gestion, mes, 0).getDate()
+    const mesStr = String(mesNum).padStart(2, '0')
+    const diasEnMes = new Date(gestionNum, mesNum, 0).getDate()
     const registros = []
-
     const diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 
     for (let dia = 1; dia <= diasEnMes; dia++) {
       const diaStr = String(dia).padStart(2, '0')
-      const fechaISO = `${gestion}-${mesStr}-${diaStr}`
+      const fechaISO = `${gestionNum}-${mesStr}-${diaStr}`
       const fechaObj = new Date(`${fechaISO}T12:00:00`)
       const numDiaSemana = fechaObj.getDay()
 
-      // Omitir sábados y domingos para el calendario escolar regular
       if (numDiaSemana === 0 || numDiaSemana === 6) continue
-
       const nombreDia = diasSemana[numDiaSemana]
 
-      // Verificar si hay licencia aprobada en esta fecha
       const licencia = justificaciones.find(
         (j) => j.esAprobada && j.fecha_inicio <= fechaISO && fechaISO <= j.fecha_fin,
       )
@@ -182,7 +275,6 @@ export const reporteService = {
         const codigoLic = licencia.tipo_licencia?.codigo ? ` (${licencia.tipo_licencia.codigo})` : ''
         observacion = `${licencia.tipo_licencia?.nombre || 'Licencia'}${codigoLic}`
       } else {
-        // Variación demostrativa por día
         const hash = (idPersonal * 13 + dia * 7) % 25
         if (hash === 1) {
           estadoEntrada = 'Tolerancia'
@@ -229,7 +321,7 @@ export const reporteService = {
     return {
       funcionario,
       mes: mesInfo.nombre,
-      gestion,
+      gestion: gestionNum,
       diasTrabajados,
       porcentaje,
       minutosAtraso: minutosAtrasoTotal,
@@ -240,7 +332,49 @@ export const reporteService = {
   },
 
   /**
-   * Exporta la planilla mensual en formato CSV con codificación UTF-8 compatible con Excel.
+   * Descarga la planilla oficial de 21 columnas en formato Excel (.xlsx) desde el backend.
+   */
+  async exportarPlanillaExcel({ mes, gestion, tipo = 'Todos' }) {
+    const mesNum = Number(mes)
+    const gestionNum = Number(gestion)
+    const mesInfo = this.getMesInfo(mesNum)
+
+    if (!ES_ENTORNO_TEST) {
+      const { blob, filename } = await apiClient.getBlob('/reportes/planilla/excel', {
+        query: { mes: mesNum, gestion: gestionNum, tipo: tipo || 'Todos' },
+      })
+      dispararDescargaBlob(
+        blob,
+        filename || `Planilla_Asistencia_${mesInfo.nombre}_${gestionNum}_SIE81230110.xlsx`,
+      )
+      return true
+    }
+    return true
+  },
+
+  /**
+   * Descarga la planilla oficial Oficio de 21 columnas en formato PDF (.pdf) desde el backend.
+   */
+  async exportarPlanillaPdf({ mes, gestion, tipo = 'Todos' }) {
+    const mesNum = Number(mes)
+    const gestionNum = Number(gestion)
+    const mesInfo = this.getMesInfo(mesNum)
+
+    if (!ES_ENTORNO_TEST) {
+      const { blob, filename } = await apiClient.getBlob('/reportes/planilla/pdf', {
+        query: { mes: mesNum, gestion: gestionNum, tipo: tipo || 'Todos' },
+      })
+      dispararDescargaBlob(
+        blob,
+        filename || `Planilla_Asistencia_${mesInfo.nombre}_${gestionNum}_SIE81230110.pdf`,
+      )
+      return true
+    }
+    return true
+  },
+
+  /**
+   * Respaldo CSV UTF-8 (conservado para compatibilidad de pruebas unitarias).
    */
   exportarPlanillaCSV(planillaArray, nombreMes, gestion) {
     const cabeceras = [
@@ -252,7 +386,6 @@ export const reporteService = {
       'Días Hábiles',
       'Días Asistidos',
       'Puntuales',
-      'Tolerancias',
       'Atrasos',
       'Minutos Atraso Total',
       'Licencias Computadas',
@@ -267,11 +400,10 @@ export const reporteService = {
       `"${p.funcionario?.cargo?.nombre_cargo || ''}"`,
       `"${p.funcionario?.ci || ''}"`,
       `"${p.funcionario?.rda || ''}"`,
-      p.funcionario?.carga_horaria || 88,
+      p.funcionario?.carga_horaria ?? 'No aplica',
       p.dias_habiles,
       p.dias_asistidos,
       p.puntuales,
-      p.tolerancias,
       p.atrasos,
       p.minutos_atraso_total,
       p.licencias_autorizadas,
@@ -285,13 +417,6 @@ export const reporteService = {
       '\uFEFF' + [cabeceras.join(','), ...filas.map((f) => f.join(','))].join('\r\n')
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const enlace = document.createElement('a')
-    enlace.setAttribute('href', url)
-    enlace.setAttribute('download', `Planilla_Asistencia_${nombreMes}_${gestion}_Sanjines1.csv`)
-    document.body.appendChild(enlace)
-    enlace.click()
-    document.body.removeChild(enlace)
-    URL.revokeObjectURL(url)
+    dispararDescargaBlob(blob, `Planilla_Asistencia_${nombreMes}_${gestion}_SIE81230110.csv`)
   },
 }

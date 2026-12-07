@@ -88,6 +88,12 @@ describe('Módulo Planillas y Reportes (/asistencia)', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Planillas y Reportes de Asistencia')
+    expect(wrapper.text()).toContain('SIE 81230110')
+    expect(wrapper.text()).toContain('Código SIE: 81230110')
+    expect(wrapper.text()).not.toContain('Código SIE: 40112')
+    expect(wrapper.text()).toContain('No aplica (Administrativo)')
+    expect(wrapper.text()).toContain('Exportar Excel')
+    expect(wrapper.text()).toContain('Exportar PDF')
     expect(wrapper.text()).toContain('Lic. Betty Cortez Choque')
     expect(wrapper.text()).toContain('Lic. Florentino Marza Martinez')
 
@@ -134,6 +140,9 @@ describe('Módulo Planillas y Reportes (/asistencia)', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('Historial de Asistencias')
+    expect(wrapper.text()).toContain('SIE 81230110')
+    expect(wrapper.text()).not.toContain('Exportar Excel')
+    expect(wrapper.text()).not.toContain('Exportar PDF')
     expect(wrapper.text()).toContain('Lic. Betty Cortez Choque')
     expect(wrapper.text()).toContain('Lic. Florentino Marza Martinez')
     expect(wrapper.findAll('tbody tr')).toHaveLength(1)

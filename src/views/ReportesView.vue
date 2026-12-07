@@ -1,5 +1,6 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted } from 'vue'
 import { useReporteStore } from '../stores/reporteStore'
 import { useAuthStore } from '../stores/authStore'
@@ -18,30 +19,62 @@ import {
 
 const reporteStore = useReporteStore()
 const authStore = useAuthStore()
+const { mostrarToast } = useToast()
 
 // Modal de extracto detallado día a día
 const modalExtractoAbierto = ref(false)
 const extractoSeleccionado = computed(() => reporteStore.extractoSeleccionado)
 
 const CLASES_CIERRE = {
-  success: 'bg-success',
-  warning: 'bg-warning text-dark',
-  danger: 'bg-danger',
-  neutral: 'bg-secondary',
+  success: 'bg-success bg-opacity-10 text-success border border-success border-opacity-25',
+  warning: 'bg-warning bg-opacity-10 text-warning-emphasis border border-warning border-opacity-25',
+  danger: 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25',
+  neutral: 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25',
 }
 
 onMounted(async () => {
   await reporteStore.cargarPlanilla()
 })
 
+function textoCargaHoraria(f) {
+  if (!f) return 'S/D'
+  if (f.carga_horaria !== null && f.carga_horaria !== undefined && f.carga_horaria !== '') {
+    return `Carga: ${f.carga_horaria} hrs`
+  }
+  const esAdmin = f.esAdministrativo?.() || f.cargo?.tipo_personal === 'Administrativo'
+  return esAdmin ? 'No aplica (Administrativo)' : 'Sin carga asignada'
+}
+
 async function abrirExtracto(item) {
-  await reporteStore.cargarExtracto(item.id_personal)
-  modalExtractoAbierto.value = true
+  try {
+    await reporteStore.cargarExtracto(item.id_personal)
+    modalExtractoAbierto.value = true
+  } catch (err) {
+    mostrarToast(err?.message || 'No se pudo cargar el extracto detallado.', 'error')
+  }
 }
 
 function cerrarExtracto() {
   modalExtractoAbierto.value = false
   reporteStore.limpiarExtracto()
+}
+
+async function onExportarExcel() {
+  const res = await reporteStore.exportarExcel()
+  if (res.success) {
+    mostrarToast('Planilla oficial Excel (.xlsx) descargada correctamente.')
+  } else {
+    mostrarToast(res.error || 'No se pudo descargar la planilla Excel.', 'error')
+  }
+}
+
+async function onExportarPdf() {
+  const res = await reporteStore.exportarPdf()
+  if (res.success) {
+    mostrarToast('Planilla oficial PDF descargada correctamente.')
+  } else {
+    mostrarToast(res.error || 'No se pudo descargar la planilla PDF.', 'error')
+  }
 }
 
 function imprimir() {
@@ -63,18 +96,20 @@ function imprimir() {
               <span class="badge bg-primary text-uppercase fw-bold" style="font-size: 0.68rem">
                 {{ authStore.isDocente ? 'Registro y Consultas' : 'Reportes y Ajustes' }}
               </span>
-              <span class="badge bg-body-tertiary text-body border fw-semibold" style="font-size: 0.68rem">DDE Oruro</span>
+              <span class="badge bg-body-tertiary text-body border fw-semibold" style="font-size: 0.68rem">
+                DDE Oruro • SIE 81230110
+              </span>
             </div>
             <h1 class="h4 fw-extrabold tracking-tight mb-1 text-body">
               {{ authStore.isDocente ? 'Historial de Asistencias' : 'Planillas y Reportes de Asistencia' }}
             </h1>
             <p class="text-secondary small mb-0">
-              Unidad Educativa José Ignacio de Sanjinés 1 • Consolidación reglamentaria de asistencia, tolerancia y atrasos.
+              Unidad Educativa José Ignacio de Sanjinés 1 • Consolidación reglamentaria de asistencia, licencias y atrasos.
             </p>
           </div>
         </div>
 
-        <!-- Controles de Mes, Descarga e Impresión -->
+        <!-- Controles de Mes, Descarga Oficial (Excel/PDF) e Impresión -->
         <div class="d-flex flex-wrap align-items-center gap-2">
           <!-- Selector de Mes -->
           <div class="d-flex align-items-center gap-2 p-1 rounded-pill bg-body-tertiary border">
@@ -95,21 +130,40 @@ function imprimir() {
             </select>
           </div>
 
-          <!-- Botón Exportar CSV -->
-          <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
+          <!-- Botón Exportar Excel Oficial (21 columnas .xlsx) -->
+          <AnimateIcon v-if="!authStore.isDocente" animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
-              class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs"
-              @click="reporteStore.exportarCSV"
-              title="Descargar archivo CSV compatible con Excel"
+              type="button"
+              class="btn btn-sm btn-outline-success d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs fw-semibold"
+              :disabled="reporteStore.exportandoExcel || reporteStore.cargando"
+              @click="onExportarExcel"
+              title="Descargar planilla oficial de 21 columnas en Excel (.xlsx)"
             >
-              <DownloadIcon :size="15" />
+              <span v-if="reporteStore.exportandoExcel" class="spinner-border spinner-border-sm" role="status"></span>
+              <DownloadIcon v-else :size="15" />
               <span class="d-none d-sm-inline">Exportar Excel</span>
+            </button>
+          </AnimateIcon>
+
+          <!-- Botón Exportar PDF Oficial (21 columnas Oficio .pdf) -->
+          <AnimateIcon v-if="!authStore.isDocente" animate-on-hover animate-on-tap complete-on-stop as-child>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger d-flex align-items-center gap-2 rounded-pill px-3 shadow-xs fw-semibold"
+              :disabled="reporteStore.exportandoPdf || reporteStore.cargando"
+              @click="onExportarPdf"
+              title="Descargar planilla oficial Oficio de 21 columnas en PDF"
+            >
+              <span v-if="reporteStore.exportandoPdf" class="spinner-border spinner-border-sm" role="status"></span>
+              <FileTextIcon v-else :size="15" />
+              <span class="d-none d-sm-inline">Exportar PDF</span>
             </button>
           </AnimateIcon>
 
           <!-- Botón Imprimir Planilla Oficial -->
           <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
             <button
+              type="button"
               class="btn btn-sm btn-primary d-flex align-items-center gap-2 rounded-pill px-3 fw-bold shadow-xs"
               @click="imprimir"
               title="Imprimir planilla ministerial con firmas"
@@ -133,7 +187,7 @@ function imprimir() {
           <h6 class="fw-bold mb-0 text-uppercase">Ministerio de Educación • Dirección Departamental de Educación Oruro</h6>
           <small class="d-block text-uppercase fw-semibold">Dirección Distrital de Educación Oruro • U.E. José Ignacio de Sanjinés 1</small>
           <strong class="d-block mt-1">PLANILLA OFICIAL CONSOLIDADA DE ASISTENCIA Y CONTROL DISCIPLINARIO</strong>
-          <span class="small font-monospace">Mes: {{ reporteStore.mesActualInfo.nombre }} de {{ reporteStore.gestionSeleccionada }} • Código SIE: 40112</span>
+          <span class="small font-monospace">Mes: {{ reporteStore.mesActualInfo.nombre }} de {{ reporteStore.gestionSeleccionada }} • Código SIE: 81230110</span>
         </div>
         <div class="col-2 text-end">
           <span class="badge border border-dark text-dark">Original Distrital</span>
@@ -162,7 +216,7 @@ function imprimir() {
         <AnimateIcon animate-on-hover complete-on-stop as-child>
           <div class="card border shadow-xs rounded-4 p-3 bg-body h-100">
             <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Puntualidad Promedio</span>
+              <span class="text-secondary text-uppercase fw-semibold" style="font-size: 0.72rem">Cumplimiento Promedio</span>
               <div class="stat-icon-badge bg-success bg-opacity-10 text-success">
                 <CircleCheckIcon :size="18" />
               </div>
@@ -183,7 +237,7 @@ function imprimir() {
               </div>
             </div>
             <div class="fs-4 fw-bold text-warning font-monospace">{{ reporteStore.metricas.totalMinutosAtraso }} min</div>
-            <small class="text-secondary">Minutos a descontar en planilla</small>
+            <small class="text-secondary">Minutos computados en planilla</small>
           </div>
         </AnimateIcon>
       </div>
@@ -207,7 +261,10 @@ function imprimir() {
     <!-- 2. TABLA CONSOLIDADA MINISTERIAL DDE ORURO                                -->
     <div class="card border shadow-xs rounded-4 overflow-hidden bg-body">
       <!-- Filtros Rápidos (No imprimir) -->
-      <div class="p-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 no-print">
+      <div
+        v-if="!authStore.isDocente"
+        class="p-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 no-print"
+      >
         <div class="input-group input-group-sm" style="max-width: 380px">
           <span class="input-group-text bg-body-tertiary text-secondary">
             <SearchIcon :size="14" />
@@ -221,14 +278,12 @@ function imprimir() {
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <!-- Filtro Tipo Personal -->
           <select v-model="reporteStore.filtroTipoPersonal" class="form-select form-select-sm" style="width: auto">
             <option value="Todos">Todo el personal</option>
             <option value="Docente">Docentes</option>
             <option value="Administrativo">Administrativos</option>
           </select>
 
-          <!-- Filtro Estado Cierre -->
           <select v-model="reporteStore.filtroEstadoCierre" class="form-select form-select-sm" style="width: auto">
             <option value="Todos">Todos los estados</option>
             <option value="Conforme">Conforme</option>
@@ -244,15 +299,37 @@ function imprimir() {
             <tr>
               <th scope="col" class="ps-3" style="width: 28%">Funcionario Escolar</th>
               <th scope="col" style="width: 18%">Cargo Asignado</th>
-              <th scope="col" class="text-center" style="width: 14%">Días Asistencia</th>
-              <th scope="col" class="text-center" style="width: 14%">Atrasos / Tol.</th>
+              <th scope="col" class="text-center" style="width: 14%">Días Trabajados</th>
+              <th scope="col" class="text-center" style="width: 14%">Atrasos / Faltas</th>
               <th scope="col" class="text-center" style="width: 10%">Licencias</th>
               <th scope="col" class="text-center" style="width: 8%">Estado</th>
               <th scope="col" class="text-end pe-3 no-print" style="width: 8%">Extracto</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="reporteStore.planillaFiltrada.length === 0">
+            <tr v-if="reporteStore.errorMessage && reporteStore.planillaCompleta.length === 0">
+              <td colspan="7" class="text-center py-5">
+                <div class="alert alert-danger d-inline-flex flex-column align-items-center gap-2 mb-0 px-4 py-3" role="alert">
+                  <span class="fw-semibold small">{{ reporteStore.errorMessage }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    @click="reporteStore.cargarPlanilla()"
+                  >
+                    Reintentar conexión
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr v-else-if="reporteStore.cargando && reporteStore.planillaCompleta.length === 0">
+              <td colspan="7" class="text-center py-5 text-secondary">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="small fw-semibold">Consolidando planilla mensual...</span>
+              </td>
+            </tr>
+
+            <tr v-else-if="reporteStore.planillaFiltrada.length === 0">
               <td colspan="7" class="text-center py-5 text-secondary">
                 <FileSpreadsheetIcon :size="36" animate-on-view class="text-secondary opacity-50 mb-2" />
                 <p class="mb-0 fw-semibold">No se encontraron registros de planilla para este período.</p>
@@ -288,21 +365,21 @@ function imprimir() {
                   {{ p.funcionario?.nombreCargo }}
                 </span>
                 <small class="text-secondary" style="font-size: 0.72rem">
-                  Carga: {{ p.funcionario?.carga_horaria || 88 }} hrs
+                  {{ textoCargaHoraria(p.funcionario) }}
                 </small>
               </td>
 
-              <!-- Días Asistencia -->
+              <!-- Días Asistencia / Trabajados -->
               <td class="text-center">
                 <span class="d-block font-monospace fw-bold small text-body">
-                  {{ p.dias_asistidos }} / {{ p.dias_habiles }}
+                  {{ p.dias_trabajados }} / {{ p.dias_habiles }}
                 </span>
                 <span class="badge bg-success bg-opacity-10 text-success" style="font-size: 0.65rem">
                   {{ p.porcentaje_asistencia }}% Asist.
                 </span>
               </td>
 
-              <!-- Atrasos / Tol. -->
+              <!-- Atrasos / Faltas -->
               <td class="text-center">
                 <span
                   class="d-block font-monospace fw-bold small"
@@ -310,8 +387,12 @@ function imprimir() {
                 >
                   {{ p.minutos_atraso_total }} min
                 </span>
-                <small class="text-secondary" style="font-size: 0.7rem">
-                  {{ p.tolerancias }} tol.
+                <small
+                  class="font-monospace"
+                  :class="p.faltas_injustificadas > 0 ? 'text-danger fw-semibold' : 'text-secondary'"
+                  style="font-size: 0.7rem"
+                >
+                  {{ p.faltas_injustificadas }} falta(s)
                 </small>
               </td>
 
@@ -322,12 +403,12 @@ function imprimir() {
                 </span>
               </td>
 
-              <!-- Estado -->
+              <!-- Estado (badge estático uniforme) -->
               <td class="text-center">
                 <span
-                  class="badge rounded-pill text-uppercase"
+                  class="badge rounded-pill"
                   :class="CLASES_CIERRE[p.varianteEstado] || CLASES_CIERRE.neutral"
-                  style="font-size: 0.65rem"
+                  style="font-size: 0.7rem"
                 >
                   {{ p.estado_cierre }}
                 </span>
@@ -337,6 +418,7 @@ function imprimir() {
               <td class="text-end pe-3 no-print" @click.stop>
                 <AnimateIcon animate-on-hover animate-on-tap complete-on-stop as-child>
                   <button
+                    type="button"
                     class="btn btn-xs btn-outline-primary rounded-pill px-3"
                     :disabled="reporteStore.cargandoExtracto"
                     @click="abrirExtracto(p)"
@@ -395,7 +477,7 @@ function imprimir() {
               <strong class="fs-6 text-body">{{ extractoSeleccionado.diasTrabajados }}</strong>
             </div>
             <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
-              <span class="d-block text-secondary">Puntualidad:</span>
+              <span class="d-block text-secondary">Cumplimiento:</span>
               <strong class="fs-6 text-success">{{ extractoSeleccionado.porcentaje }}%</strong>
             </div>
             <div class="col-3 p-2 rounded-3 bg-body-tertiary border">
@@ -436,17 +518,19 @@ function imprimir() {
                       class="badge"
                       :class="{
                         'bg-success': d.estado === 'Puntual',
-                        'bg-warning text-dark': d.estado === 'Tolerancia',
+                        'bg-warning text-dark': d.estado === 'Tolerancia' || d.estado === 'Pendiente',
                         'bg-danger': d.estado === 'Atraso' || d.estado === 'Falta',
                         'bg-primary': d.estado === 'Justificado' || d.estado === 'Licencia',
-                        'bg-secondary': d.estado === 'Libre',
+                        'bg-secondary': d.estado === 'Libre' || d.estado === 'Fin de Semana' || d.estado === 'Sin Horario',
                       }"
                       style="font-size: 0.65rem"
                     >
                       {{ d.estado }}
                     </span>
                   </td>
-                  <td class="text-truncate" style="max-width: 140px">{{ d.observacion || 'S/D' }}</td>
+                  <td class="text-truncate" style="max-width: 170px" :title="d.observacion">
+                    {{ d.observacion || 'S/D' }}
+                  </td>
                 </tr>
               </tbody>
             </table>
