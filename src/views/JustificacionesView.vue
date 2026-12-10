@@ -20,7 +20,8 @@ import {
   XIcon,
 } from '../components/animate-ui/icons'
 
-const MAX_ARCHIVO_BYTES = 5 * 1024 * 1024 // 5 MB
+const MAX_ARCHIVO_MB = 5
+const MAX_ARCHIVO_BYTES = MAX_ARCHIVO_MB * 1024 * 1024 // 5 MB
 const EXTENSIONES_PERMITIDAS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp']
 
 const justificacionStore = useJustificacionStore()
@@ -135,7 +136,7 @@ function limpiarArchivoSeleccionado() {
 }
 
 function formatearTamanoArchivo(bytes) {
-  if (!bytes) return ''
+  if (bytes === null || bytes === undefined || Number.isNaN(Number(bytes))) return ''
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
@@ -190,8 +191,14 @@ function onArchivoSeleccionado(event) {
     return
   }
 
+  if (file.size <= 0) {
+    errorFormulario.value = `El archivo "${file.name}" está vacío (0 bytes). Seleccione un comprobante válido.`
+    limpiarArchivoSeleccionado()
+    return
+  }
+
   if (file.size > MAX_ARCHIVO_BYTES) {
-    errorFormulario.value = 'El archivo supera el tamaño máximo permitido de 5 MB.'
+    errorFormulario.value = `El archivo "${file.name}" pesa ${formatearTamanoArchivo(file.size)} y supera el tamaño máximo permitido de ${MAX_ARCHIVO_MB} MB.`
     limpiarArchivoSeleccionado()
     return
   }
@@ -772,17 +779,25 @@ async function onSincronizar() {
                     <PaperclipIcon :size="15" />
                     <span>Comprobante de Respaldo:</span>
                   </label>
-                  <span
-                    class="badge rounded-pill"
-                    :class="
-                      tipoSeleccionado?.requiereDocumento
-                        ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25'
-                        : 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25'
-                    "
-                    style="font-size: 0.68rem"
-                  >
-                    {{ tipoSeleccionado?.requiereDocumento ? 'Adjunto Obligatorio' : 'Adjunto Opcional' }}
-                  </span>
+                  <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span
+                      class="badge rounded-pill bg-body text-secondary border"
+                      style="font-size: 0.68rem"
+                    >
+                      Máx. {{ MAX_ARCHIVO_MB }} MB
+                    </span>
+                    <span
+                      class="badge rounded-pill"
+                      :class="
+                        tipoSeleccionado?.requiereDocumento
+                          ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25'
+                          : 'bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25'
+                      "
+                      style="font-size: 0.68rem"
+                    >
+                      {{ tipoSeleccionado?.requiereDocumento ? 'Adjunto Obligatorio' : 'Adjunto Opcional' }}
+                    </span>
+                  </div>
                 </div>
                 <div class="small text-body fw-semibold mb-2">
                   {{ formSolicitud.tipo_documento }}
@@ -808,10 +823,10 @@ async function onSincronizar() {
                 </div>
                 <small class="text-secondary d-block mt-1" style="font-size: 0.72rem">
                   <template v-if="archivoSeleccionado">
-                    Archivo listo: <strong>{{ archivoSeleccionado.name }}</strong> ({{ formatearTamanoArchivo(archivoSeleccionado.size) }})
+                    Archivo listo: <strong>{{ archivoSeleccionado.name }}</strong> ({{ formatearTamanoArchivo(archivoSeleccionado.size) }} de {{ MAX_ARCHIVO_MB }} MB máx.)
                   </template>
                   <template v-else>
-                    Formatos permitidos: PDF, JPG, PNG o WEBP (máximo 5 MB).
+                    Formatos permitidos: PDF, JPG, PNG o WEBP (tamaño máximo: {{ MAX_ARCHIVO_MB }} MB).
                   </template>
                 </small>
               </div>

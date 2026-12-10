@@ -176,8 +176,28 @@ describe('Correcciones UI y sincronización mockData (Puntos 1 al 8)', () => {
     await flushPromises()
     const modalNueva = document.body.querySelector('.modal')
     expect(modalNueva).toBeTruthy()
-    expect(modalNueva.querySelector('input[type="file"]')).toBeTruthy()
+    const inputArchivo = modalNueva.querySelector('input[type="file"]')
+    expect(inputArchivo).toBeTruthy()
+    expect(modalNueva.textContent).toContain('Máx. 5 MB')
     expect(modalNueva.textContent).not.toContain('undefined')
+
+    // Rechazar archivo vacío (0 bytes)
+    const archivoVacio = new File([], 'vacio.pdf', { type: 'application/pdf' })
+    Object.defineProperty(inputArchivo, 'files', { value: [archivoVacio], configurable: true })
+    inputArchivo.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(modalNueva.textContent).toContain('está vacío (0 bytes)')
+
+    // Rechazar archivo superior a 5 MB indicando su peso real
+    const archivoPesado = new File([new Uint8Array(6 * 1024 * 1024)], 'pesado.pdf', {
+      type: 'application/pdf',
+    })
+    Object.defineProperty(inputArchivo, 'files', { value: [archivoPesado], configurable: true })
+    inputArchivo.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(modalNueva.textContent).toContain('6.00 MB')
+    expect(modalNueva.textContent).toContain('supera el tamaño máximo permitido de 5 MB')
+
     modalNueva.querySelector('button.btn-close').click()
     await flushPromises()
 
