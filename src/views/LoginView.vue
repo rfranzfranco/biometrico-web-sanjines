@@ -109,8 +109,12 @@ async function manejarLogin() {
   try {
     const resultado = await authStore.login(username.value, password.value)
     if (resultado.success) {
-      const destino = obtenerDestinoSeguro(route.query.redirect)
-      router.push(destino)
+      if (resultado.usuario?.debe_cambiar_contrasena) {
+        router.push({ name: 'cambiar-password' })
+      } else {
+        const destino = obtenerDestinoSeguro(route.query.redirect)
+        router.push(destino)
+      }
     } else {
       mensajeError.value =
         resultado.error ||

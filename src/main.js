@@ -14,7 +14,10 @@ import router from './router'
 import { useTheme } from './composables/useTheme'
 import { sincronizarVersionMockStorage } from './data/mockData'
 import { useAuthStore } from './stores/authStore'
-import { setUnauthorizedHandler } from './utils/apiClient'
+import {
+  setUnauthorizedHandler,
+  setPasswordChangeRequiredHandler,
+} from './utils/apiClient'
 
 // Limpiar caché demo obsoleta si cambió la versión de la semilla local
 sincronizarVersionMockStorage()
@@ -50,6 +53,12 @@ function redirigirPorSesionExpirada({ reason = 'expired' } = {}) {
 
 // Interceptar HTTP 401 / cuenta suspendida y vencimiento automático del JWT
 setUnauthorizedHandler(redirigirPorSesionExpirada)
+setPasswordChangeRequiredHandler(() => {
+  authStore.marcarCambioContrasenaObligatorio()
+  if (router.currentRoute.value?.name !== 'cambiar-password') {
+    router.replace({ name: 'cambiar-password' })
+  }
+})
 authStore.registrarCallbackExpiracion(redirigirPorSesionExpirada)
 
 if (typeof document !== 'undefined') {

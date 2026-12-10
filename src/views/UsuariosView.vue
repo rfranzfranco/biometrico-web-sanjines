@@ -10,8 +10,6 @@ import { usePersonalStore } from '../stores/personalStore'
 import { useAuthStore } from '../stores/authStore'
 import {
   AnimateIcon,
-  EyeIcon,
-  EyeOffIcon,
   KeyRoundIcon,
   PencilIcon,
   RefreshCwIcon,
@@ -52,10 +50,6 @@ const modalEliminarAbierto = ref(false)
 const modalReactivarAbierto = ref(false)
 
 const usuarioSeleccionado = ref(null)
-const nuevaClaveInput = ref('')
-const confirmarClaveInput = ref('')
-const mostrarClaveCrear = ref(false)
-const mostrarClaveReset = ref(false)
 const errorValidacion = ref('')
 const respaldoCredenciales = ref(null)
 const copiadoRespaldo = ref(false)
@@ -110,7 +104,6 @@ const formCrear = ref({
   id_personal: '',
   nombre_usuario: '',
   id_rol: 4,
-  clave: '',
   estado: 'Activo',
 })
 
@@ -129,21 +122,6 @@ const personalDisponible = computed(() => {
   )
 })
 
-const claveValida = computed(() => {
-  return (
-    nuevaClaveInput.value.trim().length >= 6 &&
-    confirmarClaveInput.value.trim().length >= 6 &&
-    nuevaClaveInput.value.trim() === confirmarClaveInput.value.trim()
-  )
-})
-
-const clavesNoCoinciden = computed(() => {
-  return (
-    confirmarClaveInput.value.length > 0 &&
-    nuevaClaveInput.value !== confirmarClaveInput.value
-  )
-})
-
 function esPropiaCuenta(u) {
   return Number(authStore.currentUser?.id_usuario) === Number(u?.id_usuario)
 }
@@ -154,13 +132,6 @@ function normalizarSegmentoUsuario(texto) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')
-}
-
-function generarClaveTemporal(p) {
-  if (!p) return ''
-  const primerNombre = normalizarSegmentoUsuario(String(p.nombres || '').trim().split(/\s+/)[0])
-  const ciLimpio = normalizarSegmentoUsuario(p.ci)
-  return `${primerNombre}${ciLimpio}`
 }
 
 function claseBadgeEstado(u) {
@@ -189,10 +160,6 @@ function cerrarModales() {
   modalReactivarAbierto.value = false
   usuarioSeleccionado.value = null
   errorValidacion.value = ''
-  nuevaClaveInput.value = ''
-  confirmarClaveInput.value = ''
-  mostrarClaveCrear.value = false
-  mostrarClaveReset.value = false
 }
 
 function nombreFuncionarioVinculado(u) {
@@ -202,13 +169,11 @@ function nombreFuncionarioVinculado(u) {
 function abrirCrearUsuario() {
   if (esModoLectura.value) return
   errorValidacion.value = ''
-  mostrarClaveCrear.value = false
   const idPersonalInicial = personalDisponible.value[0]?.id_personal || ''
   formCrear.value = {
     id_personal: idPersonalInicial,
     nombre_usuario: '',
     id_rol: 4,
-    clave: '',
     estado: 'Activo',
   }
   if (idPersonalInicial) {
@@ -227,14 +192,12 @@ function onPersonalSeleccionado(id) {
       ? `${prefijo}@${DOMINIO_INSTITUCIONAL}`.slice(0, 120)
       : ''
     formCrear.value.id_rol = Rol.inferirIdRolPorCargo(p.id_cargo)
-    formCrear.value.clave = generarClaveTemporal(p)
   }
 }
 
 async function onGuardarCrear() {
   errorValidacion.value = ''
   const correoLimpio = formCrear.value.nombre_usuario.trim().toLowerCase()
-  const claveTemporal = formCrear.value.clave.trim()
 
   if (!formCrear.value.id_personal) {
     errorValidacion.value = 'Debe seleccionar un funcionario escolar para vincular la cuenta.'
@@ -245,15 +208,10 @@ async function onGuardarCrear() {
       'Debe ingresar un correo electrónico válido (máximo 120 caracteres).'
     return
   }
-  if (!claveTemporal || claveTemporal.length < 6) {
-    errorValidacion.value = 'La contraseña temporal debe tener al menos 6 caracteres.'
-    return
-  }
 
   const res = await usuarioStore.guardarUsuario({
     ...formCrear.value,
     nombre_usuario: correoLimpio,
-    clave: claveTemporal,
   })
   if (res.success) {
     if (res.notificacion_correo?.enviado) {
@@ -265,7 +223,7 @@ async function onGuardarCrear() {
         tipo: 'creacion',
         funcionario: nombreFuncionarioVinculado(res.usuario),
         correo: res.respaldo_credenciales?.correo || correoLimpio,
-        clave_temporal: res.respaldo_credenciales?.clave_temporal || claveTemporal,
+        clave_temporal: res.respaldo_credenciales?.clave_temporal || '',
         enlace_login:
           res.respaldo_credenciales?.enlace_login ||
           res.notificacion_correo?.enlace_login ||
@@ -319,23 +277,16 @@ async function onGuardarEditar() {
 function abrirResetClave(u) {
   if (esModoLectura.value || u.estaInactivo()) return
   usuarioSeleccionado.value = u
-  nuevaClaveInput.value = ''
-  confirmarClaveInput.value = ''
-  mostrarClaveReset.value = false
   errorValidacion.value = ''
   modalResetClaveAbierto.value = true
 }
 
 async function onConfirmarResetClave() {
   errorValidacion.value = ''
-  if (!claveValida.value) {
-    errorValidacion.value = 'Las contraseñas deben coincidir y tener al menos 6 caracteres.'
-    return
-  }
-
   const cuentaObjetivo = usuarioSeleccionado.value
-  const nuevaClave = nuevaClaveInput.value.trim()
-  const res = await usuarioStore.resetearClave(cuentaObjetivo.id_usuario, nuevaClave)
+  if (!cuentaObjetivo) return
+
+  const res = await usuarioStore.resetearClave(cuentaObjetivo.id_usuario)
   if (res.success) {
     if (res.notificacion_correo?.enviado) {
       cerrarRespaldoCredenciales()
@@ -346,7 +297,7 @@ async function onConfirmarResetClave() {
         tipo: 'restablecimiento',
         funcionario: nombreFuncionarioVinculado(cuentaObjetivo),
         correo: res.respaldo_credenciales?.correo || cuentaObjetivo.nombre_usuario,
-        clave_temporal: res.respaldo_credenciales?.clave_temporal || nuevaClave,
+        clave_temporal: res.respaldo_credenciales?.clave_temporal || '',
         enlace_login:
           res.respaldo_credenciales?.enlace_login ||
           res.notificacion_correo?.enlace_login ||
@@ -855,29 +806,12 @@ async function onConfirmarReactivarUsuario() {
               </select>
             </div>
 
-            <!-- Clave temporal -->
+            <!-- Contraseña temporal automática -->
             <div class="col-12">
-              <label class="form-label small fw-bold text-secondary">Contraseña Temporal *</label>
-              <div class="input-group input-group-sm">
-                <input
-                  v-model="formCrear.clave"
-                  :type="mostrarClaveCrear ? 'text' : 'password'"
-                  class="form-control font-monospace"
-                  required
-                />
-                <button
-                  type="button"
-                  class="btn btn-outline-secondary d-inline-flex align-items-center"
-                  :title="mostrarClaveCrear ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                  @click="mostrarClaveCrear = !mostrarClaveCrear"
-                >
-                  <EyeOffIcon v-if="mostrarClaveCrear" :size="15" />
-                  <EyeIcon v-else :size="15" />
-                </button>
+              <div class="p-3 rounded-3 bg-body-tertiary border small text-secondary">
+                <strong class="text-body d-block mb-1">Contraseña temporal de un solo uso</strong>
+                Se generará automáticamente una clave temporal segura al crear la cuenta. El funcionario deberá definir su contraseña personal al iniciar sesión por primera vez.
               </div>
-              <small class="text-secondary" style="font-size: 0.72rem">
-                Generada automáticamente: primer nombre seguido del CI (mínimo 6 caracteres).
-              </small>
             </div>
           </div>
         </form>
@@ -999,41 +933,9 @@ async function onConfirmarReactivarUsuario() {
           Correo: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }})
         </p>
 
-        <div class="d-flex flex-column gap-3">
-          <div>
-            <label class="form-label small fw-bold text-secondary">Nueva Contraseña (mínimo 6 caracteres) *</label>
-            <div class="input-group input-group-sm">
-              <input
-                v-model="nuevaClaveInput"
-                :type="mostrarClaveReset ? 'text' : 'password'"
-                class="form-control font-monospace"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                class="btn btn-outline-secondary d-inline-flex align-items-center"
-                :title="mostrarClaveReset ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                @click="mostrarClaveReset = !mostrarClaveReset"
-              >
-                <EyeOffIcon v-if="mostrarClaveReset" :size="15" />
-                <EyeIcon v-else :size="15" />
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label class="form-label small fw-bold text-secondary">Confirmar Contraseña *</label>
-            <input
-              v-model="confirmarClaveInput"
-              :type="mostrarClaveReset ? 'text' : 'password'"
-              class="form-control form-control-sm font-monospace"
-              :class="clavesNoCoinciden ? 'is-invalid' : ''"
-              placeholder="••••••••"
-            />
-            <div v-if="clavesNoCoinciden" class="invalid-feedback d-block" style="font-size: 0.74rem">
-              Las contraseñas no coinciden.
-            </div>
-          </div>
+        <div class="p-3 rounded-3 bg-body-tertiary border small text-secondary">
+          <strong class="text-body d-block mb-1">Nueva clave temporal de un solo uso</strong>
+          Al confirmar, se generará automáticamente una contraseña temporal aleatoria y se exigirá cambiarla en el próximo inicio de sesión.
         </div>
       </div>
 
@@ -1044,11 +946,11 @@ async function onConfirmarReactivarUsuario() {
         <button
           type="button"
           class="btn btn-sm btn-warning rounded-pill px-4 fw-bold"
-          :disabled="!claveValida || usuarioStore.isLoading"
+          :disabled="usuarioStore.isLoading"
           @click="onConfirmarResetClave"
         >
           <span v-if="usuarioStore.isLoading" class="spinner-border spinner-border-sm me-1" role="status"></span>
-          Restablecer Contraseña
+          Generar Clave Temporal
         </button>
       </div>
     </BsModal>

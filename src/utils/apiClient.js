@@ -5,10 +5,15 @@ const UNAUTHORIZED_COOLDOWN_MS = 1_000
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
 let unauthorizedHandler = null
+let passwordChangeHandler = null
 let ultimoAvisoNoAutorizadoMs = 0
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = typeof handler === 'function' ? handler : null
+}
+
+export function setPasswordChangeRequiredHandler(handler) {
+  passwordChangeHandler = typeof handler === 'function' ? handler : null
 }
 
 export function resetUnauthorizedGuard() {
@@ -179,6 +184,8 @@ async function request(
         code: data?.code || null,
         message: msg,
       })
+    } else if (auth && response.status === 403 && data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      passwordChangeHandler?.()
     }
 
     throw new ApiError(msg, {
@@ -263,6 +270,8 @@ async function getBlob(
         code: data?.code || null,
         message: msg,
       })
+    } else if (auth && response.status === 403 && data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      passwordChangeHandler?.()
     }
 
     throw new ApiError(msg, {

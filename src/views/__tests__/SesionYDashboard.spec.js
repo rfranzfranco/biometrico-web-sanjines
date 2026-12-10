@@ -11,6 +11,7 @@ import router from '../../router/index.js'
 import LoginView from '../LoginView.vue'
 import InicioView from '../InicioView.vue'
 import UsuariosView from '../UsuariosView.vue'
+import CambiarPasswordView from '../CambiarPasswordView.vue'
 import { useAuthStore } from '../../stores/authStore.js'
 import { useInicioStore } from '../../stores/inicioStore.js'
 import { estaTokenJwtExpirado, obtenerExpiracionMs } from '../../utils/jwtUtils.js'
@@ -318,5 +319,54 @@ describe('Etapa 7: Expiración global de sesión JWT y Tablero Operativo de Inic
     await flushPromises()
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(writeText.mock.calls[0][0]).toContain(correoNuevo)
+  })
+
+  it('Etapa 9.4: router obliga a /cambiar-password con debe_cambiar_contrasena y CambiarPasswordView completa el cambio', async () => {
+    const authStore = useAuthStore()
+    const usuarioOtp = {
+      id_usuario: 9,
+      id_personal: 10,
+      id_rol: 4,
+      rol: 'Docente',
+      nombre_usuario: 'nuevo.docente@sanjines1.edu.bo',
+      debe_cambiar_contrasena: true,
+    }
+    authStore.user = usuarioOtp
+    authStore.token = 'tok-otp-test'
+    localStorage.setItem(
+      'biocheck_auth_session',
+      JSON.stringify({ token: authStore.token, usuario: usuarioOtp }),
+    )
+
+    // Guardia global bloquea acceso a Inicio mientras debe_cambiar_contrasena sea true
+    await router.push('/')
+    await router.isReady()
+    expect(router.currentRoute.value.name).toBe('cambiar-password')
+
+    const wrapper = mount(CambiarPasswordView, { global: { plugins: [pinia, router] } })
+    wrappers.push(wrapper)
+    await flushPromises()
+
+    // Contraseña débil rechazada
+    await wrapper.find('#otp-actual').setValue('Temp123456')
+    await wrapper.find('#otp-nueva').setValue('debil123')
+    await wrapper.find('#otp-confirmar').setValue('debil123')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('al menos 8 caracteres, una mayúscula')
+
+    // Cambio válido limpia debe_cambiar_contrasena y redirige a Inicio
+    await wrapper.find('#otp-nueva').setValue('Sanjines2026')
+    await wrapper.find('#otp-confirmar').setValue('Sanjines2026')
+    await wrapper.find('form').trigger('submit')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+
+    expect(authStore.debeCambiarContrasena).toBe(false)
+    expect(router.currentRoute.value.name).toBe('inicio')
+
+    // Una vez cambiada, intentar volver a /cambiar-password redirige a Inicio
+    await router.push('/cambiar-password')
+    expect(router.currentRoute.value.name).toBe('inicio')
   })
 })

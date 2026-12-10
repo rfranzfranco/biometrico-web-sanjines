@@ -10,6 +10,16 @@ const routes = [
     meta: { guestOnly: true },
   },
   {
+    path: '/cambiar-password',
+    name: 'cambiar-password',
+    component: () => import('../views/CambiarPasswordView.vue'),
+    meta: {
+      requiresAuth: true,
+      passwordChangeOnly: true,
+      title: 'Cambio de Contraseña Obligatorio',
+    },
+  },
+  {
     path: '/',
     component: () => import('../layouts/AppLayout.vue'),
     meta: { requiresAuth: true },
@@ -130,6 +140,17 @@ router.beforeEach((to) => {
       query.expired = '1'
     }
     return { name: 'login', query }
+  }
+
+  if (authStore.isAuthenticated && authStore.debeCambiarContrasena) {
+    if (to.name !== 'cambiar-password') {
+      return { name: 'cambiar-password' }
+    }
+    return
+  }
+
+  if (authStore.isAuthenticated && !authStore.debeCambiarContrasena && to.name === 'cambiar-password') {
+    return { name: 'inicio' }
   }
 
   if (esSoloInvitados && authStore.isAuthenticated) {

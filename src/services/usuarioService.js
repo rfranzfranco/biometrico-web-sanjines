@@ -20,6 +20,25 @@ function construirEnlaceLoginLocal(correo) {
   return `${origin}/login?email=${encodeURIComponent(correo)}`
 }
 
+function generarClaveTemporalLocal(longitud = 10) {
+  const mayus = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const minus = 'abcdefghijkmnopqrstuvwxyz'
+  const digitos = '23456789'
+  const alfabeto = mayus + minus + digitos
+  const rand = (max) => {
+    const arr = new Uint32Array(1)
+    crypto.getRandomValues(arr)
+    return arr[0] % max
+  }
+  const chars = [mayus[rand(mayus.length)], minus[rand(minus.length)], digitos[rand(digitos.length)]]
+  while (chars.length < longitud) chars.push(alfabeto[rand(alfabeto.length)])
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = rand(i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
+}
+
 function cargarDatosTest() {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -104,8 +123,11 @@ export const usuarioService = {
         id_personal: Number(nuevoUsuario.id_personal),
         id_rol: Number(nuevoUsuario.id_rol),
         nombre_usuario: String(nuevoUsuario.nombre_usuario || '').trim().toLowerCase(),
-        clave: String(nuevoUsuario.clave || '').trim(),
         estado: String(nuevoUsuario.estado || 'Activo').trim(),
+      }
+      const claveOpcional = String(nuevoUsuario.clave || '').trim()
+      if (claveOpcional) {
+        payload.clave = claveOpcional
       }
       const resp = await apiClient.post('/usuarios', payload)
       return {
@@ -142,20 +164,7 @@ export const usuarioService = {
     }
 
     const maxId = datos.reduce((max, u) => Math.max(max, u.id_usuario || 0), 0)
-    const primerNombre = String(personal?.nombres || '')
-      .trim()
-      .split(/\s+/)[0]
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-    const ciLimpio = String(personal?.ci || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-    const claveSugerida = `${primerNombre}${ciLimpio}`
-    const claveInicial = String(nuevoUsuario.clave || claveSugerida).trim()
+    const claveInicial = String(nuevoUsuario.clave || '').trim() || generarClaveTemporalLocal()
     const nuevo = {
       id_usuario: maxId + 1,
       id_personal: idPersonalNum,
@@ -265,16 +274,15 @@ export const usuarioService = {
     })
   },
 
-  async resetearClave(id, nuevaClave) {
+  async resetearClave(id, nuevaClave = '') {
     const claveLimpia = String(nuevaClave || '').trim()
-    if (claveLimpia.length < 6) {
+    if (claveLimpia && claveLimpia.length < 6) {
       throw new Error('La nueva contraseña debe tener al menos 6 caracteres.')
     }
 
     if (!ES_ENTORNO_TEST) {
-      const resp = await apiClient.patch(`/usuarios/${Number(id)}/password`, {
-        nueva_clave: claveLimpia,
-      })
+      const payload = claveLimpia ? { nueva_clave: claveLimpia } : {}
+      const resp = await apiClient.patch(`/usuarios/${Number(id)}/password`, payload)
       return {
         ok: true,
         notificacion_correo: resp?.notificacion_correo || null,
@@ -290,7 +298,8 @@ export const usuarioService = {
       throw new Error('No se encontró el usuario para restablecer la contraseña.')
     }
 
-    datos[index].clave = claveLimpia
+    const claveFinal = claveLimpia || generarClaveTemporalLocal()
+    datos[index].clave = claveFinal
     datos[index].debe_cambiar_contrasena = true
     guardarDatosTest(datos)
     const enlaceLogin = construirEnlaceLoginLocal(datos[index].nombre_usuario)
@@ -305,7 +314,7 @@ export const usuarioService = {
       },
       respaldo_credenciales: {
         correo: datos[index].nombre_usuario,
-        clave_temporal: claveLimpia,
+        clave_temporal: claveFinal,
         enlace_login: enlaceLogin,
       },
     }

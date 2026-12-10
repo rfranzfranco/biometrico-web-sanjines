@@ -64,6 +64,7 @@ const formSeguridad = ref({
 })
 const mensajeSeguridad = ref('')
 const errorSeguridad = ref('')
+const guardandoSeguridad = ref(false)
 
 function abrirModalSeguridad() {
   errorSeguridad.value = ''
@@ -77,33 +78,69 @@ function abrirModalSeguridad() {
   modalSeguridadAbierto.value = true
 }
 
-function guardarSeguridad() {
+async function guardarSeguridad() {
   errorSeguridad.value = ''
   mensajeSeguridad.value = ''
 
-  if (formSeguridad.value.passwordNueva) {
-    if (formSeguridad.value.passwordNueva.length < 6) {
-      errorSeguridad.value = 'La nueva contraseña debe tener al menos 6 caracteres.'
+  const quiereCambiarClave = Boolean(
+    formSeguridad.value.passwordNueva.trim() || formSeguridad.value.passwordActual.trim(),
+  )
+
+  if (quiereCambiarClave) {
+    const actual = formSeguridad.value.passwordActual.trim()
+    const nueva = formSeguridad.value.passwordNueva.trim()
+    const confirmar = formSeguridad.value.passwordConfirmar.trim()
+
+    if (!actual) {
+      errorSeguridad.value = 'Ingrese su contraseña actual para confirmar el cambio.'
       return
     }
-    if (formSeguridad.value.passwordNueva !== formSeguridad.value.passwordConfirmar) {
+    if (nueva.length < 8 || !/[A-Z]/.test(nueva) || !/[a-z]/.test(nueva) || !/\d/.test(nueva)) {
+      errorSeguridad.value =
+        'La nueva contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.'
+      return
+    }
+    if (nueva !== confirmar) {
       errorSeguridad.value = 'Las nuevas contraseñas no coinciden.'
       return
     }
+    if (nueva === actual) {
+      errorSeguridad.value = 'La nueva contraseña debe ser distinta a la contraseña actual.'
+      return
+    }
   }
 
-  if (authStore.currentUser) {
-    authStore.actualizarPerfilSeguridad({ celular: formSeguridad.value.celular })
-  }
+  guardandoSeguridad.value = true
+  try {
+    if (quiereCambiarClave) {
+      const resClave = await authStore.cambiarPassword({
+        clave_actual: formSeguridad.value.passwordActual.trim(),
+        clave_nueva: formSeguridad.value.passwordNueva.trim(),
+      })
+      if (!resClave.success) {
+        errorSeguridad.value = resClave.error || 'No se pudo actualizar la contraseña.'
+        return
+      }
+    }
 
-  mensajeSeguridad.value = '¡Perfil y credenciales actualizadas exitosamente!'
-  setTimeout(() => {
-    modalSeguridadAbierto.value = false
-    mensajeSeguridad.value = ''
-    formSeguridad.value.passwordActual = ''
-    formSeguridad.value.passwordNueva = ''
-    formSeguridad.value.passwordConfirmar = ''
-  }, 1400)
+    if (authStore.currentUser) {
+      authStore.actualizarPerfilSeguridad({ celular: formSeguridad.value.celular })
+    }
+
+    mensajeSeguridad.value = quiereCambiarClave
+      ? '¡Perfil y contraseña actualizados correctamente!'
+      : '¡Perfil actualizado correctamente!'
+
+    setTimeout(() => {
+      modalSeguridadAbierto.value = false
+      mensajeSeguridad.value = ''
+      formSeguridad.value.passwordActual = ''
+      formSeguridad.value.passwordNueva = ''
+      formSeguridad.value.passwordConfirmar = ''
+    }, 1400)
+  } finally {
+    guardandoSeguridad.value = false
+  }
 }
 
 const fechaActualFormateada = computed(() => {
@@ -869,12 +906,15 @@ onUnmounted(() => {
 
         <form @submit.prevent="guardarSeguridad" class="d-flex flex-column gap-3">
           <div>
-            <label class="form-label small fw-semibold text-body mb-1">Celular de Contacto</label>
+            <label for="seg-celular" class="form-label small fw-semibold text-body mb-1">Celular de Contacto</label>
             <input
+              id="seg-celular"
               v-model="formSeguridad.celular"
-              type="text"
+              type="tel"
+              autocomplete="tel"
               class="form-control form-control-sm"
               placeholder="Ej. 71829012"
+              :disabled="guardandoSeguridad"
             />
           </div>
 
@@ -885,32 +925,41 @@ onUnmounted(() => {
           </span>
 
           <div>
-            <label class="form-label small fw-semibold text-body mb-1">Contraseña Actual</label>
+            <label for="seg-pass-actual" class="form-label small fw-semibold text-body mb-1">Contraseña Actual</label>
             <input
+              id="seg-pass-actual"
               v-model="formSeguridad.passwordActual"
               type="password"
+              autocomplete="current-password"
               class="form-control form-control-sm"
               placeholder="••••••••"
+              :disabled="guardandoSeguridad"
             />
           </div>
 
           <div>
-            <label class="form-label small fw-semibold text-body mb-1">Nueva Contraseña</label>
+            <label for="seg-pass-nueva" class="form-label small fw-semibold text-body mb-1">Nueva Contraseña</label>
             <input
+              id="seg-pass-nueva"
               v-model="formSeguridad.passwordNueva"
               type="password"
+              autocomplete="new-password"
               class="form-control form-control-sm"
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mín. 8 caracteres (mayúscula, minúscula y número)"
+              :disabled="guardandoSeguridad"
             />
           </div>
 
           <div>
-            <label class="form-label small fw-semibold text-body mb-1">Confirmar Nueva Contraseña</label>
+            <label for="seg-pass-confirmar" class="form-label small fw-semibold text-body mb-1">Confirmar Nueva Contraseña</label>
             <input
+              id="seg-pass-confirmar"
               v-model="formSeguridad.passwordConfirmar"
               type="password"
+              autocomplete="new-password"
               class="form-control form-control-sm"
               placeholder="Repetir nueva contraseña"
+              :disabled="guardandoSeguridad"
             />
           </div>
 
@@ -918,6 +967,7 @@ onUnmounted(() => {
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+              :disabled="guardandoSeguridad"
               @click="modalSeguridadAbierto = false"
             >
               Cancelar
@@ -925,7 +975,9 @@ onUnmounted(() => {
             <button
               type="submit"
               class="btn btn-sm btn-primary rounded-pill px-3 fw-bold"
+              :disabled="guardandoSeguridad"
             >
+              <span v-if="guardandoSeguridad" class="spinner-border spinner-border-sm me-1" role="status"></span>
               Guardar Cambios
             </button>
           </div>

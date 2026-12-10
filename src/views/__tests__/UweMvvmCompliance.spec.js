@@ -486,30 +486,15 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
       expect(tdEstado.find('span.badge.rounded-pill').exists()).toBe(true)
     }
 
-    // Comprobar que Nueva Cuenta genera contraseña temporal = primer nombre + CI
+    // Comprobar que Nueva Cuenta usa correo sugerido y contraseña temporal automática de un solo uso
     const btnNuevaCuenta = uView.findAll('button').find((b) => b.text().includes('Nueva Cuenta'))
     expect(btnNuevaCuenta).toBeTruthy()
     await btnNuevaCuenta.trigger('click')
     await flushPromises()
     const modalCrear = document.body.querySelector('.modal')
     expect(modalCrear).toBeTruthy()
-    const selectFunc = modalCrear.querySelector('select')
-    const inputClave = modalCrear.querySelector('input[type="password"]')
-    const personalStore = usePersonalStore()
-    const funcInicial = personalStore.personalList.find(
-      (p) => String(p.id_personal) === String(selectFunc.value),
-    )
-    expect(funcInicial).toBeTruthy()
-    const primerNombreEsperado = funcInicial.nombres
-      .trim()
-      .split(/\s+/)[0]
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-    const ciEsperado = String(funcInicial.ci).toLowerCase().replace(/[^a-z0-9]/g, '')
-    expect(inputClave.value).toBe(`${primerNombreEsperado}${ciEsperado}`)
-    expect(inputClave.value).not.toBe('admin123')
+    expect(modalCrear.textContent).toContain('Contraseña temporal de un solo uso')
+    expect(modalCrear.querySelector('input[type="email"]')?.value).toContain('@sanjines1.edu.bo')
     modalCrear.querySelector('button.btn-close').click()
     await flushPromises()
 
