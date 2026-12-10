@@ -1,5 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted } from 'vue'
 import { useHorarioStore } from '../stores/horarioStore'
@@ -24,6 +26,17 @@ import {
 
 const horarioStore = useHorarioStore()
 const authStore = useAuthStore()
+
+const {
+  currentPage: paginaDirectorio,
+  pageSize: tamanoDirectorio,
+  totalItems: totalDirectorioPaginado,
+  totalPages: totalPaginasDirectorio,
+  paginatedItems: personalDirectorioPaginado,
+} = usePagination(() => horarioStore.personalFiltrado, {
+  initialPageSize: 8,
+  resetDeps: [() => horarioStore.filtroTexto, () => horarioStore.filtroEstado],
+})
 
 // Modales reactivos
 const modalGuardarAbierto = ref(false)
@@ -383,7 +396,7 @@ function obtenerColorAvatar(id) {
         </div>
 
         <!-- Lista de Funcionarios -->
-        <div class="d-flex flex-column gap-2 overflow-y-auto pe-1" style="max-height: 440px">
+        <div class="d-flex flex-column gap-2">
           <div
             v-if="horarioStore.isLoading && horarioStore.personalList.length === 0"
             class="p-4 text-center text-secondary small"
@@ -393,7 +406,7 @@ function obtenerColorAvatar(id) {
           </div>
 
           <div
-            v-for="p in horarioStore.personalFiltrado"
+            v-for="p in personalDirectorioPaginado"
             v-else
             :key="p.id_personal"
             role="button"
@@ -448,6 +461,16 @@ function obtenerColorAvatar(id) {
             No se encontraron funcionarios.
           </div>
         </div>
+
+        <TablePagination
+          v-model:current-page="paginaDirectorio"
+          v-model:page-size="tamanoDirectorio"
+          :total-pages="totalPaginasDirectorio"
+          :total-items="totalDirectorioPaginado"
+          compact
+          item-label="funcionarios"
+          aria-label="Paginación de directorio de personal"
+        />
       </aside>
 
       <!-- PANEL DERECHO: MATRIZ SEMANAL PEDAGÓGICA (TABLA COMPACTA CALIBRADA)   -->

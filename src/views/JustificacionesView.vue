@@ -1,5 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useJustificacionStore } from '../stores/justificacionStore'
@@ -27,6 +29,22 @@ const EXTENSIONES_PERMITIDAS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp']
 const justificacionStore = useJustificacionStore()
 const personalStore = usePersonalStore()
 const authStore = useAuthStore()
+
+const {
+  currentPage: paginaJustificaciones,
+  pageSize: tamanoPaginaJustificaciones,
+  pageSizeOptions: opcionesTamanoJustificaciones,
+  totalItems: totalJustificacionesPaginadas,
+  totalPages: totalPaginasJustificaciones,
+  paginatedItems: justificacionesPaginadas,
+} = usePagination(() => justificacionStore.justificacionesFiltradas, {
+  initialPageSize: 10,
+  resetDeps: [
+    () => justificacionStore.filtroTexto,
+    () => justificacionStore.filtroEstado,
+    () => justificacionStore.filtroTipo,
+  ],
+})
 
 // Modales reactivos
 const modalSolicitudAbierto = ref(false)
@@ -579,7 +597,7 @@ async function onSincronizar() {
             </tr>
 
             <tr
-              v-for="j in justificacionStore.justificacionesFiltradas"
+              v-for="j in justificacionesPaginadas"
               :key="j.id_justificacion"
             >
               <!-- Funcionario -->
@@ -685,6 +703,15 @@ async function onSincronizar() {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        v-model:current-page="paginaJustificaciones"
+        v-model:page-size="tamanoPaginaJustificaciones"
+        :total-pages="totalPaginasJustificaciones"
+        :total-items="totalJustificacionesPaginadas"
+        :page-size-options="opcionesTamanoJustificaciones"
+        item-label="trámites"
+        aria-label="Paginación de justificaciones y licencias"
+      />
     </div>
 
     <!-- MODAL 1: REGISTRO DE SOLICITUD DE LICENCIA                                -->

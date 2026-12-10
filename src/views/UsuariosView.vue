@@ -1,5 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useToast } from '../composables/useToast'
 import { ref, computed, onMounted } from 'vue'
 import { Rol } from '../models/Rol'
@@ -26,6 +28,22 @@ const personalStore = usePersonalStore()
 const authStore = useAuthStore()
 const esModoLectura = computed(() => authStore.isDirectora)
 const rolesDisponibles = computed(() => usuarioStore.roles)
+
+const {
+  currentPage: paginaUsuarios,
+  pageSize: tamanoPaginaUsuarios,
+  pageSizeOptions: opcionesTamanoUsuarios,
+  totalItems: totalUsuariosPaginados,
+  totalPages: totalPaginasUsuarios,
+  paginatedItems: usuariosPaginados,
+} = usePagination(() => usuarioStore.usuariosFiltrados, {
+  initialPageSize: 10,
+  resetDeps: [
+    () => usuarioStore.filtroTexto,
+    () => usuarioStore.filtroRol,
+    () => usuarioStore.filtroEstado,
+  ],
+})
 
 const modalCrearAbierto = ref(false)
 const modalEditarAbierto = ref(false)
@@ -472,7 +490,7 @@ async function onConfirmarReactivarUsuario() {
             </tr>
 
             <tr
-              v-for="u in usuarioStore.usuariosFiltrados"
+              v-for="u in usuariosPaginados"
               :key="u.id_usuario"
               :class="u.estaInactivo() ? 'opacity-75' : ''"
             >
@@ -618,6 +636,15 @@ async function onConfirmarReactivarUsuario() {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        v-model:current-page="paginaUsuarios"
+        v-model:page-size="tamanoPaginaUsuarios"
+        :total-pages="totalPaginasUsuarios"
+        :total-items="totalUsuariosPaginados"
+        :page-size-options="opcionesTamanoUsuarios"
+        item-label="cuentas"
+        aria-label="Paginación de cuentas de usuario"
+      />
     </div>
 
     <!-- MODAL 1: CREAR CUENTA DE USUARIO                                          -->

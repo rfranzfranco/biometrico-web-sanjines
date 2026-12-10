@@ -5,6 +5,8 @@ import { useAuthStore } from '../stores/authStore'
 import { useInicioStore } from '../stores/inicioStore'
 import { biometricoBridgeService } from '../services/biometricoBridgeService'
 import DashboardChart from '../components/DashboardChart.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import {
   AnimateIcon,
   SunIcon,
@@ -25,6 +27,39 @@ import {
 const router = useRouter()
 const authStore = useAuthStore()
 const inicioStore = useInicioStore()
+
+const {
+  currentPage: paginaPendientes,
+  pageSize: tamanoPendientes,
+  totalItems: totalPendientesPag,
+  totalPages: totalPaginasPendientes,
+  paginatedItems: pendientesPaginados,
+} = usePagination(() => inicioStore.listasOperativas.pendientesPorMarcar, {
+  initialPageSize: 6,
+  resetDeps: [() => inicioStore.resumen?.fecha],
+})
+
+const {
+  currentPage: paginaLicencias,
+  pageSize: tamanoLicencias,
+  totalItems: totalLicenciasPag,
+  totalPages: totalPaginasLicencias,
+  paginatedItems: licenciasPaginadas,
+} = usePagination(() => inicioStore.listasOperativas.enLicenciaHoy, {
+  initialPageSize: 6,
+  resetDeps: [() => inicioStore.resumen?.fecha],
+})
+
+const {
+  currentPage: paginaMarcaciones,
+  pageSize: tamanoMarcaciones,
+  totalItems: totalMarcacionesPag,
+  totalPages: totalPaginasMarcaciones,
+  paginatedItems: marcacionesPaginadas,
+} = usePagination(() => inicioStore.listasOperativas.ultimasMarcacionesHoy, {
+  initialPageSize: 6,
+  resetDeps: [() => inicioStore.resumen?.fecha],
+})
 
 const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const sensorLectorActivo = ref(ES_ENTORNO_TEST)
@@ -887,52 +922,63 @@ const pctCoberturaHorario = computed(() => {
                   </p>
                 </div>
 
-                <div v-else class="table-responsive" style="max-height: 320px; overflow-y: auto">
-                  <table class="table table-sm align-middle mb-0">
-                    <thead>
-                      <tr class="text-secondary small">
-                        <th>Funcionario</th>
-                        <th>Ingreso Oficial</th>
-                        <th class="text-end">Huella</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr
-                        v-for="p in inicioStore.listasOperativas.pendientesPorMarcar"
-                        :key="p.id_personal"
-                      >
-                        <td>
-                          <div class="d-flex align-items-center gap-2">
-                            <span
-                              class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                              style="width: 30px; height: 30px; font-size: 0.72rem"
-                            >
-                              {{ p.iniciales }}
-                            </span>
-                            <div class="lh-sm">
-                              <span class="d-block small fw-bold text-body">
-                                {{ p.nombreCompleto }}
+                <div v-else class="d-flex flex-column justify-content-between">
+                  <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead>
+                        <tr class="text-secondary small">
+                          <th>Funcionario</th>
+                          <th>Ingreso Oficial</th>
+                          <th class="text-end">Huella</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr
+                          v-for="p in pendientesPaginados"
+                          :key="p.id_personal"
+                        >
+                          <td>
+                            <div class="d-flex align-items-center gap-2">
+                              <span
+                                class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                style="width: 30px; height: 30px; font-size: 0.72rem"
+                              >
+                                {{ p.iniciales }}
                               </span>
-                              <small class="text-secondary">{{ p.cargo }}</small>
+                              <div class="lh-sm">
+                                <span class="d-block small fw-bold text-body">
+                                  {{ p.nombreCompleto }}
+                                </span>
+                                <small class="text-secondary">{{ p.cargo }}</small>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td class="font-monospace small">{{ p.hora_entrada_oficial }}</td>
-                        <td class="text-end">
-                          <span
-                            class="badge rounded-pill"
-                            :class="
-                              p.tiene_huella
-                                ? 'bg-success-subtle text-success-emphasis border border-success-subtle'
-                                : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
-                            "
-                          >
-                            {{ p.tiene_huella ? 'Enrolada' : 'Sin huella' }}
-                          </span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                          </td>
+                          <td class="font-monospace small">{{ p.hora_entrada_oficial }}</td>
+                          <td class="text-end">
+                            <span
+                              class="badge rounded-pill"
+                              :class="
+                                p.tiene_huella
+                                  ? 'bg-success-subtle text-success-emphasis border border-success-subtle'
+                                  : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+                              "
+                            >
+                              {{ p.tiene_huella ? 'Enrolada' : 'Sin huella' }}
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <TablePagination
+                    v-model:current-page="paginaPendientes"
+                    v-model:page-size="tamanoPendientes"
+                    :total-pages="totalPaginasPendientes"
+                    :total-items="totalPendientesPag"
+                    compact
+                    item-label="funcionarios"
+                    aria-label="Paginación de funcionarios pendientes por marcar"
+                  />
                 </div>
               </div>
 
@@ -945,31 +991,42 @@ const pctCoberturaHorario = computed(() => {
                   <p class="mb-0">No hay funcionarios con licencia aprobada para la fecha de hoy.</p>
                 </div>
 
-                <div v-else class="d-flex flex-column gap-2">
-                  <div
-                    v-for="lic in inicioStore.listasOperativas.enLicenciaHoy"
-                    :key="lic.id_justificacion"
-                    class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 rounded-3 bg-body-tertiary border"
-                  >
-                    <div class="d-flex align-items-center gap-2">
-                      <span
-                        class="rounded-circle bg-info bg-opacity-10 text-info fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                        style="width: 32px; height: 32px; font-size: 0.74rem"
-                      >
-                        {{ lic.iniciales }}
-                      </span>
-                      <div class="lh-sm">
-                        <span class="d-block small fw-bold text-body">{{ lic.nombreCompleto }}</span>
-                        <small class="text-secondary">
-                          {{ lic.cargo }} · {{ lic.tipo_licencia }} ({{ lic.fecha_inicio }} al
-                          {{ lic.fecha_fin }})
-                        </small>
+                <div v-else class="d-flex flex-column justify-content-between">
+                  <div class="d-flex flex-column gap-2">
+                    <div
+                      v-for="lic in licenciasPaginadas"
+                      :key="lic.id_justificacion"
+                      class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 rounded-3 bg-body-tertiary border"
+                    >
+                      <div class="d-flex align-items-center gap-2">
+                        <span
+                          class="rounded-circle bg-info bg-opacity-10 text-info fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                          style="width: 32px; height: 32px; font-size: 0.74rem"
+                        >
+                          {{ lic.iniciales }}
+                        </span>
+                        <div class="lh-sm">
+                          <span class="d-block small fw-bold text-body">{{ lic.nombreCompleto }}</span>
+                          <small class="text-secondary">
+                            {{ lic.cargo }} · {{ lic.tipo_licencia }} ({{ lic.fecha_inicio }} al
+                            {{ lic.fecha_fin }})
+                          </small>
+                        </div>
                       </div>
+                      <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">
+                        {{ lic.dias_solicitados }} día(s)
+                      </span>
                     </div>
-                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">
-                      {{ lic.dias_solicitados }} día(s)
-                    </span>
                   </div>
+                  <TablePagination
+                    v-model:current-page="paginaLicencias"
+                    v-model:page-size="tamanoLicencias"
+                    :total-pages="totalPaginasLicencias"
+                    :total-items="totalLicenciasPag"
+                    compact
+                    item-label="licencias"
+                    aria-label="Paginación de personal en licencia hoy"
+                  />
                 </div>
               </div>
 
@@ -982,48 +1039,59 @@ const pctCoberturaHorario = computed(() => {
                   <p class="mb-0">Todavía no se registraron marcaciones biométricas hoy.</p>
                 </div>
 
-                <div v-else class="table-responsive">
-                  <table class="table table-sm align-middle mb-0">
-                    <thead>
-                      <tr class="text-secondary small">
-                        <th>Funcionario</th>
-                        <th>Marca</th>
-                        <th>Hora</th>
-                        <th class="text-end">Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr
-                        v-for="m in inicioStore.listasOperativas.ultimasMarcacionesHoy"
-                        :key="m.id_asistencia"
-                      >
-                        <td>
-                          <span class="d-block small fw-bold text-body">
-                            {{ m.nombre_funcionario }}
-                          </span>
-                          <small class="text-secondary">{{ m.cargo }}</small>
-                        </td>
-                        <td class="small">
-                          <span class="d-inline-flex align-items-center gap-1 fw-semibold">
-                            <component
-                              :is="m.tipo_marca === 'Entrada' ? LogInIcon : LogOutIcon"
-                              :size="13"
-                            />
-                            {{ m.tipo_marca }}
-                          </span>
-                        </td>
-                        <td class="font-monospace small">{{ m.hora }}</td>
-                        <td class="text-end">
-                          <span
-                            class="badge rounded-pill"
-                            :class="claseBadgeEstado(m.estado_asistencia)"
-                          >
-                            {{ m.estado_asistencia }}
-                          </span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div v-else class="d-flex flex-column justify-content-between">
+                  <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead>
+                        <tr class="text-secondary small">
+                          <th>Funcionario</th>
+                          <th>Marca</th>
+                          <th>Hora</th>
+                          <th class="text-end">Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr
+                          v-for="m in marcacionesPaginadas"
+                          :key="m.id_asistencia"
+                        >
+                          <td>
+                            <span class="d-block small fw-bold text-body">
+                              {{ m.nombre_funcionario }}
+                            </span>
+                            <small class="text-secondary">{{ m.cargo }}</small>
+                          </td>
+                          <td class="small">
+                            <span class="d-inline-flex align-items-center gap-1 fw-semibold">
+                              <component
+                                :is="m.tipo_marca === 'Entrada' ? LogInIcon : LogOutIcon"
+                                :size="13"
+                              />
+                              {{ m.tipo_marca }}
+                            </span>
+                          </td>
+                          <td class="font-monospace small">{{ m.hora }}</td>
+                          <td class="text-end">
+                            <span
+                              class="badge rounded-pill"
+                              :class="claseBadgeEstado(m.estado_asistencia)"
+                            >
+                              {{ m.estado_asistencia }}
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <TablePagination
+                    v-model:current-page="paginaMarcaciones"
+                    v-model:page-size="tamanoMarcaciones"
+                    :total-pages="totalPaginasMarcaciones"
+                    :total-items="totalMarcacionesPag"
+                    compact
+                    item-label="marcaciones"
+                    aria-label="Paginación de últimas marcaciones hoy"
+                  />
                 </div>
               </div>
             </div>

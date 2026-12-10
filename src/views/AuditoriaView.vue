@@ -1,7 +1,9 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useToast } from '../composables/useToast'
-import { ref, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useAuditoriaStore } from '../stores/auditoriaStore'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -25,6 +27,37 @@ const { mostrarToast } = useToast()
 
 const modalDetalleAbierto = ref(false)
 const eventoSeleccionado = ref(null)
+const imprimiendo = ref(false)
+
+const {
+  currentPage: paginaAuditoria,
+  pageSize: tamanoPaginaAuditoria,
+  pageSizeOptions: opcionesTamanoAuditoria,
+  totalItems: totalEventosPaginados,
+  totalPages: totalPaginasAuditoria,
+  paginatedItems: eventosPaginados,
+} = usePagination(() => auditoriaStore.eventosFiltrados, {
+  initialPageSize: 15,
+  resetDeps: [
+    () => auditoriaStore.filtroTexto,
+    () => auditoriaStore.filtroModulo,
+    () => auditoriaStore.filtroSeveridad,
+    () => auditoriaStore.filtroDesde,
+    () => auditoriaStore.filtroHasta,
+  ],
+})
+
+const eventosVisibles = computed(() =>
+  imprimiendo.value ? auditoriaStore.eventosFiltrados : eventosPaginados.value,
+)
+
+function activarModoImpresion() {
+  imprimiendo.value = true
+}
+
+function desactivarModoImpresion() {
+  imprimiendo.value = false
+}
 
 const CLASES_SEVERIDAD = {
   danger: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
@@ -34,7 +67,14 @@ const CLASES_SEVERIDAD = {
 }
 
 onMounted(async () => {
+  window.addEventListener('beforeprint', activarModoImpresion)
+  window.addEventListener('afterprint', desactivarModoImpresion)
   await auditoriaStore.cargarEventos()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('beforeprint', activarModoImpresion)
+  window.removeEventListener('afterprint', desactivarModoImpresion)
 })
 
 function abrirDetalle(e) {
@@ -75,8 +115,14 @@ function onExportarCSV() {
   }
 }
 
-function imprimir() {
-  window.print()
+async function imprimir() {
+  imprimiendo.value = true
+  await nextTick()
+  try {
+    window.print()
+  } finally {
+    imprimiendo.value = false
+  }
 }
 </script>
 
@@ -349,7 +395,7 @@ function imprimir() {
             </tr>
 
             <tr
-              v-for="e in auditoriaStore.eventosFiltrados"
+              v-for="e in eventosVisibles"
               :key="e.id_auditoria"
             >
               <!-- Fecha y Hora -->
@@ -412,6 +458,15 @@ function imprimir() {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        v-model:current-page="paginaAuditoria"
+        v-model:page-size="tamanoPaginaAuditoria"
+        :total-pages="totalPaginasAuditoria"
+        :total-items="totalEventosPaginados"
+        :page-size-options="opcionesTamanoAuditoria"
+        item-label="eventos"
+        aria-label="Paginación de bitácora de auditoría"
+      />
     </div>
 
     <!-- MODAL DE DETALLE DEL EVENTO                                               -->

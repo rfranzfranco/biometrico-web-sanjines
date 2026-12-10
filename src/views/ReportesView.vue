@@ -1,7 +1,9 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useToast } from '../composables/useToast'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useReporteStore } from '../stores/reporteStore'
 import { useAuthStore } from '../stores/authStore'
 import {
@@ -24,6 +26,37 @@ const { mostrarToast } = useToast()
 // Modal de extracto detallado día a día
 const modalExtractoAbierto = ref(false)
 const extractoSeleccionado = computed(() => reporteStore.extractoSeleccionado)
+const imprimiendo = ref(false)
+
+const {
+  currentPage: paginaReportes,
+  pageSize: tamanoPaginaReportes,
+  pageSizeOptions: opcionesTamanoReportes,
+  totalItems: totalPlanillaPaginada,
+  totalPages: totalPaginasReportes,
+  paginatedItems: planillaPaginada,
+} = usePagination(() => reporteStore.planillaFiltrada, {
+  initialPageSize: 10,
+  resetDeps: [
+    () => reporteStore.mesSeleccionado,
+    () => reporteStore.gestionSeleccionada,
+    () => reporteStore.filtroTexto,
+    () => reporteStore.filtroTipoPersonal,
+    () => reporteStore.filtroEstadoCierre,
+  ],
+})
+
+const planillaVisible = computed(() =>
+  imprimiendo.value ? reporteStore.planillaFiltrada : planillaPaginada.value,
+)
+
+function activarModoImpresion() {
+  imprimiendo.value = true
+}
+
+function desactivarModoImpresion() {
+  imprimiendo.value = false
+}
 
 const CLASES_CIERRE = {
   success: 'bg-success bg-opacity-10 text-success border border-success border-opacity-25',
@@ -33,7 +66,14 @@ const CLASES_CIERRE = {
 }
 
 onMounted(async () => {
+  window.addEventListener('beforeprint', activarModoImpresion)
+  window.addEventListener('afterprint', desactivarModoImpresion)
   await reporteStore.cargarPlanilla()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('beforeprint', activarModoImpresion)
+  window.removeEventListener('afterprint', desactivarModoImpresion)
 })
 
 function textoCargaHoraria(f) {
@@ -77,8 +117,14 @@ async function onExportarPdf() {
   }
 }
 
-function imprimir() {
-  window.print()
+async function imprimir() {
+  imprimiendo.value = true
+  await nextTick()
+  try {
+    window.print()
+  } finally {
+    imprimiendo.value = false
+  }
 }
 </script>
 
@@ -337,7 +383,7 @@ function imprimir() {
             </tr>
 
             <tr
-              v-for="p in reporteStore.planillaFiltrada"
+              v-for="p in planillaVisible"
               :key="p.id_personal"
               class="cursor-pointer"
               @click="abrirExtracto(p)"
@@ -433,6 +479,17 @@ function imprimir() {
           </tbody>
         </table>
       </div>
+
+      <TablePagination
+        v-model:current-page="paginaReportes"
+        v-model:page-size="tamanoPaginaReportes"
+        :total-pages="totalPaginasReportes"
+        :total-items="totalPlanillaPaginada"
+        :page-size-options="opcionesTamanoReportes"
+        :hide-on-single-page="authStore.isDocente"
+        item-label="funcionarios"
+        aria-label="Paginación de planilla mensual"
+      />
 
       <!-- Firmas Institucionales de Planilla en Impresión -->
       <div class="d-none d-print-block p-4 mt-5">
