@@ -1,15 +1,53 @@
 const AUTH_STORAGE_KEY = 'biocheck_auth_session'
 const DEFAULT_TIMEOUT_MS = 10_000
+const UNAUTHORIZED_COOLDOWN_MS = 1_000
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
+let unauthorizedHandler = null
+let ultimoAvisoNoAutorizadoMs = 0
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null
+}
+
+export function resetUnauthorizedGuard() {
+  ultimoAvisoNoAutorizadoMs = 0
+}
+
+function notificarSesionInvalida({ status, code, message }) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(AUTH_STORAGE_KEY)
+    }
+  } catch {
+    // Ignorar errores de almacenamiento restringido
+  }
+
+  if (!unauthorizedHandler) return
+  const ahora = Date.now()
+  if (ahora - ultimoAvisoNoAutorizadoMs < UNAUTHORIZED_COOLDOWN_MS) return
+  ultimoAvisoNoAutorizadoMs = ahora
+
+  unauthorizedHandler({
+    status,
+    code: code || null,
+    reason: code === 'ACCOUNT_INACTIVE' ? 'inactive' : 'expired',
+    message,
+  })
+}
+
 export class ApiError extends Error {
-  constructor(message, { status = 0, code = null, data = null, cause = null } = {}) {
+  constructor(
+    message,
+    { status = 0, code = null, data = null, cause = null, isAuthExpired = false } = {},
+  ) {
     super(message, cause ? { cause } : undefined)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.data = data
+    this.isAuthExpired = Boolean(isAuthExpired)
   }
 }
 
@@ -126,17 +164,28 @@ async function request(
   const data = await parseResponseBody(response)
 
   if (!response.ok) {
-    if (response.status === 401 && auth && typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(AUTH_STORAGE_KEY)
-    }
     const msg =
       data?.error ||
       data?.message ||
       `Error del servidor (HTTP ${response.status}).`
+    const esSesionInvalida =
+      auth &&
+      (response.status === 401 ||
+        (response.status === 403 && data?.code === 'ACCOUNT_INACTIVE'))
+
+    if (esSesionInvalida) {
+      notificarSesionInvalida({
+        status: response.status,
+        code: data?.code || null,
+        message: msg,
+      })
+    }
+
     throw new ApiError(msg, {
       status: response.status,
       code: data?.code || null,
       data,
+      isAuthExpired: esSesionInvalida,
     })
   }
 
@@ -201,15 +250,26 @@ async function getBlob(
 
   if (!response.ok) {
     const data = await parseResponseBody(response)
-    if (response.status === 401 && auth && typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(AUTH_STORAGE_KEY)
-    }
     const msg =
       data?.error || data?.message || `Error al descargar el archivo (HTTP ${response.status}).`
+    const esSesionInvalida =
+      auth &&
+      (response.status === 401 ||
+        (response.status === 403 && data?.code === 'ACCOUNT_INACTIVE'))
+
+    if (esSesionInvalida) {
+      notificarSesionInvalida({
+        status: response.status,
+        code: data?.code || null,
+        message: msg,
+      })
+    }
+
     throw new ApiError(msg, {
       status: response.status,
       code: data?.code || null,
       data,
+      isAuthExpired: esSesionInvalida,
     })
   }
 

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
+import { authService } from '../services/authService'
 
 const routes = [
   {
@@ -104,19 +105,31 @@ const router = createRouter({
   routes,
 })
 
-// Control de Acceso y Protección de Rutas (Guards RBAC)
+// Control de Acceso y Protección de Rutas (Guards RBAC + Vigencia JWT)
 router.beforeEach((to) => {
   const authStore = useAuthStore()
+  let sesionExpirada = false
 
-  if (!authStore.isAuthenticated) {
+  if (authStore.isAuthenticated) {
+    if (!authStore.verificarVigenciaSesion()) {
+      sesionExpirada = true
+    }
+  } else {
     authStore.checkAuth()
+    if (authService.consumirExpiracionDetectada()) {
+      sesionExpirada = true
+    }
   }
 
   const requiereAutenticacion = to.matched.some((record) => record.meta?.requiresAuth)
   const esSoloInvitados = to.matched.some((record) => record.meta?.guestOnly)
 
   if (requiereAutenticacion && !authStore.isAuthenticated) {
-    return { name: 'login', query: { redirect: to.fullPath } }
+    const query = { redirect: to.fullPath }
+    if (sesionExpirada) {
+      query.expired = '1'
+    }
+    return { name: 'login', query }
   }
 
   if (esSoloInvitados && authStore.isAuthenticated) {
