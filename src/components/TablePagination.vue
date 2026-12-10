@@ -1,4 +1,5 @@
 <script setup>
+// Paginador accesible Bootstrap 5 (modo completo y compacto, Claro/Oscuro y oculto al imprimir vía .no-print).
 import { computed, useId } from 'vue'
 
 const props = defineProps({

@@ -1,3 +1,4 @@
+// ViewModel de planillas mensuales (21 columnas, SIE 81230110), extracto diario y descargas Excel/PDF.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { PlanillaMes } from '../models/PlanillaMes.js'

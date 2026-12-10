@@ -1,3 +1,4 @@
+// ViewModel del tablero operativo de Inicio: consolida KPIs diarios, serie semanal y vista propia Docente.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { asistenciaService } from '../services/asistenciaService.js'

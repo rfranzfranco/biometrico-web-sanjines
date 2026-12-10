@@ -1,3 +1,4 @@
+// Cola reactiva global de notificaciones toast temporales consumida por BsToastContainer.
 import { ref } from 'vue'
 
 const toasts = ref([])

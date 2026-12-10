@@ -1,3 +1,4 @@
+// Servicio dual de huellas biométricas (enrolamiento, eliminación y cotejo 1:N) con respaldo en MODE === 'test'.
 import { HuellaBiometrica } from '../models/HuellaBiometrica.js'
 import { apiClient } from '../utils/apiClient.js'
 import { mockHuellas } from '../data/mockData.js'

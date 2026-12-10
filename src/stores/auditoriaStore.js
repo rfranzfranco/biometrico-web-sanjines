@@ -1,3 +1,4 @@
+// ViewModel de bitácora de auditoría: filtros combinados, KPIs y exportación CSV del conjunto filtrado.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { auditoriaService } from '../services/auditoriaService.js'

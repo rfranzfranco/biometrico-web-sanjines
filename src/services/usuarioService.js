@@ -1,3 +1,4 @@
+// Servicio dual de cuentas por correo y claves temporales con respaldo determinista en MODE === 'test'.
 import { Usuario } from '../models/Usuario.js'
 import { Rol } from '../models/Rol.js'
 import { personalService } from './personalService.js'

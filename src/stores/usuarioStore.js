@@ -1,3 +1,4 @@
+// ViewModel de cuentas de usuario: filtros locales, alta/edición, restablecimiento OTP y baja lógica.
 import { defineStore } from 'pinia'
 import { usuarioService } from '../services/usuarioService.js'
 import { rolService } from '../services/rolService.js'

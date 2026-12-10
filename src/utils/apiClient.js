@@ -1,3 +1,5 @@
+// Cliente HTTP nativo sobre fetch con JWT Bearer, manejo centralizado de 401/403 y descargas Blob.
+// Los parámetros de consulta se pasan en la clave `query` y la respuesta devuelve el JSON parseado.
 const AUTH_STORAGE_KEY = 'biocheck_auth_session'
 const DEFAULT_TIMEOUT_MS = 10_000
 const UNAUTHORIZED_COOLDOWN_MS = 1_000
@@ -30,6 +32,7 @@ function notificarSesionInvalida({ status, code, message }) {
   }
 
   if (!unauthorizedHandler) return
+  // Evita múltiples redirecciones simultáneas si varias peticiones paralelas reciben 401.
   const ahora = Date.now()
   if (ahora - ultimoAvisoNoAutorizadoMs < UNAUTHORIZED_COOLDOWN_MS) return
   ultimoAvisoNoAutorizadoMs = ahora

@@ -1,3 +1,4 @@
+// ViewModel de marcaciones biométricas 1:N en kiosco y monitoreo consolidado por fecha.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { asistenciaService } from '../services/asistenciaService.js'

@@ -1,3 +1,4 @@
+// Store de sesión y RBAC: gestiona JWT en memoria/localStorage, vencimiento proactivo y cambio de clave.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authService } from '../services/authService.js'
@@ -87,6 +88,7 @@ export const useAuthStore = defineStore('auth', () => {
     errorMessage.value = ''
   }
 
+  // Limpia el estado local sin invocar POST /logout para evitar bucles 401 al vencer el token.
   function cerrarSesionLocal() {
     cancelarTemporizadorExpiracion()
     authService.limpiarSesionLocal()

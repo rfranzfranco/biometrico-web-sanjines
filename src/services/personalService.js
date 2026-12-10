@@ -1,3 +1,4 @@
+// Servicio dual de personal: consume /api/personal en ejecución real y usa respaldo determinista en MODE === 'test'.
 import { Personal } from '../models/Personal.js'
 import { cargoService } from './cargoService.js'
 import { huellaService } from './huellaService.js'

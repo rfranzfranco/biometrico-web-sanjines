@@ -1,3 +1,4 @@
+// Composable global de tema Claro/Oscuro sincronizado con data-bs-theme y localStorage.
 import { ref, computed } from 'vue'
 
 const THEME_STORAGE_KEY = 'biocheck_theme'

@@ -1,4 +1,5 @@
 <script setup>
+// Envoltorio modular de Chart.js v4 reactivo a Modo Claro/Oscuro, con degradación segura en JSDOM (test).
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   Chart,

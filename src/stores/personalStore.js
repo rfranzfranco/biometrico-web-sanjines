@@ -1,3 +1,4 @@
+// ViewModel de nómina de personal y enrolamiento biométrico de 4 muestras vía puente DigitalPersona.
 import { defineStore } from 'pinia'
 import { personalService } from '../services/personalService.js'
 import { cargoService } from '../services/cargoService.js'

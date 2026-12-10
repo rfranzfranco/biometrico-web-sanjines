@@ -1,4 +1,5 @@
 <script setup>
+// Modal Bootstrap 5 teletransportado a body; no apilar dos instancias simultáneas (comparten z-index y Escape).
 import { computed, watch, onMounted, onBeforeUnmount } from 'vue'
 
 const props = defineProps({
