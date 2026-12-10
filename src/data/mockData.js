@@ -862,32 +862,36 @@ export const mockUsuarios = [
     id_usuario: 1,
     id_personal: 1,
     id_rol: 1,
-    nombre_usuario: 'directora',
+    nombre_usuario: 'directora@sanjines1.edu.bo',
     estado: 'Activo',
+    debe_cambiar_contrasena: false,
     ultimo_acceso: 'Hoy, 07:35 AM',
   },
   {
     id_usuario: 2,
     id_personal: 29,
     id_rol: 2,
-    nombre_usuario: 'secretaria',
+    nombre_usuario: 'secretaria@sanjines1.edu.bo',
     estado: 'Activo',
+    debe_cambiar_contrasena: false,
     ultimo_acceso: 'Hoy, 07:40 AM',
   },
   {
     id_usuario: 3,
     id_personal: 25,
     id_rol: 3,
-    nombre_usuario: 'admin',
+    nombre_usuario: 'admin@sanjines1.edu.bo',
     estado: 'Activo',
+    debe_cambiar_contrasena: false,
     ultimo_acceso: 'Hoy, 08:15 AM',
   },
   {
     id_usuario: 4,
     id_personal: 2,
     id_rol: 4,
-    nombre_usuario: 'docente',
+    nombre_usuario: 'docente@sanjines1.edu.bo',
     estado: 'Activo',
+    debe_cambiar_contrasena: false,
     ultimo_acceso: 'Ayer, 12:45 PM',
   },
 ]
@@ -906,12 +910,12 @@ export const mockUsuariosDemo = [
   (() => {
     const p = personalPorId(1)
     return {
-      usuario: 'directora',
+      usuario: 'directora@sanjines1.edu.bo',
       clavesValidas: ['admin123', 'Directora123*', 'directora123'],
       datos: {
         id_usuario: 1,
         id_personal: p.id_personal,
-        nombre_usuario: 'directora',
+        nombre_usuario: 'directora@sanjines1.edu.bo',
         id_rol: 1,
         rol: new Rol({ id_rol: 1, nombre_rol: Rol.ROLES.DIRECTORA }),
         nombres: p.nombres,
@@ -919,18 +923,19 @@ export const mockUsuariosDemo = [
         ci: p.ci,
         celular: p.celular,
         estado: 'Activo',
+        debe_cambiar_contrasena: false,
       },
     }
   })(),
   (() => {
     const p = personalPorId(29)
     return {
-      usuario: 'secretaria',
+      usuario: 'secretaria@sanjines1.edu.bo',
       clavesValidas: ['admin123', 'Secretaria123*', 'secretaria123'],
       datos: {
         id_usuario: 2,
         id_personal: p.id_personal,
-        nombre_usuario: 'secretaria',
+        nombre_usuario: 'secretaria@sanjines1.edu.bo',
         id_rol: 2,
         rol: new Rol({ id_rol: 2, nombre_rol: Rol.ROLES.SECRETARIA }),
         nombres: p.nombres,
@@ -938,18 +943,19 @@ export const mockUsuariosDemo = [
         ci: p.ci,
         celular: p.celular,
         estado: 'Activo',
+        debe_cambiar_contrasena: false,
       },
     }
   })(),
   (() => {
     const p = personalPorId(25)
     return {
-      usuario: 'admin',
+      usuario: 'admin@sanjines1.edu.bo',
       clavesValidas: ['admin123', 'Admin123*', 'admin'],
       datos: {
         id_usuario: 3,
         id_personal: p.id_personal,
-        nombre_usuario: 'admin',
+        nombre_usuario: 'admin@sanjines1.edu.bo',
         id_rol: 3,
         rol: new Rol({ id_rol: 3, nombre_rol: Rol.ROLES.ADMINISTRADOR }),
         nombres: p.nombres,
@@ -957,18 +963,19 @@ export const mockUsuariosDemo = [
         ci: p.ci,
         celular: p.celular,
         estado: 'Activo',
+        debe_cambiar_contrasena: false,
       },
     }
   })(),
   (() => {
     const p = personalPorId(2)
     return {
-      usuario: 'docente',
+      usuario: 'docente@sanjines1.edu.bo',
       clavesValidas: ['admin123', 'Docente123*', 'docente123'],
       datos: {
         id_usuario: 4,
         id_personal: p.id_personal,
-        nombre_usuario: 'docente',
+        nombre_usuario: 'docente@sanjines1.edu.bo',
         id_rol: 4,
         rol: new Rol({ id_rol: 4, nombre_rol: Rol.ROLES.DOCENTE }),
         nombres: p.nombres,
@@ -976,6 +983,7 @@ export const mockUsuariosDemo = [
         ci: p.ci,
         celular: p.celular,
         estado: 'Activo',
+        debe_cambiar_contrasena: false,
       },
     }
   })(),

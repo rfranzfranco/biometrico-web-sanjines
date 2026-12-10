@@ -17,6 +17,8 @@ export class Usuario {
     apellidos = '',
     ci = '',
     celular = '',
+    debe_cambiar_contrasena = false,
+    fecha_cambio_contrasena = null,
     ultimo_acceso = 'Sin registro previo',
   } = {}) {
     this.id_usuario = Number(id_usuario)
@@ -31,6 +33,8 @@ export class Usuario {
     this.apellidos = String(apellidos || personal?.apellidos || '')
     this.ci = String(ci || personal?.ci || '')
     this.celular = String(celular || personal?.celular || '')
+    this.debe_cambiar_contrasena = Boolean(debe_cambiar_contrasena)
+    this.fecha_cambio_contrasena = fecha_cambio_contrasena || null
     this.ultimo_acceso = String(ultimo_acceso || 'Sin registro previo')
   }
 
@@ -50,6 +54,10 @@ export class Usuario {
   }
 
   get username() {
+    return this.nombre_usuario
+  }
+
+  get correo() {
     return this.nombre_usuario
   }
 

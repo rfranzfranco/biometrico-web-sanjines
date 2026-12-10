@@ -463,7 +463,7 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
 
     const creacionUsr = usuarioStore.guardarUsuario({
       id_personal: remberto.id_personal,
-      nombre_usuario: 'remberto.franco',
+      nombre_usuario: 'remberto.franco@sanjines1.edu.bo',
       id_rol: 4,
       clave: 'secret123',
       estado: 'Activo',
@@ -513,8 +513,10 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     modalCrear.querySelector('button.btn-close').click()
     await flushPromises()
 
-    // Comprobar que la fila inactiva (#4, docente) muestra botón Reactivar en lugar de Dar de baja
-    const filaInactiva = uView.findAll('tbody tr').find((tr) => tr.text().includes('docente'))
+    // Comprobar que la fila inactiva (#4, docente@sanjines1.edu.bo) muestra botón Reactivar en lugar de Dar de baja
+    const filaInactiva = uView
+      .findAll('tbody tr')
+      .find((tr) => tr.text().includes('docente@sanjines1.edu.bo'))
     expect(filaInactiva).toBeTruthy()
     expect(filaInactiva.text()).toContain('Inactivo')
     expect(filaInactiva.find('button[title="Dar de baja cuenta"]').exists()).toBe(false)
@@ -536,7 +538,7 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     // Verificar en UsuariosView que Editar muestra el nombre completo del funcionario
     const filaRemberto = uView
       .findAll('tbody tr')
-      .find((tr) => tr.text().includes('remberto.franco'))
+      .find((tr) => tr.text().includes('remberto.franco@sanjines1.edu.bo'))
     expect(filaRemberto).toBeTruthy()
     await filaRemberto.find('button[title="Editar cuenta"]').trigger('click')
     await flushPromises()
@@ -553,7 +555,9 @@ describe('Alineación UWE, PRD y Arquitectura MVVM', () => {
     const listaFinal = usuarioService.listar()
     await vi.runAllTimersAsync()
     const usuariosRestantes = await listaFinal
-    const cuentaRemberto = usuariosRestantes.find((u) => u.nombre_usuario === 'remberto.franco')
+    const cuentaRemberto = usuariosRestantes.find(
+      (u) => u.nombre_usuario === 'remberto.franco@sanjines1.edu.bo',
+    )
     expect(cuentaRemberto).toBeTruthy()
     expect(cuentaRemberto.estado).toBe('Inactivo')
   }, 15_000)

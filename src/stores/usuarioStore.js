@@ -70,18 +70,22 @@ export const useUsuarioStore = defineStore('usuario', {
       this.isLoading = true
       this.errorMessage = null
       try {
-        let resultado
         if (datos.id_usuario) {
-          resultado = await usuarioService.actualizar(datos.id_usuario, datos)
+          const resultado = await usuarioService.actualizar(datos.id_usuario, datos)
           const index = this.usuariosList.findIndex((u) => u.id_usuario === datos.id_usuario)
           if (index !== -1) {
             this.usuariosList[index] = resultado
           }
-        } else {
-          resultado = await usuarioService.crear(datos)
-          this.usuariosList.push(resultado)
+          return { success: true, usuario: resultado }
         }
-        return { success: true, usuario: resultado }
+        const creado = await usuarioService.crear(datos)
+        this.usuariosList.push(creado.usuario)
+        return {
+          success: true,
+          usuario: creado.usuario,
+          notificacion_correo: creado.notificacion_correo || null,
+          respaldo_credenciales: creado.respaldo_credenciales || null,
+        }
       } catch (err) {
         this.errorMessage = err.message || 'Error al guardar la cuenta de usuario.'
         return { success: false, error: this.errorMessage }
@@ -94,8 +98,16 @@ export const useUsuarioStore = defineStore('usuario', {
       this.isLoading = true
       this.errorMessage = null
       try {
-        await usuarioService.resetearClave(id, nuevaClave)
-        return { success: true }
+        const res = await usuarioService.resetearClave(id, nuevaClave)
+        const index = this.usuariosList.findIndex((u) => u.id_usuario === Number(id))
+        if (index !== -1) {
+          this.usuariosList[index].debe_cambiar_contrasena = true
+        }
+        return {
+          success: true,
+          notificacion_correo: res?.notificacion_correo || null,
+          respaldo_credenciales: res?.respaldo_credenciales || null,
+        }
       } catch (err) {
         this.errorMessage = err.message || 'Error al restablecer la contraseña.'
         return { success: false, error: this.errorMessage }

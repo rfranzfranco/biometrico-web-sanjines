@@ -14,7 +14,7 @@ export const authService = {
     const passTrim = String(password || '').trim()
 
     if (!userTrim || !passTrim) {
-      throw new Error('Ingrese su nombre de usuario y contraseña.')
+      throw new Error('Ingrese su correo electrónico y contraseña.')
     }
 
     const resp = await apiClient.post(

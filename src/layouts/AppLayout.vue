@@ -804,8 +804,8 @@ onUnmounted(() => {
 
         <div class="row g-3 small">
           <div class="col-6">
-            <span class="d-block text-secondary">Nombre de Usuario:</span>
-            <strong class="text-body font-monospace">{{ authStore.currentUser?.nombre_usuario || authStore.currentUser?.username || 'admin' }}</strong>
+            <span class="d-block text-secondary">Correo Electrónico:</span>
+            <strong class="text-body font-monospace text-break">{{ authStore.currentUser?.nombre_usuario || authStore.currentUser?.username || 'admin@sanjines1.edu.bo' }}</strong>
           </div>
           <div class="col-6">
             <span class="d-block text-secondary">Estado de Cuenta:</span>

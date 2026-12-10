@@ -6,6 +6,19 @@ import { mockUsuarios, mockRolesMap } from '../data/mockData.js'
 
 const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const STORAGE_KEY = 'biocheck_usuarios_data'
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function esCorreoValido(valor) {
+  return Boolean(valor) && valor.length <= 120 && EMAIL_REGEX.test(valor)
+}
+
+function construirEnlaceLoginLocal(correo) {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost:5173'
+  return `${origin}/login?email=${encodeURIComponent(correo)}`
+}
 
 function cargarDatosTest() {
   try {
@@ -95,7 +108,11 @@ export const usuarioService = {
         estado: String(nuevoUsuario.estado || 'Activo').trim(),
       }
       const resp = await apiClient.post('/usuarios', payload)
-      return new Usuario(resp.data)
+      return {
+        usuario: new Usuario(resp.data),
+        notificacion_correo: resp.notificacion_correo || null,
+        respaldo_credenciales: resp.respaldo_credenciales || null,
+      }
     }
 
     await new Promise((resolve) => setTimeout(resolve, 200))
@@ -104,14 +121,14 @@ export const usuarioService = {
     const usernameNorm = String(nuevoUsuario.nombre_usuario || '').trim().toLowerCase()
     const idPersonalNum = Number(nuevoUsuario.id_personal)
 
-    if (!usernameNorm) {
-      throw new Error('Debe especificar un nombre de usuario institucional.')
+    if (!esCorreoValido(usernameNorm)) {
+      throw new Error('Debe ingresar un correo electrónico válido (máximo 120 caracteres).')
     }
     if (!idPersonalNum) {
       throw new Error('Debe seleccionar un funcionario de la lista de personal.')
     }
     if (datos.some((u) => u.nombre_usuario.toLowerCase() === usernameNorm)) {
-      throw new Error(`El nombre de usuario "${usernameNorm}" ya está registrado en el sistema.`)
+      throw new Error(`El correo electrónico "${usernameNorm}" ya está registrado en el sistema.`)
     }
     if (datos.some((u) => Number(u.id_personal) === idPersonalNum)) {
       throw new Error('El funcionario seleccionado ya tiene una cuenta de usuario asignada.')
@@ -146,6 +163,7 @@ export const usuarioService = {
       nombre_usuario: usernameNorm,
       clave: claveInicial,
       estado: String(nuevoUsuario.estado || 'Activo'),
+      debe_cambiar_contrasena: true,
       ultimo_acceso: 'Sin registro previo',
     }
 
@@ -153,13 +171,28 @@ export const usuarioService = {
     guardarDatosTest(datos)
 
     const rol = mockRolesMap[nuevo.id_rol] || new Rol({ id_rol: nuevo.id_rol, nombre_rol: 'Docente' })
-    return new Usuario({
-      ...nuevo,
-      personal,
-      rol,
-      nombres: personal?.nombres || '',
-      apellidos: personal?.apellidos || '',
-    })
+    const enlaceLogin = construirEnlaceLoginLocal(usernameNorm)
+    return {
+      usuario: new Usuario({
+        ...nuevo,
+        personal,
+        rol,
+        nombres: personal?.nombres || '',
+        apellidos: personal?.apellidos || '',
+      }),
+      notificacion_correo: {
+        enviado: false,
+        motivo: 'NOT_CONFIGURED',
+        detalle:
+          'Comparta estas credenciales con el funcionario para su ingreso al sistema. Por seguridad, esta información se muestra una sola vez.',
+        enlace_login: enlaceLogin,
+      },
+      respaldo_credenciales: {
+        correo: usernameNorm,
+        clave_temporal: claveInicial,
+        enlace_login: enlaceLogin,
+      },
+    }
   },
 
   async actualizar(id, datosActualizados) {
@@ -189,6 +222,9 @@ export const usuarioService = {
     }
 
     const usernameNorm = String(datosActualizados.nombre_usuario || '').trim().toLowerCase()
+    if (usernameNorm && !esCorreoValido(usernameNorm)) {
+      throw new Error('Debe ingresar un correo electrónico válido (máximo 120 caracteres).')
+    }
     if (
       usernameNorm &&
       datos.some(
@@ -196,7 +232,7 @@ export const usuarioService = {
       )
     ) {
       throw new Error(
-        `El nombre de usuario "${usernameNorm}" ya se encuentra utilizado por otra cuenta.`,
+        `El correo electrónico "${usernameNorm}" ya se encuentra utilizado por otra cuenta.`,
       )
     }
 
@@ -236,10 +272,14 @@ export const usuarioService = {
     }
 
     if (!ES_ENTORNO_TEST) {
-      await apiClient.patch(`/usuarios/${Number(id)}/password`, {
+      const resp = await apiClient.patch(`/usuarios/${Number(id)}/password`, {
         nueva_clave: claveLimpia,
       })
-      return true
+      return {
+        ok: true,
+        notificacion_correo: resp?.notificacion_correo || null,
+        respaldo_credenciales: resp?.respaldo_credenciales || null,
+      }
     }
 
     await new Promise((resolve) => setTimeout(resolve, 200))
@@ -251,8 +291,24 @@ export const usuarioService = {
     }
 
     datos[index].clave = claveLimpia
+    datos[index].debe_cambiar_contrasena = true
     guardarDatosTest(datos)
-    return true
+    const enlaceLogin = construirEnlaceLoginLocal(datos[index].nombre_usuario)
+    return {
+      ok: true,
+      notificacion_correo: {
+        enviado: false,
+        motivo: 'NOT_CONFIGURED',
+        detalle:
+          'Comparta estas credenciales con el funcionario para su ingreso al sistema. Por seguridad, esta información se muestra una sola vez.',
+        enlace_login: enlaceLogin,
+      },
+      respaldo_credenciales: {
+        correo: datos[index].nombre_usuario,
+        clave_temporal: claveLimpia,
+        enlace_login: enlaceLogin,
+      },
+    }
   },
 
   async cambiarEstado(id, nuevoEstado) {

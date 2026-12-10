@@ -57,6 +57,51 @@ const confirmarClaveInput = ref('')
 const mostrarClaveCrear = ref(false)
 const mostrarClaveReset = ref(false)
 const errorValidacion = ref('')
+const respaldoCredenciales = ref(null)
+const copiadoRespaldo = ref(false)
+
+const DOMINIO_INSTITUCIONAL = 'sanjines1.edu.bo'
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function esCorreoValido(valor) {
+  return Boolean(valor) && valor.length <= 120 && EMAIL_REGEX.test(valor)
+}
+
+async function copiarRespaldoCredenciales() {
+  const r = respaldoCredenciales.value
+  if (!r) return
+  const texto = [
+    'BioCheck Sanjinés — Acceso Institucional',
+    `Correo: ${r.correo}`,
+    `Contraseña temporal: ${r.clave_temporal}`,
+    `Enlace de acceso: ${r.enlace_login}`,
+  ].join('\n')
+
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texto)
+    } else {
+      const area = document.createElement('textarea')
+      area.value = texto
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      document.execCommand('copy')
+      document.body.removeChild(area)
+    }
+    copiadoRespaldo.value = true
+    mostrarToast('Credenciales copiadas al portapapeles.')
+  } catch {
+    mostrarToast('No se pudo copiar automáticamente. Copie los datos de la tarjeta.', 'error')
+  }
+}
+
+function cerrarRespaldoCredenciales() {
+  respaldoCredenciales.value = null
+  copiadoRespaldo.value = false
+}
 
 const { mostrarToast } = useToast()
 
@@ -177,8 +222,10 @@ function onPersonalSeleccionado(id) {
   if (p) {
     const primerNombre = normalizarSegmentoUsuario(String(p.nombres || '').trim().split(/\s+/)[0])
     const primerApellido = normalizarSegmentoUsuario(p.apellido_paterno)
-    const sugerido = [primerNombre, primerApellido].filter(Boolean).join('.').slice(0, 30)
-    formCrear.value.nombre_usuario = sugerido
+    const prefijo = [primerNombre, primerApellido].filter(Boolean).join('.')
+    formCrear.value.nombre_usuario = prefijo
+      ? `${prefijo}@${DOMINIO_INSTITUCIONAL}`.slice(0, 120)
+      : ''
     formCrear.value.id_rol = Rol.inferirIdRolPorCargo(p.id_cargo)
     formCrear.value.clave = generarClaveTemporal(p)
   }
@@ -186,28 +233,49 @@ function onPersonalSeleccionado(id) {
 
 async function onGuardarCrear() {
   errorValidacion.value = ''
-  const usernameLimpio = formCrear.value.nombre_usuario.trim().toLowerCase()
+  const correoLimpio = formCrear.value.nombre_usuario.trim().toLowerCase()
+  const claveTemporal = formCrear.value.clave.trim()
 
   if (!formCrear.value.id_personal) {
     errorValidacion.value = 'Debe seleccionar un funcionario escolar para vincular la cuenta.'
     return
   }
-  if (usernameLimpio.length < 3 || usernameLimpio.length > 30 || /\s/.test(usernameLimpio)) {
+  if (!esCorreoValido(correoLimpio)) {
     errorValidacion.value =
-      'El nombre de usuario debe tener entre 3 y 30 caracteres, sin espacios.'
+      'Debe ingresar un correo electrónico válido (máximo 120 caracteres).'
     return
   }
-  if (!formCrear.value.clave || formCrear.value.clave.trim().length < 6) {
+  if (!claveTemporal || claveTemporal.length < 6) {
     errorValidacion.value = 'La contraseña temporal debe tener al menos 6 caracteres.'
     return
   }
 
   const res = await usuarioStore.guardarUsuario({
     ...formCrear.value,
-    nombre_usuario: usernameLimpio,
+    nombre_usuario: correoLimpio,
+    clave: claveTemporal,
   })
   if (res.success) {
-    mostrarToast('Cuenta de usuario creada exitosamente.')
+    if (res.notificacion_correo?.enviado) {
+      cerrarRespaldoCredenciales()
+      mostrarToast(`Cuenta creada y credenciales enviadas a ${correoLimpio}.`)
+    } else {
+      copiadoRespaldo.value = false
+      respaldoCredenciales.value = {
+        tipo: 'creacion',
+        funcionario: nombreFuncionarioVinculado(res.usuario),
+        correo: res.respaldo_credenciales?.correo || correoLimpio,
+        clave_temporal: res.respaldo_credenciales?.clave_temporal || claveTemporal,
+        enlace_login:
+          res.respaldo_credenciales?.enlace_login ||
+          res.notificacion_correo?.enlace_login ||
+          `${window.location.origin}/login?email=${encodeURIComponent(correoLimpio)}`,
+        detalle:
+          res.notificacion_correo?.detalle ||
+          'Comparta estas credenciales con el funcionario para su ingreso al sistema. Por seguridad, esta información se muestra una sola vez.',
+      }
+      mostrarToast('Cuenta creada correctamente.')
+    }
     cerrarModales()
   } else {
     errorValidacion.value = res.error || 'Ocurrió un error al crear la cuenta.'
@@ -229,16 +297,16 @@ function abrirEditarUsuario(u) {
 
 async function onGuardarEditar() {
   errorValidacion.value = ''
-  const usernameLimpio = formEditar.value.nombre_usuario.trim().toLowerCase()
-  if (usernameLimpio.length < 3 || usernameLimpio.length > 30 || /\s/.test(usernameLimpio)) {
+  const correoLimpio = formEditar.value.nombre_usuario.trim().toLowerCase()
+  if (!esCorreoValido(correoLimpio)) {
     errorValidacion.value =
-      'El nombre de usuario debe tener entre 3 y 30 caracteres, sin espacios.'
+      'Debe ingresar un correo electrónico válido (máximo 120 caracteres).'
     return
   }
 
   const res = await usuarioStore.guardarUsuario({
     ...formEditar.value,
-    nombre_usuario: usernameLimpio,
+    nombre_usuario: correoLimpio,
   })
   if (res.success) {
     mostrarToast('Cuenta de usuario actualizada correctamente.')
@@ -265,12 +333,30 @@ async function onConfirmarResetClave() {
     return
   }
 
-  const res = await usuarioStore.resetearClave(
-    usuarioSeleccionado.value.id_usuario,
-    nuevaClaveInput.value.trim(),
-  )
+  const cuentaObjetivo = usuarioSeleccionado.value
+  const nuevaClave = nuevaClaveInput.value.trim()
+  const res = await usuarioStore.resetearClave(cuentaObjetivo.id_usuario, nuevaClave)
   if (res.success) {
-    mostrarToast('Contraseña restablecida correctamente.')
+    if (res.notificacion_correo?.enviado) {
+      cerrarRespaldoCredenciales()
+      mostrarToast(`Contraseña restablecida y enviada a ${cuentaObjetivo.nombre_usuario}.`)
+    } else {
+      copiadoRespaldo.value = false
+      respaldoCredenciales.value = {
+        tipo: 'restablecimiento',
+        funcionario: nombreFuncionarioVinculado(cuentaObjetivo),
+        correo: res.respaldo_credenciales?.correo || cuentaObjetivo.nombre_usuario,
+        clave_temporal: res.respaldo_credenciales?.clave_temporal || nuevaClave,
+        enlace_login:
+          res.respaldo_credenciales?.enlace_login ||
+          res.notificacion_correo?.enlace_login ||
+          `${window.location.origin}/login?email=${encodeURIComponent(cuentaObjetivo.nombre_usuario)}`,
+        detalle:
+          res.notificacion_correo?.detalle ||
+          'Comparta la nueva contraseña temporal con el funcionario. Por seguridad, esta información se muestra una sola vez.',
+      }
+      mostrarToast('Contraseña restablecida correctamente.')
+    }
     cerrarModales()
   } else {
     errorValidacion.value = res.error || 'Error al restablecer contraseña.'
@@ -396,6 +482,65 @@ async function onConfirmarReactivarUsuario() {
       </div>
     </div>
 
+    <!-- 1. TARJETA ÚNICA DE CREDENCIALES TEMPORALES                               -->
+    <div
+      v-if="respaldoCredenciales && !esModoLectura"
+      class="card border border-primary-subtle rounded-4 shadow-xs bg-body p-3 p-sm-4 no-print"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+        <div class="d-flex flex-column gap-1">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle fw-semibold">
+              Credenciales de acceso temporal
+            </span>
+            <strong class="text-body small">
+              {{
+                respaldoCredenciales.tipo === 'restablecimiento'
+                  ? 'Nueva clave generada para'
+                  : 'Cuenta habilitada para'
+              }}
+              {{ respaldoCredenciales.funcionario }}
+            </strong>
+          </div>
+          <p class="small text-secondary mb-2">{{ respaldoCredenciales.detalle }}</p>
+          <div class="row g-2 small">
+            <div class="col-md-4">
+              <span class="text-secondary d-block">Correo de acceso</span>
+              <strong class="font-monospace text-body text-break">{{ respaldoCredenciales.correo }}</strong>
+            </div>
+            <div class="col-md-3">
+              <span class="text-secondary d-block">Contraseña temporal</span>
+              <strong class="font-monospace text-primary">{{ respaldoCredenciales.clave_temporal }}</strong>
+            </div>
+            <div class="col-md-5">
+              <span class="text-secondary d-block">Enlace directo</span>
+              <span class="font-monospace text-body text-break">
+                {{ decodeURIComponent(respaldoCredenciales.enlace_login) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold"
+            @click="copiarRespaldoCredenciales"
+          >
+            {{ copiadoRespaldo ? 'Credenciales copiadas' : 'Copiar credenciales' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+            @click="cerrarRespaldoCredenciales"
+          >
+            Ocultar
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- 1. BARRA DE BÚSQUEDA Y FILTROS                                            -->
     <div class="card border shadow-xs rounded-4 p-3 bg-body">
       <div class="row g-2 align-items-center">
@@ -408,7 +553,7 @@ async function onConfirmarReactivarUsuario() {
               v-model="usuarioStore.filtroTexto"
               type="text"
               class="form-control"
-              placeholder="Buscar por nombre de usuario, funcionario o CI..."
+              placeholder="Buscar por correo electrónico, funcionario o CI..."
             />
             <AnimateIcon v-if="usuarioStore.filtroTexto" animate-on-hover animate-on-tap complete-on-stop as-child>
               <button
@@ -452,8 +597,8 @@ async function onConfirmarReactivarUsuario() {
         <table class="table table-institucional table-hover align-middle mb-0">
           <thead>
             <tr>
-              <th scope="col" class="ps-3" style="width: 28%">Nombre de Usuario</th>
-              <th scope="col" style="width: 28%">Funcionario Vinculado</th>
+              <th scope="col" class="ps-3" style="width: 30%">Correo Electrónico</th>
+              <th scope="col" style="width: 26%">Funcionario Vinculado</th>
               <th scope="col" style="width: 15%">Rol Institucional</th>
               <th scope="col" style="width: 12%">Estado</th>
               <th scope="col" class="text-end pe-3" style="width: 17%">Acciones</th>
@@ -685,21 +830,23 @@ async function onConfirmarReactivarUsuario() {
               </select>
             </div>
 
-            <!-- Username -->
-            <div class="col-md-6">
-              <label class="form-label small fw-bold text-secondary">Nombre de Usuario *</label>
+            <!-- Correo Electrónico -->
+            <div class="col-md-7">
+              <label class="form-label small fw-bold text-secondary">Correo Electrónico *</label>
               <input
                 v-model="formCrear.nombre_usuario"
-                type="text"
-                maxlength="30"
+                type="email"
+                maxlength="120"
+                autocomplete="off"
+                spellcheck="false"
                 class="form-control form-control-sm font-monospace"
-                placeholder="ej. juan.perez"
+                placeholder="nombre.apellido@sanjines1.edu.bo"
                 required
               />
             </div>
 
             <!-- Rol -->
-            <div class="col-md-6">
+            <div class="col-md-5">
               <label class="form-label small fw-bold text-secondary">Rol de Seguridad *</label>
               <select v-model="formCrear.id_rol" class="form-select form-select-sm">
                 <option v-for="r in rolesDisponibles" :key="r.id_rol" :value="r.id_rol">
@@ -771,18 +918,21 @@ async function onConfirmarReactivarUsuario() {
               <strong class="text-body fs-6">{{ nombreFuncionarioVinculado(usuarioSeleccionado) }}</strong>
             </div>
 
-            <div class="col-md-6">
-              <label class="form-label small fw-bold text-secondary">Nombre de Usuario *</label>
+            <div class="col-md-7">
+              <label class="form-label small fw-bold text-secondary">Correo Electrónico *</label>
               <input
                 v-model="formEditar.nombre_usuario"
-                type="text"
-                maxlength="30"
+                type="email"
+                maxlength="120"
+                autocomplete="off"
+                spellcheck="false"
                 class="form-control form-control-sm font-monospace"
+                placeholder="nombre.apellido@sanjines1.edu.bo"
                 required
               />
             </div>
 
-            <div class="col-md-6">
+            <div class="col-md-5">
               <label class="form-label small fw-bold text-secondary">Rol de Seguridad *</label>
               <select
                 v-model="formEditar.id_rol"
@@ -846,7 +996,7 @@ async function onConfirmarReactivarUsuario() {
         </div>
 
         <p class="small text-secondary mb-3">
-          Usuario: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }})
+          Correo: <strong class="text-body font-monospace">{{ usuarioSeleccionado.nombre_usuario }}</strong> ({{ nombreFuncionarioVinculado(usuarioSeleccionado) }})
         </p>
 
         <div class="d-flex flex-column gap-3">
