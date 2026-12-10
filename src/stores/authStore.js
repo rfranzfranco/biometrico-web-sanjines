@@ -1,12 +1,55 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authService } from '../services/authService.js'
+import { estaTokenJwtExpirado, obtenerExpiracionMs } from '../utils/jwtUtils.js'
+
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
+const MAX_TIMEOUT_MS = 2_147_000_000
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
   const token = ref(null)
   const isLoading = ref(false)
   const errorMessage = ref('')
+  let expiracionTimer = null
+  let onSesionExpiradaCallback = null
+
+  function cancelarTemporizadorExpiracion() {
+    if (expiracionTimer) {
+      clearTimeout(expiracionTimer)
+      expiracionTimer = null
+    }
+  }
+
+  function registrarCallbackExpiracion(cb) {
+    onSesionExpiradaCallback = typeof cb === 'function' ? cb : null
+  }
+
+  function programarVencimiento(tokenActual) {
+    cancelarTemporizadorExpiracion()
+    if (ES_ENTORNO_TEST || !tokenActual) return
+    const expMs = obtenerExpiracionMs(tokenActual)
+    if (expMs === null) return
+
+    const restante = expMs - Date.now() - 2000
+    if (restante <= 0) {
+      cerrarSesionLocal()
+      onSesionExpiradaCallback?.({ reason: 'expired' })
+      return
+    }
+
+    const espera = Math.min(restante, MAX_TIMEOUT_MS)
+    expiracionTimer = setTimeout(() => {
+      expiracionTimer = null
+      if (!token.value || token.value !== tokenActual) return
+      if (estaTokenJwtExpirado(token.value)) {
+        cerrarSesionLocal()
+        onSesionExpiradaCallback?.({ reason: 'expired' })
+      } else {
+        programarVencimiento(token.value)
+      }
+    }, espera)
+  }
 
   const isAuthenticated = computed(() => Boolean(token.value && user.value))
   const currentUser = computed(() => user.value)
@@ -43,13 +86,32 @@ export const useAuthStore = defineStore('auth', () => {
     errorMessage.value = ''
   }
 
+  function cerrarSesionLocal() {
+    cancelarTemporizadorExpiracion()
+    authService.limpiarSesionLocal()
+    user.value = null
+    token.value = null
+    errorMessage.value = ''
+  }
+
+  function verificarVigenciaSesion() {
+    if (!token.value || !user.value) return false
+    if (estaTokenJwtExpirado(token.value)) {
+      cerrarSesionLocal()
+      return false
+    }
+    return true
+  }
+
   function checkAuth() {
     const sesion = authService.getSesionActual()
     if (sesion) {
       user.value = sesion.usuario
       token.value = sesion.token
+      programarVencimiento(sesion.token)
       return true
     }
+    cancelarTemporizadorExpiracion()
     user.value = null
     token.value = null
     return false
@@ -62,6 +124,7 @@ export const useAuthStore = defineStore('auth', () => {
       const resp = await authService.login(username, password)
       user.value = resp.usuario
       token.value = resp.token
+      programarVencimiento(resp.token)
       return { success: true, usuario: resp.usuario }
     } catch (err) {
       errorMessage.value = err.message || 'Error al iniciar sesión'
@@ -72,6 +135,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout() {
+    cancelarTemporizadorExpiracion()
     authService.logout()
     user.value = null
     token.value = null
@@ -118,6 +182,9 @@ export const useAuthStore = defineStore('auth', () => {
     isDocente,
     clearError,
     checkAuth,
+    verificarVigenciaSesion,
+    cerrarSesionLocal,
+    registrarCallbackExpiracion,
     login,
     logout,
     actualizarPerfilSeguridad,

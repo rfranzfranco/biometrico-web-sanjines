@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useTheme } from '../composables/useTheme'
@@ -30,6 +30,41 @@ const passwordVisible = ref(false)
 const recordarme = ref(true)
 const cargando = ref(false)
 const mensajeError = ref('')
+const avisoSesionDescartado = ref(false)
+
+watch(
+  () => route.query.expired,
+  () => {
+    avisoSesionDescartado.value = false
+  },
+)
+
+const avisoSesion = computed(() => {
+  if (avisoSesionDescartado.value || mensajeError.value) return null
+  const motivo = String(route.query.expired || '')
+  if (motivo === '1' || motivo === 'expired') {
+    return {
+      clase: 'alert-warning',
+      texto: 'Tu sesión expiró por tiempo límite de seguridad. Vuelve a iniciar sesión para continuar.',
+    }
+  }
+  if (motivo === 'inactive') {
+    return {
+      clase: 'alert-danger',
+      texto: 'Tu cuenta institucional fue inactivada o suspendida. Contacta al Administrador.',
+    }
+  }
+  return null
+})
+
+function obtenerDestinoSeguro(rawRedirect) {
+  if (typeof rawRedirect !== 'string') return '/'
+  const limpio = rawRedirect.trim()
+  if (!limpio.startsWith('/') || limpio.startsWith('//') || limpio.startsWith('/login')) {
+    return '/'
+  }
+  return limpio
+}
 
 function togglePasswordVisibility() {
   passwordVisible.value = !passwordVisible.value
@@ -47,6 +82,7 @@ function cargarCredenciales(usr, pass) {
   username.value = usr
   password.value = pass
   mensajeError.value = ''
+  avisoSesionDescartado.value = true
 }
 
 async function manejarLogin() {
@@ -57,12 +93,12 @@ async function manejarLogin() {
 
   cargando.value = true
   mensajeError.value = ''
+  avisoSesionDescartado.value = true
 
   try {
     const resultado = await authStore.login(username.value, password.value)
     if (resultado.success) {
-      const destino =
-        route.query.redirect && route.query.redirect !== '/login' ? route.query.redirect : '/'
+      const destino = obtenerDestinoSeguro(route.query.redirect)
       router.push(destino)
     } else {
       mensajeError.value =
@@ -268,6 +304,17 @@ async function manejarLogin() {
               <p class="text-secondary small mb-0">
                 Ingrese sus credenciales para abrir la sesión institucional.
               </p>
+            </div>
+
+            <!-- Aviso de Sesión Expirada o Inactiva -->
+            <div
+              v-if="avisoSesion"
+              class="alert py-3 px-3 small mb-3 rounded-3 d-flex align-items-center gap-2"
+              :class="avisoSesion.clase"
+              role="status"
+            >
+              <ClockIcon :size="16" class="flex-shrink-0" />
+              <span class="fw-medium">{{ avisoSesion.texto }}</span>
             </div>
 
             <!-- Alerta de Error -->

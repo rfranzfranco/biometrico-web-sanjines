@@ -437,4 +437,265 @@ export const asistenciaService = {
       totalSalidas: salidas.length,
     }
   },
+
+  /**
+   * Obtiene el resumen consolidado para el tablero de Inicio (GET /api/asistencias/resumen-inicio).
+   * En modo test calcula la misma estructura desde los servicios de respaldo locales.
+   */
+  async obtenerResumenInicio(fechaOpcional = null, { esDocente = false, idPersonal = null } = {}) {
+    if (!ES_ENTORNO_TEST) {
+      const query = {}
+      if (fechaOpcional) query.fecha = fechaOpcional
+      const resp = await apiClient.get('/asistencias/resumen-inicio', { query })
+      return resp?.data || null
+    }
+
+    const fecha = fechaOpcional || getFechaHoyISO()
+    const diaSemana = getNombreDiaSemana(fecha)
+    const esFinDeSemana = diaSemana === 'Sábado' || diaSemana === 'Domingo'
+    const gestion = Number(fecha.slice(0, 4))
+    const mes = Number(fecha.slice(5, 7))
+    const [{ justificacionService }, { reporteService }] = await Promise.all([
+      import('./justificacionService.js'),
+      import('./reporteService.js'),
+    ])
+
+    const turnos = await horarioService.listarTurnos()
+    const turnoManana = turnos.find((t) => t.esManana?.()) || turnos[0]
+    const turno = {
+      id_turno: turnoManana?.id_turno ?? 1,
+      nombre_turno: turnoManana?.nombre_turno || 'Mañana',
+      hora_entrada: '08:00',
+      hora_salida: '12:30',
+      tolerancia_minutos: Number(turnoManana?.tolerancia_minutos ?? 5),
+    }
+
+    const [marcacionesHoy, todasJustificaciones] = await Promise.all([
+      this.listarMarcaciones(fecha),
+      justificacionService.listarTodas(),
+    ])
+
+    if (esDocente) {
+      const idObjetivo = Number(idPersonal || 2)
+      const [programacion, extracto] = await Promise.all([
+        horarioService.obtenerProgramacionSemanal(idObjetivo, gestion),
+        reporteService.obtenerExtractoDetallado(idObjetivo, mes, gestion),
+      ])
+      const horHoy = programacion.find(
+        (d) => d.diaSemana.toLowerCase() === diaSemana.toLowerCase() && d.esLaboral,
+      )
+      const marcasPropiasHoy = marcacionesHoy.filter((m) => Number(m.id_personal) === idObjetivo)
+      const entradaHoy = marcasPropiasHoy.find((m) => m.esEntrada) || null
+      const salidaHoy = marcasPropiasHoy.find((m) => m.esSalida) || null
+      const justPropias = todasJustificaciones.filter((j) => Number(j.id_personal) === idObjetivo)
+      const licHoy = justPropias.find(
+        (j) => j.esAprobada && j.fecha_inicio <= fecha && fecha <= j.fecha_fin,
+      )
+
+      let estadoHoy = 'Sin programación hoy'
+      if (licHoy) estadoHoy = 'En Licencia'
+      else if (entradaHoy) estadoHoy = entradaHoy.estado_asistencia
+      else if (horHoy) estadoHoy = 'Pendiente'
+
+      const registros = extracto.registros || []
+      const puntuales = registros.filter(
+        (r) => r.estado === 'Puntual' || r.estado === 'Tolerancia',
+      ).length
+      const atrasos = registros.filter((r) => r.estado === 'Atraso').length
+      const licencias = registros.filter((r) => r.estado === 'Licencia').length
+      const faltas = registros.filter((r) => r.estado === 'Falta').length
+
+      return {
+        modo: 'docente',
+        fecha,
+        diaSemana,
+        esDiaHabil: !esFinDeSemana && Boolean(horHoy),
+        turno,
+        miHorarioHoy: horHoy
+          ? {
+              esLaboral: true,
+              horaEntrada: horHoy.horaEntrada,
+              horaSalida: horHoy.horaSalida,
+              nombreTurno: horHoy.nombreTurno || turno.nombre_turno,
+              toleranciaMinutos: horHoy.toleranciaMinutos ?? turno.tolerancia_minutos,
+            }
+          : { esLaboral: false },
+        miJornadaHoy: {
+          estadoHoy,
+          entrada: entradaHoy
+            ? {
+                hora: entradaHoy.horaFormateada,
+                estado: entradaHoy.estado_asistencia,
+                minutosAtraso: entradaHoy.minutos_atraso,
+              }
+            : null,
+          salida: salidaHoy
+            ? { hora: salidaHoy.horaFormateada, estado: salidaHoy.estado_asistencia }
+            : null,
+          licenciaHoy: licHoy || null,
+        },
+        miResumenMes: {
+          mes,
+          nombreMes: extracto.mes || 'Mes Actual',
+          gestion,
+          diasProgramados: registros.length,
+          diasAsistidos: extracto.diasTrabajados || 0,
+          puntuales,
+          atrasos,
+          minutosAtraso: extracto.minutosAtraso || 0,
+          licencias,
+          faltas,
+          porcentaje: extracto.porcentaje ?? 100,
+        },
+        misJustificaciones: {
+          total: justPropias.length,
+          pendientes: justPropias.filter((j) => j.esPendiente).length,
+          aprobadas: justPropias.filter((j) => j.esAprobada).length,
+          rechazadas: justPropias.filter((j) => j.esRechazada).length,
+          recientes: justPropias.slice(0, 6).map((j) => ({
+            id_justificacion: j.id_justificacion,
+            tipo_licencia: j.tipo_licencia?.nombre || 'Licencia',
+            fecha_inicio: j.fecha_inicio,
+            fecha_fin: j.fecha_fin,
+            dias_solicitados: j.dias_solicitados,
+            estado: j.estado,
+            motivo: j.motivo,
+          })),
+        },
+        misUltimasMarcaciones: marcasPropiasHoy.slice(0, 6).map((m) => ({
+          id_asistencia: m.id_asistencia,
+          fecha: m.fecha,
+          hora: m.horaFormateada,
+          tipo_marca: m.tipo_marca,
+          estado_asistencia: m.estado_asistencia,
+          minutos_atraso: m.minutos_atraso,
+        })),
+      }
+    }
+
+    const [personal, nominaHorarios] = await Promise.all([
+      personalService.listar(),
+      horarioService.listarPersonalPresentacion(gestion),
+    ])
+
+    const vigentes = personal.filter((p) => !p.esBajaLogica())
+    const asignados = nominaHorarios.filter((h) => h.tieneHorario)
+    const programados = esFinDeSemana
+      ? []
+      : asignados.map((h) => {
+          const pers = vigentes.find((p) => p.id_personal === h.id_personal)
+          return {
+            id_personal: h.id_personal,
+            nombreCompleto: h.nombreCompleto,
+            iniciales: h.iniciales,
+            ci: h.ci,
+            cargo: h.cargo,
+            estado_laboral: h.estado_laboral,
+            hora_entrada_oficial: '08:00',
+            hora_salida_oficial: '12:30',
+            tiene_huella: Boolean(pers?.tiene_huella),
+          }
+        })
+
+    const entradasHoy = marcacionesHoy.filter((m) => m.esEntrada)
+    const salidasHoy = marcacionesHoy.filter((m) => m.esSalida)
+    const asistieronIds = new Set(entradasHoy.map((m) => m.id_personal))
+    const puntualesHoy = entradasHoy.filter((m) => m.esPuntual || m.esTolerancia).length
+    const atrasosHoy = entradasHoy.filter((m) => m.esAtraso).length
+
+    const licenciasVigentesHoy = todasJustificaciones
+      .filter((j) => j.esAprobada && j.fecha_inicio <= fecha && fecha <= j.fecha_fin)
+      .map((j) => ({
+        id_justificacion: j.id_justificacion,
+        id_personal: j.id_personal,
+        nombreCompleto: j.funcionario?.nombreCompleto || 'Funcionario',
+        iniciales: j.funcionario?.iniciales || 'FS',
+        cargo: j.funcionario?.nombreCargo || 'Personal',
+        tipo_licencia: j.tipo_licencia?.nombre || 'Licencia',
+        fecha_inicio: j.fecha_inicio,
+        fecha_fin: j.fecha_fin,
+        dias_solicitados: j.dias_solicitados,
+      }))
+
+    const licIds = new Set(licenciasVigentesHoy.map((l) => l.id_personal))
+    const pendientesPorMarcar = programados.filter(
+      (p) => !asistieronIds.has(p.id_personal) && !licIds.has(p.id_personal) && p.estado_laboral !== 'Licencia',
+    )
+
+    const justPendientes = todasJustificaciones
+      .filter((j) => j.esPendiente)
+      .slice(0, 6)
+      .map((j) => ({
+        id_justificacion: j.id_justificacion,
+        id_personal: j.id_personal,
+        nombreCompleto: j.funcionario?.nombreCompleto || 'Funcionario',
+        iniciales: j.funcionario?.iniciales || 'FS',
+        cargo: j.funcionario?.nombreCargo || 'Personal',
+        tipo_licencia: j.tipo_licencia?.nombre || 'Licencia',
+        fecha_inicio: j.fecha_inicio,
+        fecha_fin: j.fecha_fin,
+        dias_solicitados: j.dias_solicitados,
+        estado: j.estado,
+      }))
+
+    const esperadosEfectivos = Math.max(0, programados.length - licIds.size)
+    const asistieronHoy = puntualesHoy + atrasosHoy
+    const porcentajeAsistencia =
+      esperadosEfectivos > 0 ? Math.min(100, Math.round((asistieronHoy / esperadosEfectivos) * 100)) : 0
+
+    return {
+      modo: 'institucional',
+      fecha,
+      diaSemana,
+      esDiaHabil: !esFinDeSemana && programados.length > 0,
+      turno,
+      resumenHoy: {
+        programadosHoy: programados.length,
+        esperadosEfectivos,
+        asistieronHoy,
+        puntualesHoy,
+        atrasosHoy,
+        salidasHoy: salidasHoy.length,
+        enLicenciaHoy: licenciasVigentesHoy.length,
+        faltanMarcarHoy: pendientesPorMarcar.length,
+        porcentajeAsistencia,
+      },
+      justificaciones: {
+        pendientes: justPendientes.length,
+        aprobadasVigentesHoy: licenciasVigentesHoy.length,
+        solicitadasMes: todasJustificaciones.length,
+        rechazadasMes: todasJustificaciones.filter((j) => j.esRechazada).length,
+        total: todasJustificaciones.length,
+      },
+      plantel: {
+        totalVigentes: vigentes.length,
+        totalActivos: vigentes.filter((p) => p.estaActivo()).length,
+        totalEnLicencia: vigentes.filter((p) => p.estado_laboral === 'Licencia').length,
+        conHuella: vigentes.filter((p) => p.tiene_huella).length,
+        sinHuella: vigentes.filter((p) => !p.tiene_huella).length,
+        conHorario: asignados.length,
+        sinHorario: Math.max(0, vigentes.length - asignados.length),
+      },
+      serieUltimosDias: [
+        { fecha, diaSemana, etiqueta: `${diaSemana.slice(0, 3)} ${fecha.slice(8)}`, programados: programados.length, puntuales: puntualesHoy, atrasos: atrasosHoy, licencias: licenciasVigentesHoy.length, sinRegistro: pendientesPorMarcar.length },
+      ],
+      listasOperativas: {
+        pendientesPorMarcar,
+        enLicenciaHoy: licenciasVigentesHoy,
+        justificacionesPendientes: justPendientes,
+        ultimasMarcacionesHoy: marcacionesHoy.slice(0, 6).map((m) => ({
+          id_asistencia: m.id_asistencia,
+          id_personal: m.id_personal,
+          nombre_funcionario: m.nombre_funcionario,
+          iniciales: m.iniciales,
+          cargo: m.cargo,
+          fecha: m.fecha,
+          hora: m.horaFormateada,
+          tipo_marca: m.tipo_marca,
+          estado_asistencia: m.estado_asistencia,
+          minutos_atraso: m.minutos_atraso,
+        })),
+      },
+    }
+  },
 }

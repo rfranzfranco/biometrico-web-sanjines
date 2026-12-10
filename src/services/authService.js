@@ -1,7 +1,9 @@
 import { Usuario } from '../models/Usuario.js'
 import { apiClient } from '../utils/apiClient.js'
+import { estaTokenJwtExpirado } from '../utils/jwtUtils.js'
 
 const STORAGE_KEY = 'biocheck_auth_session'
+let expiracionDetectada = false
 
 export const authService = {
   /**
@@ -54,6 +56,7 @@ export const authService = {
   },
 
   guardarSesion(sesion) {
+    expiracionDetectada = false
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sesion))
@@ -63,6 +66,22 @@ export const authService = {
     }
   },
 
+  limpiarSesionLocal() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(STORAGE_KEY)
+      }
+    } catch (err) {
+      console.error('Error al remover sesión:', err)
+    }
+  },
+
+  consumirExpiracionDetectada() {
+    const fueExpirada = expiracionDetectada
+    expiracionDetectada = false
+    return fueExpirada
+  },
+
   getSesionActual() {
     try {
       if (typeof window === 'undefined' || !window.localStorage) return null
@@ -70,6 +89,11 @@ export const authService = {
       if (!data) return null
       const parsed = JSON.parse(data)
       if (parsed?.usuario && parsed?.token) {
+        if (estaTokenJwtExpirado(parsed.token)) {
+          expiracionDetectada = true
+          this.limpiarSesionLocal()
+          return null
+        }
         return {
           token: parsed.token,
           usuario: new Usuario(parsed.usuario),
@@ -83,15 +107,10 @@ export const authService = {
 
   logout() {
     const sesion = this.getSesionActual()
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem(STORAGE_KEY)
-      }
-    } catch (err) {
-      console.error('Error al remover sesión:', err)
-    }
+    expiracionDetectada = false
+    this.limpiarSesionLocal()
 
-    // Notificar cierre de sesión para auditoría en segundo plano si existe token JWT
+    // Notificar cierre de sesión para auditoría en segundo plano si existe token JWT vigente
     if (sesion?.token && typeof fetch === 'function') {
       apiClient
         .post('/auth/logout', undefined, {
