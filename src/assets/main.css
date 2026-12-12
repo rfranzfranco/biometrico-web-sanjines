@@ -728,3 +728,62 @@ textarea:focus-visible {
   justify-content: center !important;
   line-height: 1 !important;
 }
+
+/* Paginación institucional reutilizable (Modo Claro / Modo Oscuro y accesibilidad táctil) */
+.pagination-sanjines {
+  --bs-pagination-color: var(--sanjines-text);
+  --bs-pagination-bg: var(--sanjines-card);
+  --bs-pagination-border-color: var(--sanjines-border);
+  --bs-pagination-hover-color: var(--sanjines-primary);
+  --bs-pagination-hover-bg: var(--sanjines-surface-subtle);
+  --bs-pagination-hover-border-color: var(--sanjines-border);
+  --bs-pagination-active-color: #ffffff;
+  --bs-pagination-active-bg: var(--sanjines-primary);
+  --bs-pagination-active-border-color: var(--sanjines-primary);
+  --bs-pagination-disabled-color: var(--sanjines-text-muted);
+  --bs-pagination-disabled-bg: var(--sanjines-card);
+  --bs-pagination-disabled-border-color: var(--sanjines-border);
+  --bs-pagination-focus-box-shadow: none;
+  gap: 0.25rem;
+}
+
+.pagination-sanjines .page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.5rem !important;
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.pagination-sanjines .page-item.disabled .page-link {
+  opacity: 0.55;
+}
+
+.pagination-sanjines .page-item.disabled .pagination-compact-indicator {
+  opacity: 1;
+  color: var(--sanjines-text);
+  background-color: var(--sanjines-surface-subtle);
+  border-color: var(--sanjines-border);
+  font-size: 0.72rem;
+  padding-inline: 0.55rem;
+  white-space: nowrap;
+}
+
+.pagination-size-select {
+  min-height: 2rem;
+  font-size: 0.78rem;
+  padding-right: 1.75rem;
+}
+
+@media (pointer: coarse) {
+  .pagination-sanjines .page-link {
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+  }
+}

@@ -1,3 +1,4 @@
+// Cliente HTTP + WebSocket del puente local .NET 9 (127.0.0.1:4150) para el lector DigitalPersona U.are.U 4500.
 const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 
 const BRIDGE_BASE_URL = (

@@ -1,3 +1,4 @@
+// ViewModel de solicitudes de licencia/justificación, adjuntos y dictamen exclusivo de Directora.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { justificacionService } from '../services/justificacionService.js'

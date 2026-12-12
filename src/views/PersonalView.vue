@@ -1,5 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { useToast } from '../composables/useToast'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { usePersonalStore } from '../stores/personalStore'
@@ -27,6 +29,22 @@ const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const personalStore = usePersonalStore()
 const authStore = useAuthStore()
 const esModoLectura = computed(() => authStore.isDirectora)
+
+const {
+  currentPage: paginaPersonal,
+  pageSize: tamanoPaginaPersonal,
+  pageSizeOptions: opcionesTamanoPersonal,
+  totalItems: totalPersonalPaginado,
+  totalPages: totalPaginasPersonal,
+  paginatedItems: personalPaginado,
+} = usePagination(() => personalStore.personalFiltrado, {
+  initialPageSize: 10,
+  resetDeps: [
+    () => personalStore.filtroTexto,
+    () => personalStore.filtroTipo,
+    () => personalStore.filtroEstado,
+  ],
+})
 
 const cargosDisponibles = computed(() => personalStore.cargos)
 const cargosDocentes = computed(() => cargosDisponibles.value.filter((c) => c.esDocente()))
@@ -908,7 +926,7 @@ async function onReactivarPersonalConfirmado() {
             </tr>
 
             <tr
-              v-for="p in personalStore.personalFiltrado"
+              v-for="p in personalPaginado"
               :key="p.id_personal"
               :class="p.esBajaLogica() ? 'opacity-75' : ''"
             >
@@ -1077,6 +1095,15 @@ async function onReactivarPersonalConfirmado() {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        v-model:current-page="paginaPersonal"
+        v-model:page-size="tamanoPaginaPersonal"
+        :total-pages="totalPaginasPersonal"
+        :total-items="totalPersonalPaginado"
+        :page-size-options="opcionesTamanoPersonal"
+        item-label="funcionarios"
+        aria-label="Paginación de nómina de personal"
+      />
     </div>
 
     <!-- MODAL 1: REGISTRO / EDICIÓN DE FUNCIONARIO (TODOS LOS CAMPOS 3FN)         -->

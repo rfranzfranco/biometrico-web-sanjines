@@ -1,3 +1,4 @@
+// Enrutador SPA con guardias globales: vigencia JWT, cambio obligatorio de clave temporal y matriz RBAC.
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { authService } from '../services/authService'
@@ -8,6 +9,16 @@ const routes = [
     name: 'login',
     component: () => import('../views/LoginView.vue'),
     meta: { guestOnly: true },
+  },
+  {
+    path: '/cambiar-password',
+    name: 'cambiar-password',
+    component: () => import('../views/CambiarPasswordView.vue'),
+    meta: {
+      requiresAuth: true,
+      passwordChangeOnly: true,
+      title: 'Cambio de Contraseña Obligatorio',
+    },
   },
   {
     path: '/',
@@ -130,6 +141,18 @@ router.beforeEach((to) => {
       query.expired = '1'
     }
     return { name: 'login', query }
+  }
+
+  // Mientras el usuario tenga clave temporal pendiente, toda navegación queda restringida a /cambiar-password.
+  if (authStore.isAuthenticated && authStore.debeCambiarContrasena) {
+    if (to.name !== 'cambiar-password') {
+      return { name: 'cambiar-password' }
+    }
+    return
+  }
+
+  if (authStore.isAuthenticated && !authStore.debeCambiarContrasena && to.name === 'cambiar-password') {
+    return { name: 'inicio' }
   }
 
   if (esSoloInvitados && authStore.isAuthenticated) {

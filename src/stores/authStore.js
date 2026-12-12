@@ -1,3 +1,4 @@
+// Store de sesión y RBAC: gestiona JWT en memoria/localStorage, vencimiento proactivo y cambio de clave.
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authService } from '../services/authService.js'
@@ -81,11 +82,13 @@ export const useAuthStore = defineStore('auth', () => {
       user.value?.rol?.esDocente?.() ??
       (userRole.value ? userRole.value === 'Docente' : user.value?.id_rol === 4),
   )
+  const debeCambiarContrasena = computed(() => Boolean(user.value?.debe_cambiar_contrasena))
 
   function clearError() {
     errorMessage.value = ''
   }
 
+  // Limpia el estado local sin invocar POST /logout para evitar bucles 401 al vencer el token.
   function cerrarSesionLocal() {
     cancelarTemporizadorExpiracion()
     authService.limpiarSesionLocal()
@@ -129,6 +132,31 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (err) {
       errorMessage.value = err.message || 'Error al iniciar sesión'
       return { success: false, error: errorMessage.value, message: errorMessage.value }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  function marcarCambioContrasenaObligatorio() {
+    if (!user.value) return
+    user.value.debe_cambiar_contrasena = true
+    if (token.value) {
+      authService.guardarSesion({ token: token.value, usuario: user.value })
+    }
+  }
+
+  async function cambiarPassword({ clave_actual, clave_nueva }) {
+    isLoading.value = true
+    errorMessage.value = ''
+    try {
+      const resp = await authService.cambiarPassword({ clave_actual, clave_nueva })
+      user.value = resp.usuario
+      token.value = resp.token
+      programarVencimiento(resp.token)
+      return { success: true, usuario: resp.usuario }
+    } catch (err) {
+      errorMessage.value = err.message || 'No se pudo actualizar la contraseña.'
+      return { success: false, error: errorMessage.value }
     } finally {
       isLoading.value = false
     }
@@ -180,11 +208,14 @@ export const useAuthStore = defineStore('auth', () => {
     isSecretaria,
     isAdmin,
     isDocente,
+    debeCambiarContrasena,
     clearError,
     checkAuth,
     verificarVigenciaSesion,
     cerrarSesionLocal,
     registrarCallbackExpiracion,
+    marcarCambioContrasenaObligatorio,
+    cambiarPassword,
     login,
     logout,
     actualizarPerfilSeguridad,

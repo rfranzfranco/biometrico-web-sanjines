@@ -24,13 +24,24 @@ const route = useRoute()
 const authStore = useAuthStore()
 const { isDark, toggleTheme } = useTheme()
 
-const username = ref('')
+const username = ref(
+  typeof route.query.email === 'string' ? route.query.email.trim().toLowerCase() : '',
+)
 const password = ref('')
 const passwordVisible = ref(false)
 const recordarme = ref(true)
 const cargando = ref(false)
 const mensajeError = ref('')
 const avisoSesionDescartado = ref(false)
+
+watch(
+  () => route.query.email,
+  (nuevoEmail) => {
+    if (typeof nuevoEmail === 'string' && nuevoEmail.trim()) {
+      username.value = nuevoEmail.trim().toLowerCase()
+    }
+  },
+)
 
 watch(
   () => route.query.expired,
@@ -70,12 +81,12 @@ function togglePasswordVisibility() {
   passwordVisible.value = !passwordVisible.value
 }
 
-// Perfiles de demostración (alineados con authStore y PRD)
+// Perfiles de demostración (cuentas semilla institucionales)
 const rolesDemo = [
-  { id: 'docente', nombre: 'Docente', pass: 'admin123' },
-  { id: 'directora', nombre: 'Directora', pass: 'admin123' },
-  { id: 'secretaria', nombre: 'Secretaria', pass: 'admin123' },
-  { id: 'admin', nombre: 'Admin', pass: 'admin123' },
+  { id: 'docente@sanjines1.edu.bo', nombre: 'Docente', pass: 'admin123' },
+  { id: 'directora@sanjines1.edu.bo', nombre: 'Directora', pass: 'admin123' },
+  { id: 'secretaria@sanjines1.edu.bo', nombre: 'Secretaria', pass: 'admin123' },
+  { id: 'admin@sanjines1.edu.bo', nombre: 'Admin', pass: 'admin123' },
 ]
 
 function cargarCredenciales(usr, pass) {
@@ -87,7 +98,7 @@ function cargarCredenciales(usr, pass) {
 
 async function manejarLogin() {
   if (!username.value.trim() || !password.value.trim()) {
-    mensajeError.value = 'Por favor introduzca su nombre de usuario y contraseña.'
+    mensajeError.value = 'Por favor introduzca su correo electrónico y contraseña.'
     return
   }
 
@@ -98,8 +109,12 @@ async function manejarLogin() {
   try {
     const resultado = await authStore.login(username.value, password.value)
     if (resultado.success) {
-      const destino = obtenerDestinoSeguro(route.query.redirect)
-      router.push(destino)
+      if (resultado.usuario?.debe_cambiar_contrasena) {
+        router.push({ name: 'cambiar-password' })
+      } else {
+        const destino = obtenerDestinoSeguro(route.query.redirect)
+        router.push(destino)
+      }
     } else {
       mensajeError.value =
         resultado.error ||
@@ -331,7 +346,7 @@ async function manejarLogin() {
             <form @submit.prevent="manejarLogin" class="d-flex flex-column gap-3" novalidate>
               <div>
                 <label class="form-label small fw-semibold text-body mb-2" for="inputUser">
-                  Nombre de Usuario
+                  Correo Electrónico
                 </label>
                 <div class="input-group">
                   <span class="input-group-text bg-body-tertiary text-secondary border-end-0 rounded-start-3">
@@ -340,10 +355,13 @@ async function manejarLogin() {
                   <input
                     id="inputUser"
                     v-model="username"
-                    type="text"
+                    name="email"
+                    type="email"
                     autocomplete="username"
+                    spellcheck="false"
+                    enterkeyhint="next"
                     class="form-control border-start-0 rounded-end-3 py-2"
-                    placeholder="Ej. docente, secretaria, directora, admin"
+                    placeholder="nombre@sanjines1.edu.bo"
                     :disabled="cargando"
                     required
                     autofocus
@@ -362,8 +380,10 @@ async function manejarLogin() {
                   <input
                     id="inputPass"
                     v-model="password"
+                    name="password"
                     :type="passwordVisible ? 'text' : 'password'"
                     autocomplete="current-password"
+                    enterkeyhint="done"
                     class="form-control border-start-0 border-end-0 py-2"
                     placeholder="••••••••"
                     :disabled="cargando"

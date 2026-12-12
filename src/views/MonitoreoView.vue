@@ -1,5 +1,7 @@
 <script setup>
 import BsModal from '../components/BsModal.vue'
+import TablePagination from '../components/TablePagination.vue'
+import { usePagination } from '../composables/usePagination'
 import { ref, computed, onMounted } from 'vue'
 import { useAsistenciaStore } from '../stores/asistenciaStore'
 import {
@@ -19,6 +21,22 @@ import {
 const asistenciaStore = useAsistenciaStore()
 const detalleSeleccionado = ref(null)
 const modalDetalleAbierto = ref(false)
+
+const {
+  currentPage: paginaMonitoreo,
+  pageSize: tamanoPaginaMonitoreo,
+  pageSizeOptions: opcionesTamanoMonitoreo,
+  totalItems: totalJornadasPaginadas,
+  totalPages: totalPaginasMonitoreo,
+  paginatedItems: jornadasPaginadas,
+} = usePagination(() => asistenciaStore.jornadasFiltradas, {
+  initialPageSize: 10,
+  resetDeps: [
+    () => asistenciaStore.fechaFiltro,
+    () => asistenciaStore.filtroTexto,
+    () => asistenciaStore.filtroEstado,
+  ],
+})
 
 const CLASES_ASISTENCIA = {
   success: 'bg-success',
@@ -301,7 +319,7 @@ function cerrarDetalle() {
             </tr>
 
             <tr
-              v-for="j in asistenciaStore.jornadasFiltradas"
+              v-for="j in jornadasPaginadas"
               :key="`${j.id_personal}-${j.fecha}`"
             >
               <!-- Funcionario -->
@@ -398,6 +416,15 @@ function cerrarDetalle() {
           </tbody>
         </table>
       </div>
+      <TablePagination
+        v-model:current-page="paginaMonitoreo"
+        v-model:page-size="tamanoPaginaMonitoreo"
+        :total-pages="totalPaginasMonitoreo"
+        :total-items="totalJornadasPaginadas"
+        :page-size-options="opcionesTamanoMonitoreo"
+        item-label="jornadas"
+        aria-label="Paginación de monitoreo de asistencia"
+      />
     </div>
 
     <!-- MODAL DE INSPECCIÓN DETALLADA DE LA JORNADA                               -->

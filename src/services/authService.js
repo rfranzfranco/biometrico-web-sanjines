@@ -3,6 +3,7 @@ import { apiClient } from '../utils/apiClient.js'
 import { estaTokenJwtExpirado } from '../utils/jwtUtils.js'
 
 const STORAGE_KEY = 'biocheck_auth_session'
+const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 let expiracionDetectada = false
 
 export const authService = {
@@ -14,7 +15,7 @@ export const authService = {
     const passTrim = String(password || '').trim()
 
     if (!userTrim || !passTrim) {
-      throw new Error('Ingrese su nombre de usuario y contraseña.')
+      throw new Error('Ingrese su correo electrónico y contraseña.')
     }
 
     const resp = await apiClient.post(
@@ -53,6 +54,48 @@ export const authService = {
       this.guardarSesion({ token: actual.token, usuario })
     }
     return usuario
+  },
+
+  /**
+   * Cambia la contraseña (obligatorio en primer ingreso o voluntario desde Perfil/Seguridad).
+   */
+  async cambiarPassword({ clave_actual = '', clave_nueva = '' } = {}) {
+    const actual = String(clave_actual).trim()
+    const nueva = String(clave_nueva).trim()
+
+    if (!actual || !nueva) {
+      throw new Error('Ingrese su contraseña actual y la nueva contraseña.')
+    }
+    if (nueva.length < 8 || !/[A-Z]/.test(nueva) || !/[a-z]/.test(nueva) || !/\d/.test(nueva)) {
+      throw new Error(
+        'La nueva contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.',
+      )
+    }
+    if (nueva === actual) {
+      throw new Error('La nueva contraseña debe ser distinta a la contraseña actual.')
+    }
+
+    if (ES_ENTORNO_TEST) {
+      const sesionActual = this.getSesionActual()
+      const usuarioActualizado = new Usuario({
+        ...sesionActual?.usuario,
+        debe_cambiar_contrasena: false,
+        fecha_cambio_contrasena: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      })
+      const tokenNuevo = sesionActual?.token || 'tok-updated-test'
+      const sesion = { token: tokenNuevo, usuario: usuarioActualizado }
+      this.guardarSesion(sesion)
+      return sesion
+    }
+
+    const resp = await apiClient.post('/auth/cambiar-password', {
+      clave_actual: actual,
+      clave_nueva: nueva,
+    })
+    const usuario = new Usuario(resp.usuario)
+    const sesion = { token: resp.token, usuario }
+    this.guardarSesion(sesion)
+    return sesion
   },
 
   guardarSesion(sesion) {

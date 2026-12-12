@@ -1,3 +1,4 @@
+// ViewModel de programación semanal y tolerancia de turnos (solo lectura para Directora y Docente).
 import { defineStore } from 'pinia'
 import { horarioService } from '../services/horarioService.js'
 

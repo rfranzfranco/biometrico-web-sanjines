@@ -4,7 +4,7 @@ import { mockAuditorias, mockUsuariosDemo } from '../data/mockData.js'
 
 const ES_ENTORNO_PRUEBA = import.meta.env.MODE === 'test'
 
-const adminDemo = mockUsuariosDemo.find((u) => u.usuario === 'admin')?.datos
+const adminDemo = mockUsuariosDemo.find((u) => u.usuario === 'admin@sanjines1.edu.bo')?.datos
 const ADMIN_RESPONSABLE_DEFECTO = adminDemo
   ? `${adminDemo.nombres} ${adminDemo.apellidos}`.trim()
   : 'Administrador del Sistema'

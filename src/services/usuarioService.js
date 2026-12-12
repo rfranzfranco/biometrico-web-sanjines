@@ -1,3 +1,4 @@
+// Servicio dual de cuentas por correo y claves temporales con respaldo determinista en MODE === 'test'.
 import { Usuario } from '../models/Usuario.js'
 import { Rol } from '../models/Rol.js'
 import { personalService } from './personalService.js'
@@ -6,6 +7,38 @@ import { mockUsuarios, mockRolesMap } from '../data/mockData.js'
 
 const ES_ENTORNO_TEST = import.meta.env.MODE === 'test'
 const STORAGE_KEY = 'biocheck_usuarios_data'
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function esCorreoValido(valor) {
+  return Boolean(valor) && valor.length <= 120 && EMAIL_REGEX.test(valor)
+}
+
+function construirEnlaceLoginLocal(correo) {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost:5173'
+  return `${origin}/login?email=${encodeURIComponent(correo)}`
+}
+
+function generarClaveTemporalLocal(longitud = 10) {
+  const mayus = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const minus = 'abcdefghijkmnopqrstuvwxyz'
+  const digitos = '23456789'
+  const alfabeto = mayus + minus + digitos
+  const rand = (max) => {
+    const arr = new Uint32Array(1)
+    crypto.getRandomValues(arr)
+    return arr[0] % max
+  }
+  const chars = [mayus[rand(mayus.length)], minus[rand(minus.length)], digitos[rand(digitos.length)]]
+  while (chars.length < longitud) chars.push(alfabeto[rand(alfabeto.length)])
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = rand(i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
+}
 
 function cargarDatosTest() {
   try {
@@ -91,11 +124,18 @@ export const usuarioService = {
         id_personal: Number(nuevoUsuario.id_personal),
         id_rol: Number(nuevoUsuario.id_rol),
         nombre_usuario: String(nuevoUsuario.nombre_usuario || '').trim().toLowerCase(),
-        clave: String(nuevoUsuario.clave || '').trim(),
         estado: String(nuevoUsuario.estado || 'Activo').trim(),
       }
+      const claveOpcional = String(nuevoUsuario.clave || '').trim()
+      if (claveOpcional) {
+        payload.clave = claveOpcional
+      }
       const resp = await apiClient.post('/usuarios', payload)
-      return new Usuario(resp.data)
+      return {
+        usuario: new Usuario(resp.data),
+        notificacion_correo: resp.notificacion_correo || null,
+        respaldo_credenciales: resp.respaldo_credenciales || null,
+      }
     }
 
     await new Promise((resolve) => setTimeout(resolve, 200))
@@ -104,14 +144,14 @@ export const usuarioService = {
     const usernameNorm = String(nuevoUsuario.nombre_usuario || '').trim().toLowerCase()
     const idPersonalNum = Number(nuevoUsuario.id_personal)
 
-    if (!usernameNorm) {
-      throw new Error('Debe especificar un nombre de usuario institucional.')
+    if (!esCorreoValido(usernameNorm)) {
+      throw new Error('Debe ingresar un correo electrónico válido (máximo 120 caracteres).')
     }
     if (!idPersonalNum) {
       throw new Error('Debe seleccionar un funcionario de la lista de personal.')
     }
     if (datos.some((u) => u.nombre_usuario.toLowerCase() === usernameNorm)) {
-      throw new Error(`El nombre de usuario "${usernameNorm}" ya está registrado en el sistema.`)
+      throw new Error(`El correo electrónico "${usernameNorm}" ya está registrado en el sistema.`)
     }
     if (datos.some((u) => Number(u.id_personal) === idPersonalNum)) {
       throw new Error('El funcionario seleccionado ya tiene una cuenta de usuario asignada.')
@@ -125,20 +165,7 @@ export const usuarioService = {
     }
 
     const maxId = datos.reduce((max, u) => Math.max(max, u.id_usuario || 0), 0)
-    const primerNombre = String(personal?.nombres || '')
-      .trim()
-      .split(/\s+/)[0]
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-    const ciLimpio = String(personal?.ci || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-    const claveSugerida = `${primerNombre}${ciLimpio}`
-    const claveInicial = String(nuevoUsuario.clave || claveSugerida).trim()
+    const claveInicial = String(nuevoUsuario.clave || '').trim() || generarClaveTemporalLocal()
     const nuevo = {
       id_usuario: maxId + 1,
       id_personal: idPersonalNum,
@@ -146,6 +173,7 @@ export const usuarioService = {
       nombre_usuario: usernameNorm,
       clave: claveInicial,
       estado: String(nuevoUsuario.estado || 'Activo'),
+      debe_cambiar_contrasena: true,
       ultimo_acceso: 'Sin registro previo',
     }
 
@@ -153,13 +181,28 @@ export const usuarioService = {
     guardarDatosTest(datos)
 
     const rol = mockRolesMap[nuevo.id_rol] || new Rol({ id_rol: nuevo.id_rol, nombre_rol: 'Docente' })
-    return new Usuario({
-      ...nuevo,
-      personal,
-      rol,
-      nombres: personal?.nombres || '',
-      apellidos: personal?.apellidos || '',
-    })
+    const enlaceLogin = construirEnlaceLoginLocal(usernameNorm)
+    return {
+      usuario: new Usuario({
+        ...nuevo,
+        personal,
+        rol,
+        nombres: personal?.nombres || '',
+        apellidos: personal?.apellidos || '',
+      }),
+      notificacion_correo: {
+        enviado: false,
+        motivo: 'NOT_CONFIGURED',
+        detalle:
+          'Comparta estas credenciales con el funcionario para su ingreso al sistema. Por seguridad, esta información se muestra una sola vez.',
+        enlace_login: enlaceLogin,
+      },
+      respaldo_credenciales: {
+        correo: usernameNorm,
+        clave_temporal: claveInicial,
+        enlace_login: enlaceLogin,
+      },
+    }
   },
 
   async actualizar(id, datosActualizados) {
@@ -189,6 +232,9 @@ export const usuarioService = {
     }
 
     const usernameNorm = String(datosActualizados.nombre_usuario || '').trim().toLowerCase()
+    if (usernameNorm && !esCorreoValido(usernameNorm)) {
+      throw new Error('Debe ingresar un correo electrónico válido (máximo 120 caracteres).')
+    }
     if (
       usernameNorm &&
       datos.some(
@@ -196,7 +242,7 @@ export const usuarioService = {
       )
     ) {
       throw new Error(
-        `El nombre de usuario "${usernameNorm}" ya se encuentra utilizado por otra cuenta.`,
+        `El correo electrónico "${usernameNorm}" ya se encuentra utilizado por otra cuenta.`,
       )
     }
 
@@ -229,17 +275,20 @@ export const usuarioService = {
     })
   },
 
-  async resetearClave(id, nuevaClave) {
+  async resetearClave(id, nuevaClave = '') {
     const claveLimpia = String(nuevaClave || '').trim()
-    if (claveLimpia.length < 6) {
+    if (claveLimpia && claveLimpia.length < 6) {
       throw new Error('La nueva contraseña debe tener al menos 6 caracteres.')
     }
 
     if (!ES_ENTORNO_TEST) {
-      await apiClient.patch(`/usuarios/${Number(id)}/password`, {
-        nueva_clave: claveLimpia,
-      })
-      return true
+      const payload = claveLimpia ? { nueva_clave: claveLimpia } : {}
+      const resp = await apiClient.patch(`/usuarios/${Number(id)}/password`, payload)
+      return {
+        ok: true,
+        notificacion_correo: resp?.notificacion_correo || null,
+        respaldo_credenciales: resp?.respaldo_credenciales || null,
+      }
     }
 
     await new Promise((resolve) => setTimeout(resolve, 200))
@@ -250,9 +299,26 @@ export const usuarioService = {
       throw new Error('No se encontró el usuario para restablecer la contraseña.')
     }
 
-    datos[index].clave = claveLimpia
+    const claveFinal = claveLimpia || generarClaveTemporalLocal()
+    datos[index].clave = claveFinal
+    datos[index].debe_cambiar_contrasena = true
     guardarDatosTest(datos)
-    return true
+    const enlaceLogin = construirEnlaceLoginLocal(datos[index].nombre_usuario)
+    return {
+      ok: true,
+      notificacion_correo: {
+        enviado: false,
+        motivo: 'NOT_CONFIGURED',
+        detalle:
+          'Comparta estas credenciales con el funcionario para su ingreso al sistema. Por seguridad, esta información se muestra una sola vez.',
+        enlace_login: enlaceLogin,
+      },
+      respaldo_credenciales: {
+        correo: datos[index].nombre_usuario,
+        clave_temporal: claveFinal,
+        enlace_login: enlaceLogin,
+      },
+    }
   },
 
   async cambiarEstado(id, nuevoEstado) {
